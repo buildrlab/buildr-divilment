@@ -57,3 +57,11 @@ Each line is one pass that fixed or added something a player would notice.
 53. Flags across the main streets, green and red on the Mayo side and black and white in Sligo.
 54. Timber poles and hanging wires along the country roads.
 55. Roofs and gable walls meet on buildings that aren't plain rectangles; some gables in Tubbercurry hung in the air.
+56. Photographed skies for fair days, evenings and wet days, with the sun where the shadows say it is.
+57. Popemobile, mart jeep and fire engine built on properly modelled trucks.
+58. Two dozen people with photographed faces, hair and clothes in place of the plastic-looking ones.
+59. Six photographed people to play as, picked from portraits on the Clothes page.
+60. Stronger sun and darker shade, and shadows with a clear outline where they were blurred blobs of dots.
+61. Roads with loose stone, cracks, patches and oil; footpaths with stained, uneven bricks; walls dirty at the foot.
+62. Grass blades stand further out on a phone, and greens are less loud.
+63. Smaller map and buttons on a phone, so the picture gets the room.

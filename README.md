@@ -45,7 +45,10 @@ Playwright). `ROUNDS.md` is the log of improvements.
 - Map: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), through
   [Overture Maps](https://overturemaps.org), under the [ODbL](https://opendatacommons.org/licenses/odbl/). The files in
   `src/map` are made from it by `tools/bake.py`.
-- Bodies and clothes: [MakeHuman](http://www.makehumancommunity.org) (CC0).
+- People: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) avatars, copyright (c) 2020 Microsoft
+  (MIT, [licence](public/licences/rocketbox.txt)), fitted by `tools/folk/rocket.py`. The bride is made with
+  [MakeHuman](http://www.makehumancommunity.org) (CC0).
+- Skies: [Poly Haven](https://polyhaven.com) (CC0), cut by `tools/skies.py`.
 - Movement: the [100STYLE](https://www.ianxmason.com/100style/) data set by Ian Mason and others (CC BY 4.0, cut and
   resampled), and data from mocap.cs.cmu.edu, created with funding from NSF EIA-0196217.
 - Vehicles, all [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) from Sketchfab, simplified and
@@ -59,7 +62,8 @@ Playwright). `ROUNDS.md` is the log of improvements.
   - van: [Chevrolet Damas](https://sketchfab.com/3d-models/70f8556e4b3840e7b975f0e000b54757) by own.guest
   - ice cream van: [Ice Cream Van](https://sketchfab.com/3d-models/7fd81f080cc348bebb40df06c627b26c) by polynoids
   - bus: [indonesian bus Ecoline](https://sketchfab.com/3d-models/fda12812ab1147b79c1a6c7aa3adc5f8) by agungkuncoro13021986
-  - lorry: [Japanese Box Truck (Fictional)](https://sketchfab.com/3d-models/656908d5ba1d4754850437966f8f0a14) by Calne
+  - lorry and fire engine: [Japanese Box Truck (Fictional)](https://sketchfab.com/3d-models/656908d5ba1d4754850437966f8f0a14) by Calne
+  - pickup, mart jeep and popemobile: [Generic Japan pickup](https://sketchfab.com/3d-models/ca1962844c344c048d5dd90d5750a610) by DanielZhabotinsky
   - plane: [Plane](https://sketchfab.com/3d-models/cedc8a07370747f7b0d14400cdf2faf9) by osmosikum
 - Surfaces: [ambientCG](https://ambientcg.com) (CC0).
 - Music: traditional tunes, played by `tools/band.py` with Nicholaus Brosowsky's

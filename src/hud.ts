@@ -28,7 +28,7 @@ export class Hud {
     if ((this.mapT -= dt) <= 0) { this.mapT = G.phone ? 0.1 : 0.05; this.map(); }
   }
   private map() {
-    const G = this.G, c = this.g, S = this.mini.width, R = S / 2, w = G.w, sp = G.car ? G.car.speed : 0, range = 115 + sp * 3.4 + (G.car?.flying ? 260 : 0), k = R / range, yaw = G.camYaw; const co = Math.cos(yaw), si = Math.sin(yaw); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#4b5a42'; c.fillRect(0, 0, S, S); c.setTransform(-co * k, -si * k * -1 * -1, 0, 0, R, R);
+    const G = this.G, c = this.g, S = this.mini.width, R = S / 2, w = G.w, sp = G.car ? G.car.speed : 0, range = 115 + sp * 3.4 + (G.car?.flying ? 260 : 0), k = R / range, yaw = G.camYaw; const co = Math.cos(yaw), si = Math.sin(yaw); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#38423a'; c.fillRect(0, 0, S, S); c.setTransform(-co * k, -si * k * -1 * -1, 0, 0, R, R);
     // up on the map is the way the camera looks
     const T = (x: number, z: number) => { const dx = x - G.px, dz = z - G.pz; return [R - (dx * co - dz * si) * k, R - (dx * si + dz * co) * k]; }; c.setTransform(1, 0, 0, 1, 0, 0);
     const st = 24; c.fillStyle = '#34576b'; const cells = Math.ceil(range / st) + 1; const bx = Math.round(G.px / st) * st, bz = Math.round(G.pz / st) * st; if (range < 330) for (let i = -cells; i <= cells; i++) for (let j = -cells; j <= cells; j++) { const x = bx + i * st, z = bz + j * st; if (w.land(x, z) < 0) { const p = T(x, z); c.beginPath(); c.arc(p[0], p[1], st * k * 0.78, 0, 7); c.fill(); } }
