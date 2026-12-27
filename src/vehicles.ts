@@ -13,7 +13,7 @@ export const SPECS: Record<Kind, Spec> = {
   jeep: { name: "Farmer's Jeep", len: 4.5, wid: 1.95, hgt: 1.9, base: 2.75, rad: 0.42, top: 34, acc: 13, grip: 7, off: 0.92, mass: 1.6, seat: [0.42, 0.55, 0.2], colours: ['#3a4a34', '#7a7058', '#2b3239', '#cfcfc9'], note: 66 },
   sport: { name: 'The Flyer', len: 4.3, wid: 1.9, hgt: 1.22, base: 2.55, rad: 0.35, top: 52, acc: 21, grip: 8.5, off: 0.5, mass: 1.1, seat: [0.4, 0.08, -0.1], colours: ['#b3181a', '#d9a514', '#0f4f8c', '#1a1b1e'], note: 120 },
   van: { name: 'Delivery Van', len: 4.9, wid: 2, hgt: 2.2, base: 3, rad: 0.36, top: 32, acc: 10.5, grip: 6.5, off: 0.6, mass: 1.8, seat: [0.45, 0.6, 1], colours: ['#e6e5df', '#d0d2d2', '#274a72'], note: 70 },
-  tractor: { name: 'Big Red Tractor', len: 3.7, wid: 2.1, hgt: 2.6, base: 2.15, rad: 0.45, rear: 0.85, wide: 1.95, top: 23, acc: 12, grip: 9, off: 1, mass: 3, seat: [0, 1.05, -0.65], colours: ['#a32320', '#2b6b33', '#24518a'], note: 48 },
+  tractor: { name: 'Vintage Tractor', len: 3.7, wid: 2.1, hgt: 2.6, base: 2.15, rad: 0.45, rear: 0.85, wide: 1.95, top: 23, acc: 12, grip: 9, off: 1, mass: 3, seat: [0, 1.05, -0.65], colours: ['#a32320', '#2b6b33', '#24518a'], note: 48 },
   bus: { name: 'The Sligo Bus', len: 9.2, wid: 2.5, hgt: 3.1, base: 5.2, rad: 0.5, top: 30, acc: 8.5, grip: 6.5, off: 0.45, mass: 5, seat: [0.7, 0.75, 3.2], colours: ['#d8392f', '#1f8a5b'], note: 44 },
   icecream: { name: 'Ice Cream Van', len: 4.9, wid: 2, hgt: 2.35, base: 3, rad: 0.36, top: 31, acc: 11, grip: 7, off: 0.6, mass: 1.8, seat: [0.45, 0.6, 1], colours: ['#efece2'], note: 74 },
   garda: { name: 'Garda Car', len: 4.6, wid: 1.85, hgt: 1.5, base: 2.75, rad: 0.35, top: 41, acc: 15.5, grip: 8, off: 0.65, mass: 1.4, seat: [0.4, 0.28, 0.1], colours: ['#f4f5f4'], note: 88 },

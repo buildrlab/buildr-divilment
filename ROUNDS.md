@@ -30,3 +30,6 @@ Each line is one pass that fixed or added something a player would notice.
 26. A chip customer and a fire moved out of corners where the fire engine and the car got stuck.
 27. Hens get easier to catch the longer they lead you a dance.
 28. The gardaí tire of a long chase, and your own car blowing up no longer counts as a crime.
+29. The first load no longer builds everything twice, so it is much shorter, and the bar keeps moving while it works.
+30. Getting into a vehicle for the first time no longer freezes the game.
+31. Talk and Get in are easier to read, and no longer touch Jump and Swing. The ground near and far blends together.

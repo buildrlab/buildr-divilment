@@ -56,7 +56,7 @@ ${far ? 'diffuseColor.rgb*=.94;' : `{float dd=distance(vW,cameraPosition);vec3 b
 vec2 q=vW.xz;vec3 near=texture(cols,vec3(q/2.4,${L.grass}.)).rgb/vec3(.045,.10,.03),wide=texture(cols,vec3(q.yx/11.,${L.grass}.)).rgb/vec3(.045,.10,.03);vec3 gd=mix(mix(near,wide,.45),wide,smoothstep(14.,60.,dd));
 vec3 rg=texture(cols,vec3(q/3.6,${L.rough}.)).rgb/.12,sd=texture(cols,vec3(q/3.,${L.sand}.)).rgb/.42,rk=texture(cols,vec3(q/5.,${L.rock}.)).rgb/.16;
 float worn=smoothstep(.56,.72,texture2D(so,q*.031).r*.6+texture2D(gr,q*.07).r*.4);
-vec3 d=mix(gd,rg,max(moor,worn*.55));d=mix(d,rk,stony);d=mix(d,sd,sandy);d=mix(d,texture(cols,vec3(q/3.,${L.lane}.)).rgb/.15,yard);diffuseColor.rgb*=mix(vec3(1.),d,.85);
+vec3 d=mix(gd,rg,max(moor,worn*.55));d=mix(d,rk,stony);d=mix(d,sd,sandy);d=mix(d,texture(cols,vec3(q/3.,${L.lane}.)).rgb/.15,yard);diffuseColor.rgb*=mix(mix(vec3(1.),d,.85),vec3(.94),smoothstep(110.,330.,dd));
 float ly=yard>.5?${L.lane}.:sandy>.5?${L.sand}.:stony>.5?${L.rock}.:moor>.5?${L.rough}.:${L.grass}.;vec2 k=(texture(slps,vec3(q/2.6,ly)).xy*2.-1.)*(1.-smoothstep(20.,70.,dd));G_n=vec3(k.x,0.,k.y)*.8;}`}diffuseColor.rgb*=1.-.2*wet;`);
       if (!far) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', 'normal=normalize(normal+(viewMatrix*vec4(G_n,0.)).xyz);');
     }; m.customProgramCacheKey = () => (far ? 'far' : 'near'); return m;

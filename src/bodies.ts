@@ -41,16 +41,16 @@ export function livery(len: number, wid: number, hgt: number, wheels: number[][]
     text: (t, x, y, h, c, font = '700 100px Overpass, Arial, sans-serif') => { a.save(); a.translate(x, y); a.scale(h / 100, -h / 100); a.font = font; a.fillStyle = c; a.textAlign = 'center'; a.textBaseline = 'middle'; a.fillText(t, 0, 5); a.restore(); } };
   void flip; draw(pen);
   const T = (c: HTMLCanvasElement, srgb: boolean) => { const t = new THREE.CanvasTexture(c); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.premultiplyAlpha = srgb; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t; }; const face = T(cv, true), mask = T(mk, false);
-  const mat = new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 1.5 }); const f = (v: number) => v.toFixed(4), W = wheels.map(([z, y, r]) => `if(abs(vP.x)>${f(wid / 2 - 0.42)}&&vP.y<${f(y + r + 0.3)}&&distance(vP.zy,vec2(${f(z)},${f(y)}))<${f(r)})discard;`).join('');
-  mat.onBeforeCompile = (q) => { q.uniforms.face = { value: face }; q.uniforms.maskT = { value: mask }; q.uniforms.night = shared.night; q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 dye;varying vec3 vP,vNo,vDye;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;vNo=normal;vDye=dye;');
-    q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP,vNo,vDye;uniform sampler2D face,maskT;uniform float night;').replace('#include <map_fragment>', `${W}
-vec3 nn=normalize(vNo);vec2 st,dx,dy;vec3 px=dFdx(vP),py=dFdy(vP);const float S=${f(s / N)};
-if(abs(nn.x)>.6||(abs(nn.x)>.45&&vP.y<.7)){st=vec2(vP.z+${f(LX / 2)},${f(H)}-vP.y);dx=vec2(px.z,-px.y);dy=vec2(py.z,-py.y);}
-else if(nn.z>.36){st=vec2(vP.x+${f(WX / 2)},${f(2 * H)}-vP.y);dx=vec2(px.x,-px.y);dy=vec2(py.x,-py.y);}
-else if(nn.z<-.3){st=vec2(-vP.x+${f(WX * 1.5)},${f(2 * H)}-vP.y);dx=vec2(-px.x,-px.y);dy=vec2(-py.x,-py.y);}
-else{st=vec2(vP.z+${f(LX / 2)},vP.x+${f(2 * H + WX / 2)});dx=px.zx;dy=py.zx;}
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 1.5 }); /* sizes are uniforms, so that every vehicle shares one program and meeting a new kind never stops the game */ const wl = [0, 1, 2, 3].map((i) => (wheels[i] ? new THREE.Vector4(...wheels[i], 1) : new THREE.Vector4(0, -9, 0, 0))), bq = new THREE.Vector4(wid / 2 - 0.42, LX / 2, H, WX);
+  mat.onBeforeCompile = (q) => { q.uniforms.face = { value: face }; q.uniforms.maskT = { value: mask }; q.uniforms.night = shared.night; q.uniforms.wl = { value: wl }; q.uniforms.bq = { value: bq }; q.uniforms.bS = { value: s / N }; q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 dye;varying vec3 vP,vNo,vDye;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;vNo=normal;vDye=dye;');
+    q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP,vNo,vDye;uniform sampler2D face,maskT;uniform float night,bS;uniform vec4 wl[4],bq;').replace('#include <map_fragment>', `if(abs(vP.x)>bq.x)for(int i=0;i<4;i++)if(vP.y<wl[i].y+wl[i].z+.3&&distance(vP.zy,wl[i].xy)<wl[i].z)discard;
+vec3 nn=normalize(vNo);vec2 st,dx,dy;vec3 px=dFdx(vP),py=dFdy(vP);float S=bS;
+if(abs(nn.x)>.6||(abs(nn.x)>.45&&vP.y<.7)){st=vec2(vP.z+bq.y,bq.z-vP.y);dx=vec2(px.z,-px.y);dy=vec2(py.z,-py.y);}
+else if(nn.z>.36){st=vec2(vP.x+bq.w*.5,2.*bq.z-vP.y);dx=vec2(px.x,-px.y);dy=vec2(py.x,-py.y);}
+else if(nn.z<-.3){st=vec2(-vP.x+bq.w*1.5,2.*bq.z-vP.y);dx=vec2(-px.x,-px.y);dy=vec2(-py.x,-py.y);}
+else{st=vec2(vP.z+bq.y,vP.x+2.*bq.z+bq.w*.5);dx=px.zx;dy=py.zx;}
 st*=S;st.y=1.-st.y;dx*=S;dy*=S;dx.y=-dx.y;dy.y=-dy.y;vec4 fc=textureGrad(face,st,dx,dy),mk=textureGrad(maskT,st,dx,dy);if(mk.a<.01)mk=vec4(.3,0.,0.,1.);
-diffuseColor.rgb=vDye*(1.-fc.a)+fc.rgb;diffuseColor.rgb*=mix(.62,1.,smoothstep(.2,.55,vP.y));if(!gl_FrontFacing){diffuseColor.rgb=vec3(.006);mk=vec4(1.,0.,0.,1.);}`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mk.r;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vec3(1.,.93,.78)*mk.g*(.12+night*3.2)+vec3(1.,.04,.02)*mk.b*(.05+night*1.5);'); }; mat.customProgramCacheKey = () => 'body' + W + s + len + wid + hgt; return mat;
+diffuseColor.rgb=vDye*(1.-fc.a)+fc.rgb;diffuseColor.rgb*=mix(.62,1.,smoothstep(.2,.55,vP.y));if(!gl_FrontFacing){diffuseColor.rgb=vec3(.006);mk=vec4(1.,0.,0.,1.);}`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mk.r;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vec3(1.,.93,.78)*mk.g*(.12+night*3.2)+vec3(1.,.04,.02)*mk.b*(.05+night*1.5);'); }; mat.customProgramCacheKey = () => 'body'; return mat;
 }
 
 /** Everything else on a vehicle: rubber, chrome and plastic, told apart by how bright they are. */
