@@ -129,4 +129,4 @@ Each line is one pass that fixed or added something a player would notice.
 126. Wet roads have rings where drops land, bigger puddles, and long streaks of light from the street lamps at night.
 127. A long row of houses is several homes, each in its own paint, with a pipe where they meet.
 128. About a quarter of houses are painted in soft colours: cream, pink, sky blue, sage.
-129. Cars far away throw no shadow, which nobody could see, so phones have a fifth fewer things to draw in town.
+129. Cars far away throw no shadow, which nobody could see, which saves about 9% of the drawing in Charlestown and Sligo and very little elsewhere.
