@@ -20,7 +20,7 @@ async function boot() {
   input.onFirst = () => G.sound.wake(); input.on = (b) => { if (b === 'pause') { if (G.paused) back(); else menu(); } if (b === 'map' && !G.paused) map(); };
   addEventListener('resize', () => G.resize()); (window as any).visualViewport?.addEventListener('resize', () => G.resize()); document.addEventListener('visibilitychange', () => { if (document.hidden) { G.sound.hush(true); if (!G.paused && !G.busy && !G.missions.talking) menu(); } else { G.sound.wake(); G.sound.hush(false); } });
   new MutationObserver(() => document.body.classList.toggle('touch', input.touch)).observe(document.body, { attributes: true }); addEventListener('touchstart', () => document.body.classList.add('touch'), { passive: true }); addEventListener('keydown', () => { if (!input.touch) document.body.classList.remove('touch'); });
-  bar.style.width = '100%'; title(); requestAnimationFrame(loop); setTimeout(() => $('load').classList.add('gone'), 120); setTimeout(() => $('load').remove(), 700); (window as any).ready = true;
+  bar.style.width = '100%'; title(); requestAnimationFrame(loop); setTimeout(() => $('load').classList.add('gone'), 120); setTimeout(() => $('load').remove(), 700); if (Q.has('probe')) import('./probe').then((m) => m.probe(G)); (window as any).ready = true;
 }
 let last = 0, slow = 0, count = 0, hold = false; (window as any).hold = (v: boolean) => (hold = v);
 function loop(t: number) {

@@ -13,3 +13,4 @@ Each line is one pass that fixed or added something a player would notice.
 9. Races and chases get a little easier each time you lose one.
 10. On an upright phone the goal no longer covers the menu button, and buttons hide while somebody talks.
 11. A finger the phone forgets to report can't leave a button stuck down.
+12. The engine was as loud as the music and drowned it. Now the tune comes through while you drive, and is brighter on foot.
