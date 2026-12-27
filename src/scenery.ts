@@ -3,7 +3,7 @@ import { World, Building, Edge } from './data';
 import { Build, col } from './build';
 import { clamp, hash, lerp, rng, smooth } from './util';
 import { signTexture, grain, SHOPS, board } from './paint';
-import { L, ON, leafMaterial, shared, surface, tex } from './surface';
+import { L, ON, leafMaterial, shared, surface, tex, LAMPS } from './surface';
 
 export const CH = 200;
 const FA = 0.32, FC = Math.cos(FA), FS = Math.sin(FA), FU = 92, FV = 74;
@@ -41,10 +41,10 @@ export class Scenery {
   private groundMat(gr: THREE.Texture, so: THREE.Texture, far: boolean) {
     const m = new THREE.MeshLambertMaterial({ vertexColors: true });
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { cols: { value: tex.colour }, slps: { value: tex.slope }, gr: { value: gr }, so: { value: so }, hole: this.hole, trench: this.trench, wet: shared.wet });
+      Object.assign(s.uniforms, { cols: { value: tex.colour }, slps: { value: tex.slope }, gr: { value: gr }, so: { value: so }, hole: this.hole, trench: this.trench, wet: shared.wet, lamps: shared.lamps, night: shared.night });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float fld;varying float vF;varying vec3 vW;' + (far ? '' : 'attribute float yd;varying float vY;')).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (far ? '' : 'vY=yd;') + 'vF=fld;vW=(modelMatrix*vec4(position,1.)).xyz;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-uniform mediump sampler2DArray cols,slps;uniform sampler2D gr,so;uniform vec4 hole,trench;vec3 G_n;uniform float wet;varying float vF;varying vec3 vW;${far ? '' : 'varying float vY;'}
+uniform mediump sampler2DArray cols,slps;uniform sampler2D gr,so;uniform vec4 hole,trench;vec3 G_n;uniform float wet,night;${far ? '' : LAMPS}varying float vF;varying vec3 vW;${far ? '' : 'varying float vY;'}
 ${HS}`).replace('#include <color_fragment>', `#include <color_fragment>
 ${far ? 'if(vW.x>hole.x&&vW.x<hole.z&&vW.z>hole.y&&vW.z<hole.w)discard;' : 'if(vW.x>trench.x&&vW.x<trench.y&&abs(vW.z-trench.z)<trench.w)discard;'}
 ${FIELD}
@@ -59,7 +59,7 @@ float worn=smoothstep(.56,.72,texture2D(so,q*.031).r*.6+texture2D(gr,q*.07).r*.4
 vec3 d=mix(gd,rg,max(moor,worn*.55));d=mix(d,rk,stony);d=mix(d,sd,sandy);diffuseColor.rgb*=mix(mix(vec3(1.),d,.85),vec3(.94),smoothstep(110.,330.,dd));if(yard>.001){vec3 fl=mix(texture(cols,vec3(q/3.4,${L.lane}.)).rgb,textureLod(cols,vec3(q/3.4,${L.lane}.),7.).rgb,.35)*1.05;fl*=.8+.4*texture2D(so,q*.021).r;diffuseColor.rgb=mix(diffuseColor.rgb,fl,yard);}
 {vec2 fc=floor(q/.42);float fk=hs(fc),fb=smoothstep(.52,.7,texture2D(so,q*.017+.3).r);vec2 fo=fract(q/.42)-.5-(vec2(hs(fc+3.),hs(fc+9.))-.5)*.7;float fd=(1.-smoothstep(.045,.085,length(fo)))*step(1.-.2*fb,fk)*(1.-yard)*(1.-sandy)*(1.-stony)*(1.-smoothstep(8.,26.,dd));diffuseColor.rgb=mix(diffuseColor.rgb,fract(fk*77.)<.3?vec3(.62,.44,.02):vec3(.62,.62,.58),fd*.85);}
 float ly=yard>.5?${L.lane}.:sandy>.5?${L.sand}.:stony>.5?${L.rock}.:moor>.5?${L.rough}.:${L.grass}.;vec2 k=(texture(slps,vec3(q/2.6,ly)).xy*2.-1.)*(1.-smoothstep(20.,70.,dd));G_n=vec3(k.x,0.,k.y)*.8;}`}diffuseColor.rgb*=1.-.2*wet;`);
-      if (!far) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', 'normal=normalize(normal+(viewMatrix*vec4(G_n,0.)).xyz);');
+      if (!far) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'if(night>.2)totalEmissiveRadiance+=diffuseColor.rgb*lampLight(vW,vec3(0.,1.,0.))*night;').replace('#include <normal_fragment_maps>', 'normal=normalize(normal+(viewMatrix*vec4(G_n,0.)).xyz);');
     }; m.customProgramCacheKey = () => (far ? 'far' : 'near'); return m;
   }
   /** Colour of the ground at a place, and how much it shows the pattern of fields. */

@@ -5,7 +5,7 @@ import { clamp, lerp, smooth } from './util';
 const C = (h: string) => new THREE.Color(h);
 /** Colours through the day: hour, high sky, low sky, sun, sun strength, soft light strength. */
 const DAY: [number, THREE.Color, THREE.Color, THREE.Color, number, number][] = [
-  [0, C('#04070f'), C('#121a28'), C('#9db4dc'), 0.42, 0.62], [5, C('#0b1424'), C('#333c4c'), C('#a9b8d8'), 0.42, 0.66], [6.6, C('#46688f'), C('#d9b79c'), C('#ffc391'), 1.6, 1.1], [8.5, C('#3f74ae'), C('#c3d3dc'), C('#ffeed6'), 2.8, 1.6], [14, C('#3a72b0'), C('#bfd2dd'), C('#fff3e2'), 3.1, 1.7], [18, C('#41699c'), C('#d5cdb8'), C('#ffdcae'), 2.7, 1.5], [20, C('#37496c'), C('#cf9f7c'), C('#ffa468'), 1.7, 1.1], [21.4, C('#0d1626'), C('#3a4150'), C('#a2b0d2'), 0.5, 0.75], [24, C('#04070f'), C('#121a28'), C('#9db4dc'), 0.42, 0.62]];
+  [0, C('#04070f'), C('#121a28'), C('#9db4dc'), 0.7, 0.95], [5, C('#0b1424'), C('#333c4c'), C('#a9b8d8'), 0.7, 0.98], [6.6, C('#46688f'), C('#d9b79c'), C('#ffc391'), 1.6, 1.1], [8.5, C('#3f74ae'), C('#c3d3dc'), C('#ffeed6'), 2.8, 1.6], [14, C('#3a72b0'), C('#bfd2dd'), C('#fff3e2'), 3.1, 1.7], [18, C('#41699c'), C('#d5cdb8'), C('#ffdcae'), 2.7, 1.5], [20, C('#37496c'), C('#cf9f7c'), C('#ffa468'), 1.7, 1.1], [21.4, C('#0d1626'), C('#3a4150'), C('#a2b0d2'), 0.75, 1.0], [24, C('#04070f'), C('#121a28'), C('#9db4dc'), 0.7, 0.95]];
 export class Sky {
   sun = new SunLight(0xffffff, 3); soft = new THREE.HemisphereLight(0xffffff, 0x6f7a48, 1.6); dome: THREE.Mesh; hour = 10.5; rain = 0; cloud = 0.35; m: THREE.ShaderMaterial; drops: THREE.LineSegments; flash = 0;
   constructor(public scene: THREE.Scene, shadow: number) {
@@ -17,7 +17,7 @@ float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){float a=0.,s=.5;for(int i=0;i<5;i++){a+=s*n(p);p=p*2.03+vec2(17.,9.);s*=.5;}return a;}
 void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(lo,hi,pow(y,.45));float s=max(dot(v,sun),0.);c+=sc*(pow(s,900.)*4.+pow(s,14.)*.16)*lit;
-if(night>.05){vec2 q=floor(v.xz/(v.y+.35)*150.);c+=step(.9965,h(q+7.))*night*.8*smoothstep(.05,.3,v.y);}
+if(night>.05){vec2 p=v.xz/(v.y+.35)*170.,q=floor(p),f=fract(p)-.5;float k=h(q+7.);c+=step(.994,k)*(1.-smoothstep(.0,.32,length(f)))*(.35+fract(k*900.)*.9)*night*smoothstep(.05,.3,v.y);}
 if(v.y>.01){vec2 p=v.xz/(v.y+.12)*1.5+time*.006;float f=fb(p),g=fb(p+sun.xz*.12);float k=smoothstep(1.-cloud-.18,1.-cloud+.22,f+.12)*smoothstep(.01,.16,v.y);vec3 w=mix(lo*.72,vec3(1.)*mix(.25,1.,1.-night),clamp(.55+(f-g)*2.6,0.,1.));w=mix(w,sc*dot(w,vec3(.33)),.2);c=mix(c,w*mix(1.,.72,smoothstep(.5,1.,cloud)),k*.92);}
 gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>

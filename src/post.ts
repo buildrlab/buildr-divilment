@@ -33,6 +33,8 @@ e=mix(vec3(dot(e,vec3(.299,.587,.114))),e,1.06);e=mix(e,e*e*(3.-2.*e),.16);vec2 
     const o = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter } as const; this.scene = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthBuffer: true, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }); const one = { ...o, type: THREE.UnsignedByteType }; this.ao = new THREE.WebGLRenderTarget(4, 4, one); this.ao2 = new THREE.WebGLRenderTarget(4, 4, one); for (let i = 0; i < 4; i++) this.glow.push(new THREE.WebGLRenderTarget(4, 4, o));
   }
   size(w: number, h: number) { w = Math.max(4, Math.round(w)); h = Math.max(4, Math.round(h)); this.scene.setSize(w, h); const a = Math.ceil(w / 2), b = Math.ceil(h / 2); this.ao.setSize(a, b); this.ao2.setSize(a, b); this.glow.forEach((g, i) => g.setSize(Math.max(2, w >> (i + 2)), Math.max(2, h >> (i + 2)))); }
+  /** Draws, or gets ready to draw, into this picture rather than the screen. */
+  hold(on: boolean) { this.gl.setRenderTarget(on ? this.scene : null); }
   private go(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget) { this.quad.material = m; this.gl.setRenderTarget(to); this.gl.render(this.stage, this.cam); }
   render(world: THREE.Scene, cam: THREE.PerspectiveCamera, bright: number) {
     const gl = this.gl, S = this.scene, W = S.width, H = S.height; gl.setRenderTarget(S); gl.clear(); gl.render(world, cam); const calls = { ...gl.info.render }; const keep = gl.shadowMap.autoUpdate, clr = gl.autoClear; gl.autoClear = false; gl.shadowMap.autoUpdate = false; const ty = Math.tan((cam.fov * Math.PI) / 360), tx = ty * cam.aspect;

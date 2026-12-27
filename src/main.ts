@@ -24,12 +24,12 @@ const ORDER: Kind[] = ['hatch', 'saloon', 'van', 'jeep', 'tractor', 'quad', 'spo
 
 /** Builds every shader before anybody plays, off the main thread where the browser can, so that nothing stops the game the first time it is seen. */
 async function warm(G: Game, on: (f: number) => void) {
-  G.sky.reflect(G.gl, true); const gl = G.gl, x = gl.getContext(), ext = x.getExtension('KHR_parallel_shader_compile'), shown: THREE.Object3D[] = []; const car = new Car(G.w, 'tractor'); G.scene.add(car.g); G.scene.traverse((o) => { if (!o.visible) { shown.push(o); o.visible = true; } }); gl.compile(G.scene, G.cam); for (const o of shown) o.visible = false; G.scene.remove(car.g);
+  G.sky.reflect(G.gl, true); const gl = G.gl, x = gl.getContext(), ext = x.getExtension('KHR_parallel_shader_compile'), shown: THREE.Object3D[] = []; const car = new Car(G.w, 'tractor'); G.scene.add(car.g); G.scene.traverse((o) => { if (!o.visible) { shown.push(o); o.visible = true; } }); G.post?.hold(true); gl.compile(G.scene, G.cam); G.post?.hold(false); for (const o of shown) o.visible = false; G.scene.remove(car.g);
   const all = gl.info.programs as unknown as { program: WebGLProgram }[]; if (!ext) return; const t0 = performance.now(); while (performance.now() - t0 < 45000) { const n = all.filter((p) => x.getProgramParameter(p.program, ext.COMPLETION_STATUS_KHR)).length; on(n / all.length); if (n >= all.length) break; await new Promise((r) => setTimeout(r, 50)); }
 }
 async function boot() {
   const bar = $('load').querySelector('u') as HTMLElement, [w] = await Promise.all([loadWorld((f) => (bar.style.width = 10 + f * 50 + '%')), loadFolk(), loadSurfaces((new URLSearchParams(location.search).get('q') || save.quality) === 'low')]); bar.style.width = '70%'; await new Promise((r) => setTimeout(r, 60));
-  const input = new Input($('game'), $('ring'), $('knob')); input.touch = touch; let q = Q.get('q') || save.quality; G = new Game(w, $('c') as HTMLCanvasElement, input, q); (window as any).D = G;
+  const input = new Input($('game'), $('ring'), $('knob')); input.touch = touch; let q = Q.get('q') || save.quality; G = new Game(w, $('c') as HTMLCanvasElement, input, q); (window as any).D = G; try { const s = +localStorage.getItem('divilment.sharp'); if (s >= 0.6 && s < 1) { G.scaleBy = s; if (G.post) G.post.shade = s > 0.7; G.resize(); } } catch { /* private browsing */ }
   { const p = G.missions.kerb(14, -30); G.land.spud.position.set(p.x, w.land(p.x, p.z), p.z); w.posts.add(p.x - 3, p.z - 3, p.x + 3, p.z + 3, { x: p.x, z: p.z, r: 1.8 }); }
   input.onFirst = () => G.sound.wake(); input.on = (b) => { if (b === 'pause') { if (G.paused) back(); else menu(); } if (b === 'map' && !G.paused) map(); };
   addEventListener('resize', () => G.resize()); (window as any).visualViewport?.addEventListener('resize', () => G.resize()); document.addEventListener('visibilitychange', () => { if (document.hidden) { G.sound.hush(true); if (!G.paused && !G.busy && !G.missions.talking) menu(); } else { G.sound.wake(); G.sound.hush(false); } });
@@ -38,8 +38,10 @@ async function boot() {
 }
 let last = 0, slow = 0, count = 0, hold = false; (window as any).hold = (v: boolean) => (hold = v);
 function loop(t: number) {
-  requestAnimationFrame(loop); if (hold) return; const dt = Math.min(0.1, (t - last) / 1000 || 0.016); last = t; frame(dt); if (dt < 0.099 && !document.hidden) { slow += dt; if (++count === 90) { const f = slow / 90; G.frameMs = f * 1000; count = slow = 0; if (f > 0.027 && G.scaleBy > 0.62) { G.scaleBy = Math.max(0.6, G.scaleBy - 0.12); G.resize(); if (G.scaleBy < 0.75 && G.scenery.radius > 2) G.scenery.radius = 2; } else if (f < 0.0175 && G.scaleBy < 1 && !G.paused) { G.scaleBy = Math.min(1, G.scaleBy + 0.04); G.resize(); } } }
+  requestAnimationFrame(loop); if (hold) return; const dt = Math.min(0.1, (t - last) / 1000 || 0.016); last = t; frame(dt); if (dt < 0.099 && !document.hidden) { slow += dt; if (++count === 90) { const f = slow / 90; G.frameMs = f * 1000; count = slow = 0; if (f > 0.027 && G.scaleBy > 0.62) { G.scaleBy = Math.max(0.6, G.scaleBy - (f > 0.045 ? 0.24 : 0.12)); G.resize(); settle(); if (G.scaleBy < 0.75 && G.scenery.radius > 2) G.scenery.radius = 2; } else if (f < 0.0175 && G.scaleBy < 1 && !G.paused) { G.scaleBy = Math.min(1, G.scaleBy + 0.04); G.resize(); settle(); } } }
 }
+/** Remembers how sharp a picture this device can keep up with, and leaves out the shade in corners on slow ones. */
+function settle() { if (G.post) G.post.shade = G.scaleBy > 0.7; try { localStorage.setItem('divilment.sharp', G.scaleBy.toFixed(2)); } catch { /* private browsing */ } }
 let orbit = 0;
 function frame(dt: number) { if (!G.paused) { G.tick(dt); G.render(); return; } G.sound.tick(false); G.sound.engine(false); G.sound.around(0, 0, 0, 0, 0); if (titled) { orbit += dt; attract(dt); } G.render(); }
 (window as any).step = (n = 1, dt = 1 / 60, draw = true) => { for (let i = 0; i < n; i++) if (!G.paused) G.tick(dt); if (draw) G.render(); };
