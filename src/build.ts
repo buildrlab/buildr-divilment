@@ -4,7 +4,9 @@ export class Build {
   p: number[] = []; n: number[] = []; c: number[] = []; u: number[] = []; ix: number[] = []; f: number[] = []; /** what the next corners are made of: layer, what is on it, width of a bay (24ths of a metre), a number of its own */ k: number[] = [0, 0, 0, 0];
   get count() { return this.p.length / 3; }
   v(x: number, y: number, z: number, nx: number, ny: number, nz: number, c: THREE.Color, u = 0, v = 0) { this.p.push(x, y, z); this.n.push(nx, ny, nz); this.c.push(c.r, c.g, c.b); this.u.push(u, v); this.f.push(this.k[0], this.k[1], this.k[2], this.k[3]); return this.count - 1; }
-  tri(a: number, b: number, c: number) { this.ix.push(a, b, c); }
+  /** Triangles that only matter close up are kept apart: they come last, so that a far mesh can stop short of them. */
+  fine = false; ix2: number[] = [];
+  tri(a: number, b: number, c: number) { (this.fine ? this.ix2 : this.ix).push(a, b, c); }
   /** Four corners, anticlockwise seen from the front. */
   quad(a: number[], b: number[], c: number[], d: number[], col: THREE.Color, uv = [0, 0, 1, 1], col2 = col) {
     const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
@@ -35,7 +37,7 @@ export class Build {
   geo() {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(this.n.map((v) => Math.round(v * 127))), 3, true));
     g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(this.c.map((v) => Math.max(0, Math.min(255, Math.round(v * 255))))), 3, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('fa', new THREE.BufferAttribute(new Uint8Array(this.f), 4));
-    g.setIndex(this.count > 65535 ? new THREE.Uint32BufferAttribute(this.ix, 1) : new THREE.Uint16BufferAttribute(this.ix, 1)); g.computeBoundingSphere(); return g;
+    const all = this.ix2.length ? this.ix.concat(this.ix2) : this.ix; if (this.ix2.length) g.userData.core = this.ix.length; g.setIndex(this.count > 65535 ? new THREE.Uint32BufferAttribute(all, 1) : new THREE.Uint16BufferAttribute(all, 1)); g.computeBoundingSphere(); return g;
   }
 }
 export const col = (h: number | string) => new THREE.Color(h as any);

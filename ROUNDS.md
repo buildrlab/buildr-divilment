@@ -105,3 +105,12 @@ Each line is one pass that fixed or added something a player would notice.
 102. The digger has worn, dusty paint, a seat, levers, handrails, lights, mirrors and an exhaust.
 103. The gardaí tire sooner in a long chase, and are slower to catch you late on in a job.
 104. Standing in a gap between houses, the camera looks over the shoulder that is clear of the wall.
+105. Big sheds and factories have a block or brick base, roller doors, doors for people, high windows, gutters, downpipes and edge flashings, not plain ribbed sides.
+106. Large shops in towns have a glass front, a canopy and a big sign.
+107. Hedges, walls and trees no longer vanish when you leave a place and come back. They had left behind something unseen that you still bumped into.
+108. The open ground inside and around the towns is laid out in fields, with walls and hedgerows up to the backs of the houses.
+109. Trees stand in the hedgerows, as they do in Mayo and Sligo, and there are far fewer lone fir trees.
+110. Ways into fields have pillars and an open steel gate.
+111. Hedges are fuller, with leaves down to the ground and no flat black sides or square ends.
+112. Hedges and trees far away are drawn with fewer leaves, to keep phones quick.
+113. With your back to a shop, slivers of its front no longer stand across most of the picture.

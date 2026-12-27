@@ -30,7 +30,9 @@ export class World {
   edges: Edge[] = []; buildings: Building[] = []; towns: Town[] = [];
   roads = new Hash<Piece>(); bricks = new Hash<Building>(); decks = new Hash<Piece>(); /** drives and yards laid round houses: nothing grows there */ laid = new Hash<{ ax: number; az: number; bx: number; bz: number; r: number }>(); ramps: Ramp[] = [];
   /** Extra solid circles: trees, statues, parked things. */
-  /** land with a farm on it, where nothing grows by itself */ keep: { x0: number; z0: number; x1: number; z1: number } = null; kept(x: number, z: number) { const k = this.keep; return !!k && x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1; }
+  /** land with a farm on it, where nothing grows by itself */ keep: { x0: number; z0: number; x1: number; z1: number } = null; /** open ground for a job, as x, z, reach */ greens: [number, number, number][] = [[5135, -9345, 52]];
+  /** Ground where nothing may grow: the farm, the open ground of a job, and the way on to a ramp and down off it. */
+  kept(x: number, z: number) { const k = this.keep; if (k && x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1) return true; if (this.greens.some((g) => Math.hypot(g[0] - x, g[1] - z) < g[2])) return true; return this.ramps.some((r) => { const X = x - r.x, Z = z - r.z, u = X * r.dx + Z * r.dz; return u > -14 && u < 52 && Math.abs(Z * r.dx - X * r.dz) < 8; }); }
   posts = new Hash<{ x: number; z: number; r: number; gone?: boolean; soft?: number; tree?: boolean }>(); smashed: { x: number; z: number; soft: number }[] = [];
 
   constructor(hb: Uint8Array, wb: Uint8Array) {
@@ -126,6 +128,8 @@ export class World {
   point(e: Edge, s: number) { const a = e.at; let k = 0, h = a.length - 2; while (k < h) { const m = (k + h + 1) >> 1; if (a[m] <= s) k = m; else h = m - 1; } const L = a[k + 1] - a[k] || 1e-6, t = clamp((s - a[k]) / L, 0, 1), p = e.pts; const ax = p[k * 2], az = p[k * 2 + 1], bx = p[k * 2 + 2], bz = p[k * 2 + 3]; return { x: lerp(ax, bx, t), z: lerp(az, bz, t), y: lerp(e.ys[k], e.ys[k + 1], t), dx: (bx - ax) / L, dz: (bz - az) / L }; }
 
   inside(b: Building, x: number, z: number) { let c = false; const p = b.p; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if (p[i + 1] > z !== p[j + 1] > z && x < ((p[j] - p[i]) * (z - p[i + 1])) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; }
+  /** Is there a building within r? Walls, hedges and trees don't count, or a place built for the second time would be kept clear by what stood there the first time. */
+  built(x: number, z: number, r: number) { return !!this.push(x, z, r, this.land(x, z) + 1.2); }
   /** Pushes a circle out of walls and posts. With `smash`, field walls and hedges give way instead. Gives back the push, or null when nothing was touched. */
   push(x: number, z: number, r: number, y = -1e9, smash = false) {
     let ox = 0, oz = 0, hit = false; const l = this.bricks.at(x, z);
