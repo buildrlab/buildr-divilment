@@ -72,7 +72,7 @@ float ly=yard>.5?${L.lane}.:sandy>.5?${L.sand}.:stony>.5?${L.rock}.:moor>.5?${L.
     out.setRGB(0.102, 0.146, 0.044); if (t.d < 0) { out.setRGB(0.098, 0.142, 0.044); f = 0; }
     const bog = smooth(55, 130, y); if (bog) { out.lerp(_c.setRGB(0.13, 0.108, 0.05), bog * (0.75 + n * 0.25)); f *= 1 - bog; }
     const rock = smooth(0.5, 0.95, slope); if (rock) { out.lerp(_c.setRGB(0.2, 0.2, 0.18), rock); f *= 1 - rock; }
-    if (y < 2.4) { const sandy = x < 3300 && z < -8800, s = sandy ? 1 - smooth(1.5, 2.4, y) : 1 - smooth(0.4, 1.25, y); out.lerp(sandy ? _c.setRGB(0.46, 0.38, 0.26) : _c.setRGB(0.17, 0.15, 0.08), s); f *= 1 - s; }
+    if (y < 2.4) { const sandy = x < 3300 && z < -8800, s = sandy ? 1 - smooth(1.5, 2.4, y) : 1 - smooth(0.4, 1.25, y); out.lerp(sandy ? _c.setRGB(0.46, 0.38, 0.26) : _c.setRGB(0.098, 0.088, 0.048), s); f *= 1 - s; }
     if (y < 0.2) out.multiplyScalar(0.6); return f;
   }
   /** How tall the grass stands at a place, and its colour. None on sand, rock, yards or lawns that are mown short. */
@@ -85,18 +85,22 @@ float ly=yard>.5?${L.lane}.:sandy>.5?${L.sand}.:stony>.5?${L.rock}.:moor>.5?${L.
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('fld', new THREE.BufferAttribute(F, 1)); g.setIndex(ix); g.computeVertexNormals(); const m = new THREE.Mesh(g, this.mats.farm); m.frustumCulled = false; return m;
   }
   private makeWater() {
-    const m = new THREE.ShaderMaterial({ fog: true, transparent: true, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { sky: { value: col('#bfe0f2') }, deep: { value: col('#14506b') }, sun: { value: new THREE.Vector3(0.4, 0.7, 0.3) }, bright: { value: 1 } }]),
+    const m = new THREE.ShaderMaterial({ fog: true, transparent: true, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { sky: { value: col('#bfe0f2') }, deep: { value: col('#14506b') }, sun: { value: new THREE.Vector3(0.4, 0.7, 0.3) }, bright: { value: 1 }, day: { value: null }, gold: { value: null }, grey: { value: null }, mixd: { value: new THREE.Vector3(1, 0, 0) } }]),
       vertexShader: 'varying vec3 vW;\n#include <fog_pars_vertex>\nvoid main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
-      fragmentShader: `uniform vec3 sky,deep,sun;uniform float time,bright;varying vec3 vW;
+      fragmentShader: `uniform vec3 sky,deep,sun,mixd;uniform sampler2D day,gold,grey;uniform float time,bright;varying vec3 vW;
 #include <common>
 #include <fog_pars_fragment>
 float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
-float wv(vec2 p){return ns(p*.12+time*.22)*1.6+ns(p*.37-time*.31)*.6+ns(p*1.1+vec2(time*.6,-time*.4))*.22;}
-void main(){vec2 p=vW.xz;float d=distance(cameraPosition,vW);float e=.35+d*.004;float a=wv(p);vec3 n=normalize(vec3(a-wv(p+vec2(e,0)),e*2.6+d*.01,a-wv(p+vec2(0,e))));
-vec3 v=normalize(cameraPosition-vW);float fr=.06+.94*pow(1.-max(dot(n,v),0.),4.);vec3 c=mix(deep*(.75+.25*a)*bright,sky,clamp(fr,0.,1.)*.85);
-float sp=pow(max(dot(reflect(-normalize(sun),n),v),0.),90.);c+=vec3(1.,.95,.8)*sp*.9*bright;float cr=smoothstep(1.72,1.95,a)*(1.-smoothstep(60.,500.,d));c=mix(c,vec3(.95)*bright,cr*.5);
-gl_FragColor=vec4(c,.93);
+float gust,open;
+float wv(vec2 p){vec2 q=mat2(.8,.6,-.6,.8)*p;return open*(ns(q*vec2(.1,.05)+time*vec2(.3,.05))*1.1+ns(p*vec2(.24,.36)-time*.4)*.45)+gust*(ns(q*vec2(1.3,.8)+time*vec2(.9,.3))*.075+ns(p*vec2(2.4,3.3)-time*vec2(.8,1.1))*.036+ns(q*vec2(7.,5.)+time*vec2(1.6,-1.2))*.012);}
+vec3 above(vec3 r){float y=max(r.y,.004);vec2 p=vec2(.5+(atan(r.z,r.x)-atan(sun.z,sun.x))/6.2831853,.004+.992*asin(min(y,1.))/1.5707963);vec3 c=vec3(0.);if(mixd.x>.01)c+=textureLod(day,p,0.).rgb*mixd.x*1.12;if(mixd.y>.01)c+=textureLod(gold,p,0.).rgb*mixd.y*1.1;if(mixd.z>.01)c+=textureLod(grey,p,0.).rgb*mixd.z*.95;return mix(sky,c*mix(.03,1.,smoothstep(.3,1.,bright)),smoothstep(0.,.08,r.y));}
+void main(){vec2 p=vW.xz;float d=distance(cameraPosition,vW);open=smoothstep(-8800.,-9600.,p.y)*(1.-smoothstep(3300.,4200.,p.x))*.8;gust=.55+.9*smoothstep(.3,.75,ns(p*.035+time*.05));float e=.05+d*.0045,k=1./(1.+d*.012);float a=wv(p);vec3 n=normalize(vec3((a-wv(p+vec2(e,0)))/e*k,1.,(a-wv(p+vec2(0,e)))/e*k));
+vec3 v=normalize(cameraPosition-vW);float nv=max(dot(n,v),0.),fr=.025+.975*pow(1.-nv,5.);fr=mix(fr,.6*fr+.1,smoothstep(80.,900.,d)*.6);vec3 r=reflect(-v,n);r.y=abs(r.y);
+vec3 up=above(r);float bank=(1.-open)*(1.-smoothstep(.02,.1+.05*ns(vec2(atan(r.x,r.z)*14.,1.)),r.y));up=mix(up,vec3(.035,.05,.018)*bright*1.5,bank*.75*(1.-smoothstep(150.,600.,d)));
+vec3 bed=mix(vec3(.042,.034,.016),vec3(.012,.05,.056),open)*bright*(.8+.5*ns(p*.05));vec3 c=mix(bed,up,fr);
+float sp=pow(max(dot(r,normalize(sun)),0.),420.);c+=vec3(1.,.93,.8)*sp*3.*bright*mixd.x;float cr=open*smoothstep(1.28,1.5,a)*smoothstep(.45,.7,ns(p*1.7+time*.3))*(1.-smoothstep(60.,500.,d));c=mix(c,vec3(.85)*bright,cr*.6);
+gl_FragColor=vec4(c,mix(.86,1.,fr));
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 #include <fog_fragment>
@@ -297,7 +301,7 @@ gl_FragColor=vec4(c,.93);
 
   private *nature(i0: number, j0: number, R: Build, N: Build, ox: number, oz: number, props: Prop[]) {
     const w = this.w, r = rng(i0 * 7919 + j0 * 104729), cx = ox + CH / 2, cz = oz + CH / 2; const town = w.town(cx, cz); const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), U = new THREE.Vector3(0, 1, 0);
-    const tree = (x: number, z: number, s: number) => { const y = w.land(x, z); if (y < dry(z) || w.kept(x, z) || w.onRoad(x, z, 3.2) || w.push(x, z, 2.2)) return; const k = y > 45 ? 2 : r() * 4 | 0; const g = this.trees[k], a = r() * 6.28, ca = Math.cos(a) * s, sa = Math.sin(a) * s, sy = s * (0.9 + r() * 0.3), sh = 0.8 + r() * 0.4, X = x - ox, Y = y - 0.15, Z = z - oz; for (const [T, D] of [[g.wood, N], [g.leaf, this.leaf]] as const) { const o = D.count; for (let i = 0; i < T.count; i++) { const j = i * 3; D.p.push(X + T.p[j] * ca + T.p[j + 2] * sa, Y + T.p[j + 1] * sy, Z - T.p[j] * sa + T.p[j + 2] * ca); D.n.push((T.n[j] * ca + T.n[j + 2] * sa) / s, T.n[j + 1], (-T.n[j] * sa + T.n[j + 2] * ca) / s); D.c.push(T.c[j] * sh, T.c[j + 1] * sh, T.c[j + 2] * sh); D.u.push(T.u[i * 2], T.u[i * 2 + 1]); D.f.push(T.f[i * 4], T.f[i * 4 + 1], T.f[i * 4 + 2], T.f[i * 4 + 3]); } for (const i of T.ix) D.ix.push(o + i); } this.treeAt.push([x, z, 0.45]); };
+    const tree = (x: number, z: number, s: number) => { const y = w.land(x, z); if (y < dry(z) || (y < 3.6 && z < -8800 && x < 3300) || w.kept(x, z) || w.onRoad(x, z, 3.2) || w.push(x, z, 2.2)) return; const k = y > 45 ? 2 : r() * 4 | 0; const g = this.trees[k], a = r() * 6.28, ca = Math.cos(a) * s, sa = Math.sin(a) * s, sy = s * (0.9 + r() * 0.3), sh = 0.8 + r() * 0.4, X = x - ox, Y = y - 0.15, Z = z - oz; for (const [T, D] of [[g.wood, N], [g.leaf, this.leaf]] as const) { const o = D.count; for (let i = 0; i < T.count; i++) { const j = i * 3; D.p.push(X + T.p[j] * ca + T.p[j + 2] * sa, Y + T.p[j + 1] * sy, Z - T.p[j] * sa + T.p[j + 2] * ca); D.n.push((T.n[j] * ca + T.n[j + 2] * sa) / s, T.n[j + 1], (-T.n[j] * sa + T.n[j + 2] * ca) / s); D.c.push(T.c[j] * sh, T.c[j + 1] * sh, T.c[j + 2] * sh); D.u.push(T.u[i * 2], T.u[i * 2 + 1]); D.f.push(T.f[i * 4], T.f[i * 4 + 1], T.f[i * 4 + 2], T.f[i * 4 + 3]); } for (const i of T.ix) D.ix.push(o + i); } this.treeAt.push([x, z, 0.45]); };
     if (town.d < 0) { for (let k = 0; k < (town.t.name === 'Knock Airport' ? 0 : 30); k++) { const x = ox + r() * CH, z = oz + r() * CH; tree(x, z, 0.8 + r() * 0.5); } }
     for (const b of this.bIn.get(i0 + ',' + j0) || []) if (!this.taken.has(b.i)) { this.garden(b, R, N, ox, oz, tree); yield; }
     // field edges

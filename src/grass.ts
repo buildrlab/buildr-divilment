@@ -6,7 +6,7 @@ import type { World } from './data';
 /** Blades of grass standing round the player: a patch of tufts that is re-laid a row at a time as they move. */
 export class Grass {
   mesh: THREE.Mesh; private at: Float32Array; private tone: Float32Array; private a: THREE.InstancedBufferAttribute; private b: THREE.InstancedBufferAttribute; private ci = 1e9; private cj = 1e9; private n: number; private eye = { value: new THREE.Vector3() };
-  constructor(private w: World, scene: THREE.Scene, private reach: number, private gap: number, private look: (x: number, z: number, c: THREE.Color) => number, tint: string, far = false) {
+  constructor(private w: World, scene: THREE.Scene, private reach: number, private gap: number, private look: (x: number, z: number, c: THREE.Color) => number, tint: string, private far = false) {
     const n = (this.n = Math.ceil((reach * 2) / gap)), N = n * n, g = new THREE.InstancedBufferGeometry(), P: number[] = [], U: number[] = [], ix: number[] = []; this.at = new Float32Array(N * 4); this.tone = new Float32Array(N * 4);
     for (let k = 0; k < 3; k++) { const a = (k * Math.PI) / 3, c = Math.cos(a) * 0.5, s = Math.sin(a) * 0.5, o = k * 4; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { P.push((u - 0.5) * 2 * c, v, (u - 0.5) * 2 * s); U.push((u + k) / 3, v); } ix.push(o, o + 1, o + 2, o, o + 2, o + 3); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(ix); g.setAttribute('iAt', (this.a = new THREE.InstancedBufferAttribute(this.at, 4))); g.setAttribute('iTone', (this.b = new THREE.InstancedBufferAttribute(this.tone, 4))); g.instanceCount = N;
@@ -17,7 +17,7 @@ export class Grass {
   }
   private lay(i: number, j: number) {
     const n = this.n, o = ((((j % n) + n) % n) * n + (((i % n) + n) % n)) * 4, x = (i + hash(i, j)) * this.gap, z = (j + hash(j, i + 9)) * this.gap, w = this.w, y = w.land(x, z); let k = 0, fld = 0;
-    if (y > (z < -8800 ? 2.2 : 1.15) && !w.paved(x, z) && w.floor(x, z) - y < 0.02 && !w.push(x, z, 0.15)) { let g = this.look(x, z, _c); if (g < 0) { g = -g; } else fld = 1; k = g * (0.6 + hash(i, j + 3) * 0.6) * (hash(i >> 3, j >> 3) < 0.25 ? 1.35 : 1); }
+    if (y > (z < -8800 ? (this.far ? 1.5 : 1.9) : this.far ? 0.12 : 1.15) && !w.paved(x, z) && w.floor(x, z) - y < 0.02 && !w.push(x, z, 0.15)) { let g = this.look(x, z, _c); if (g < 0) { g = -g; } else fld = 1; k = g * (0.6 + hash(i, j + 3) * 0.6) * (hash(i >> 3, j >> 3) < 0.25 ? 1.35 : 1); }
     this.at[o] = x; this.at[o + 1] = y; this.at[o + 2] = z; this.at[o + 3] = hash(i + 5, j) * 0.98 + fld; this.tone[o] = _c.r; this.tone[o + 1] = _c.g; this.tone[o + 2] = _c.b; this.tone[o + 3] = k;
   }
   update(x: number, z: number) {

@@ -83,3 +83,7 @@ Each line is one pass that fixed or added something a player would notice.
 80. The camera keeps clear of shop fronts, which could fill the screen and hide you.
 81. A tap anywhere moves the talking on, where it used to need a tap low on the screen.
 82. The people download is 2 MB smaller, and everything needed before Play is fetched side by side.
+83. Grass, trees, gardens and poles grow around Curry, where low land had been left bare.
+84. Rivers, lakes and the sea reflect the real sky, with ripples, gusts and peaty brown water inland.
+85. Reeds stand along riverbanks, and banks are muddy instead of mustard yellow.
+86. Marram grass grows on the dunes at Strandhill, and trees no longer stand on the beach.
