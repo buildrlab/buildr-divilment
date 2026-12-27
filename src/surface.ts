@@ -53,7 +53,7 @@ vec3 facade(vec3 base,vec3 dye){
   return base;}
  float t=D/r.z;vec2 q=vec2(x,y)+r.xy*t;float qt=y1;if(church)qt=y1-1.1*pow(min(abs(q.x)/hw,1.),1.7);
  if(abs(q.x)>hw||q.y<y0||q.y>qt){ // the side of the opening
-  float side=abs(q.x)>hw?(q.y>qt?.4:.62):q.y>qt?.34:.95;if(q.y<y0&&!(abs(q.x)>hw)){G_n=vec3(0,1,0);return vec3(.42,.41,.38)*side;}G_n=normalize(N*.4+T*-sign(x)*(abs(q.x)>hw?1.:0.)+vec3(0,q.y>qt?-1.:0.,0));G_ao*=side;return (shop?dye:st==${ON.house}||st==${ON.window}?mix(base,vec3(.55),.5):base)*.9;}
+  float side=abs(q.x)>hw?(q.y>qt?.4:.62):q.y>qt?.34:.95;if(q.y<y0&&!(abs(q.x)>hw)){if(shop){G_r=.5;return dye*.7;}G_n=vec3(0,1,0);return vec3(.42,.41,.38)*side;}G_n=normalize(N*.4+T*-sign(x)*(abs(q.x)>hw?1.:0.)+vec3(0,q.y>qt?-1.:0.,0));G_ao*=side;return (shop?dye:st==${ON.house}||st==${ON.window}?mix(base,vec3(.55),.5):base)*.9;}
  G_ao*=.55+.45*smoothstep(0.,.35,qt-q.y);G_n=N;
  float ed=min(hw-abs(q.x),min(q.y-y0,qt-q.y));vec3 white=sd<.62?vec3(.68,.67,.64):vec3(.72);vec3 dc=vec3(.02,.035,.06);float dk=fract(sd*37.3+bay*.31);dc=dk<.2?vec3(.02,.06,.04):dk<.4?vec3(.22,.02,.018):dk<.55?vec3(.015):dk<.7?vec3(.03,.07,.13):dk<.85?vec3(.24,.17,.05):vec3(.28,.27,.25);
  if(st==${ON.shed}){float s=abs(fract(q.y/.14)-.5);G_r=.5;G_n=normalize(N+vec3(0,(fract(q.y/.14)-.5)*1.2,0));return vec3(.27,.29,.3)*(.75+.5*s);}
@@ -65,13 +65,16 @@ vec3 facade(vec3 base,vec3 dye){
  if(church){float a=min(abs(fract((q.x+q.y*.6)/.22)-.5),abs(fract((q.x-q.y*.6)/.22)-.5))*.22;f=max(f*.6,.75*(1.-smoothstep(.005,.008+aa,a)));f=max(f,1.-smoothstep(.04,.04+aa,abs(q.x)));}
  // the room behind the glass
  vec3 room;float dp=shop?2.6:1.6;vec3 o=vec3(q,0.),b=vec3(shop?bw*.5:bw*.46,0.,dp);float tz=dp/r.z,tx=(sign(r.x)*b.x-o.x)/(abs(r.x)<1e-3?1e-3:r.x),ty=((r.y>0.?2.7:0.)-o.y)/(abs(r.y)<1e-3?1e-3:r.y);float tm=min(tz,min(tx,ty));vec3 h=o+r*tm;vec3 wall=mix(vec3(.30,.27,.22),vec3(.2,.24,.25),hb);
- if(tm==tz){room=wall*.5;if(shop){vec2 c=floor(vec2(h.x/.24,h.y/.42));float k=h1(c+sd*91.);vec2 u=fract(vec2(h.x/.24,h.y/.42));room=h.y<2.1?(u.y<.1?vec3(.12,.08,.05):u.y<.35+k*.5&&abs(u.x-.5)<.42?mix(vec3(.45,.08,.05),vec3(.06,.22,.3),fract(k*7.))*(.5+fract(k*13.)):vec3(.05)):wall*.8;}}
- else if(tm==ty)room=r.y>0.?vec3(.34):vec3(.09,.07,.05);else room=wall*.35;
- room*=exp(-h.z*(shop?.35:.9))*(shop?.85:.5);
+ if(tm==tz){room=wall*.5;if(shop){room=mix(vec3(.34,.31,.26),vec3(.2,.26,.27),h1(vec2(sd,3.)))*(.75+.25*smoothstep(1.,2.4,h.y));float pf=max(abs(abs(h.x)-bw*.22)-.26,abs(h.y-1.72)-.2);room=mix(room,vec3(.05,.04,.03),1.-smoothstep(0.,.03,pf));room=mix(room,vec3(.36,.33,.27),1.-smoothstep(-.05,-.03,pf));if(h.y<1.02)room=h.y>.96?vec3(.3,.22,.14):vec3(.13,.085,.05)*(.8+.2*step(.08,fract(h.x*2.2)));}}
+ else if(tm==ty){room=r.y>0.?vec3(.3):vec3(.12,.09,.065);if(shop&&r.y>0.){vec2 l=abs(vec2(fract(h.x/1.5+.5)-.5,fract(h.z/1.1)-.5));if(l.x<.3&&l.y<.09)room=vec3(.62,.59,.52);}}else room=wall*.35;
+ room*=exp(-h.z*(shop?.35:.9))*(shop?.7:.5);
+ if(shop&&!door){vec2 s=q+r.xy*.38/r.z;float sx=s.x/.31+sd*9.,id=floor(sx)+bay*17.,k=h1(vec2(id,sd*50.)),w=.1+.13*fract(k*7.),ht=.16+.5*fract(k*3.7);float a2=clamp(aa*1.5,.004,.1);
+  float it=max(abs(fract(sx)-.5)*.31-w*.5,abs(s.y-y0-.1-ht*.5)-ht*.5);if(fract(k*5.)>.72)it=length((vec2((fract(sx)-.5)*.31,s.y-y0-.1-w*.6))/vec2(w*.62,w*.62))*w*.62-w*.62;vec3 ic=mix(mix(vec3(.4,.34,.26),vec3(.1,.17,.2),step(.5,fract(k*11.))),mix(vec3(.38,.1,.06),vec3(.42,.36,.12),fract(k*23.)),step(.62,fract(k*17.)))*(.6+.4*smoothstep(-w*.5,w*.5,(fract(sx)-.5)*.31));
+  if(k>.22)room=mix(room,ic*.75,1.-smoothstep(-a2,a2,it));if(s.y<y0+.1)room=vec3(.26,.24,.2)*.8;}
  if(!shop&&!church){float cw=hw*(.35+.45*hb);vec2 k=q+r.xy*.12/r.z;if(abs(k.x)>cw&&hb<.72)room=mix(vec3(.42,.4,.36),vec3(.3,.12,.1),step(.6,fract(hb*9.)))*(.45+.25*sin(k.x*60.));else if(hb>.72&&k.y>mix(y0,y1,.45))room=vec3(.4,.39,.35)*(.8+.1*sin(k.y*70.));}
  if(church)room=mix(vec3(.02,.03,.07),vec3(.12,.02,.02),h1(floor(q*vec2(4.,3.))))*1.3;
  float li=step(shop?.25:.5,fract(hb*5.7+sd*3.))*night;G_em=(f<.5?1.:0.)*(room*(shop?6.:4.5)*vec3(1.,.72,.42)+vec3(.12,.07,.03))*li*(1.-f);
- G_r=mix(.05,.5,f);G_e=1.-f;return mix(room,shop?dye*.6:church?vec3(.03):white,f);}
+ G_r=mix(.13,.5,f);G_e=1.-f;return mix(room,shop?dye*.6:church?vec3(.03):white,f);}
 `;
 export type Kind = 'wall' | 'road' | 'nature';
 /** A material that takes its look from the stack. uv is in metres; `fa` says which layer, what is on it, how wide a bay is, and a number of its own. */
@@ -81,7 +84,7 @@ export function surface(kind: Kind, opts: { flat?: boolean } = {}) {
     Object.assign(s.uniforms, { cols: { value: tex.colour }, slps: { value: tex.slope }, night: shared.night, wet: shared.wet, time: shared.time });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 fa;varying vec3 vW,vWN;varying vec2 vM;flat varying vec4 vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;vWN=mat3(modelMatrix)*normal;vM=uv;vF=fa;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + HEAD + (kind === 'wall' ? FACADE : '')).replace('#include <map_fragment>', '').replace('#include <color_fragment>', `
-int ly=int(vF.x+.5),on=int(vF.y+.5);vec2 mm=vM/SPAN[ly];mm.y=-mm.y;vec3 tx=texture(cols,vec3(mm,float(ly))).rgb;vec4 sl=texture(slps,vec3(mm,float(ly)));vec3 dye=vColor.rgb;
+int ly=int(vF.x+.5),on=int(vF.y+.5);vec2 mm=vM/SPAN[ly];mm.y=-mm.y;vec3 tx=texture(cols,vec3(mm,float(ly))).rgb;${kind === 'road' ? `if(ly==${L.tar})tx=mix(tx,textureLod(cols,vec3(mm,float(ly)),7.).rgb,.5);` : ''}vec4 sl=texture(slps,vec3(mm,float(ly)));vec3 dye=vColor.rgb;
 vec3 A=tx*dye*2.;float macro=vn(vW.xz*.09+vW.y*.21)*.6+vn(vW.xz*.6+vW.y*.7)*.4;A*=.84+.32*macro;G_n=normalize(vWN);G_r=sl.b*.9+.08;G_e=0.;G_ao=1.;G_em=vec3(0.);
 {vec3 N=G_n,T=abs(N.y)>.95?vec3(1,0,0):normalize(vec3(N.z,0.,-N.x));T=normalize(T-N*dot(T,N));vec3 B=cross(N,T);if(abs(N.y)>.95)B=-B;vec2 k=(sl.xy*2.-1.)*${kind === 'road' ? '.7' : kind === 'nature' ? '1.' : '.9'};G_n=normalize(N+T*k.x+B*k.y);}
 ${kind === 'wall' ? `if(ly==${L.render}||ly==${L.dash}){float str=vn(vec2(vM.x*5.,vM.y*.35+vW.y*.1));A*=1.-.13*smoothstep(.45,1.,str);}
@@ -90,6 +93,8 @@ if(on>0&&on<${ON.paint})A=facade(A,dye);` : ''}
 ${kind === 'road' ? `if(on==${ON.paint}){float k=smoothstep(.25,.6,vn(vW.xz*5.)*.6+vn(vW.xz*21.)*.55);A=mix(texture(cols,vec3(vM/5.,${L.tar}.)).rgb,dye,.35+.6*k);G_r=.7;}
 {float pat=smoothstep(.60,.66,vn(floor(vW.xz*.21)*3.1+7.))*float(ly==${L.tar});A*=1.-.16*pat;float tr=vn(vW.xz*vec2(.35,.35));A*=.88+.24*tr;float pud=smoothstep(.62,.8,vn(vW.xz*.23)*.7+vn(vW.xz*1.1)*.3)*wet;A*=1.-.38*wet;G_r=mix(G_r,mix(.42,.05,pud),wet);G_n=normalize(mix(G_n,vec3(0,1,0),max(pud,wet*.4)));}` : 'A*=1.-.2*wet;'}
 diffuseColor.rgb=A*G_ao;`).replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(G_n,0.)).xyz);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=G_em;');
+    if (kind === 'road') s.vertexShader = s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+{float up=fa.y==${ON.paint}.?.011:fa.x==${L.path}.||fa.x==${L.slab}.?.004:fa.x==${L.gravel}.?.002:fa.x==${L.steel}.?.012:.007;mvPosition.xyz*=1.-up;gl_Position=projectionMatrix*mvPosition;}`);
     if (std) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor=G_r;');
   }; m.customProgramCacheKey = () => 'surface-' + kind; void opts; return m;
 }

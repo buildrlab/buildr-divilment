@@ -1,9 +1,9 @@
 import heightUrl from './map/height.bin?url';
 import worldUrl from './map/world.bin?url';
 import { gunzipSync, strFromU8 } from 'fflate';
-import { clamp, lerp } from './util';
+import { clamp, lerp, smooth } from './util';
 
-export type Edge = { i: number; a: number; b: number; w: number; cls: number; name: string; oneway: number; bridge: boolean; pts: number[]; len: number; at: number[]; ys: number[]; town: number };
+export type Edge = { i: number; a: number; b: number; w: number; cls: number; name: string; oneway: number; bridge: boolean; pts: number[]; len: number; at: number[]; ys: number[]; town: number; /** width of its footpaths */ walk: number };
 export type Building = { i: number; kind: number; h: number; floors: number; name: string; p: number[]; cx: number; cz: number; r: number; area: number };
 export type Town = { name: string; x: number; z: number; r: number };
 type Ramp = { x: number; z: number; dx: number; dz: number; len: number; w: number; h: number };
@@ -46,7 +46,7 @@ export class World {
       for (let k = 2; k < pts.length; k += 2) at.push((len += Math.hypot(pts[k] - pts[k - 2], pts[k + 1] - pts[k - 1])));
       const mx = pts[pts.length >> 2 << 1], mz = pts[(pts.length >> 2 << 1) + 1];
       const town = this.towns.findIndex((t) => Math.hypot(mx - t.x, mz - t.z) < t.r + 2);
-      const e: Edge = { i, a: q[0], b: q[1], w: q[2], cls: q[3], name: q[4], oneway: q[5], bridge: !!q[6], pts, len, at, ys: [], town };
+      const e: Edge = { i, a: q[0], b: q[1], w: q[2], cls: q[3], name: q[4], oneway: q[5], bridge: !!q[6], pts, len, at, ys: [], town, walk: town >= 0 && this.towns[town].name !== 'Knock Airport' && q[3] !== 8 ? 1.7 : 0 };
       this.edges.push(e); this.out[e.a].push({ e, to: e.b }); if (e.a !== e.b) this.out[e.b].push({ e, to: e.a });
     });
     this.runway(); this.levelRoads();
@@ -64,7 +64,7 @@ export class World {
 
   /** The runway and the aprons at Knock are roads as far as wheels are concerned, but not for finding the way. */
   private runway() {
-    const add = (ax: number, az: number, bx: number, bz: number, w: number, name: string) => { const n = this.nodes.length; this.nodes.push([ax, az], [bx, bz]); this.out.push([], []); this.edges.push({ i: this.edges.length, a: n, b: n + 1, w, cls: 9, name, oneway: 0, bridge: false, pts: [ax, az, bx, bz], len: 0, at: [], ys: [], town: 0 }); };
+    const add = (ax: number, az: number, bx: number, bz: number, w: number, name: string) => { const n = this.nodes.length; this.nodes.push([ax, az], [bx, bz]); this.out.push([], []); this.edges.push({ i: this.edges.length, a: n, b: n + 1, w, cls: 9, name, oneway: 0, bridge: false, pts: [ax, az, bx, bz], len: 0, at: [], ys: [], town: 0, walk: 0 }); };
     add(-1870, 2095, -149, 1750, 45, 'Runway'); add(-330, 1500, -262, 1700, 70, 'Apron'); add(-262, 1700, -240, 1770, 24, 'Taxiway'); add(-1350, 1720, -1325, 1985, 24, 'Taxiway'); add(-1425, 1755, -1290, 1728, 50, 'Apron');
   }
   /** Bridges run level from bank to bank; everything else lies on the ground. */
@@ -102,6 +102,8 @@ export class World {
     const l = this.decks.at(x, z);
     if (l) for (const p of l) { const dx = p.bx - p.ax, dz = p.bz - p.az, L = dx * dx + dz * dz; const t = clamp(((x - p.ax) * dx + (z - p.az) * dz) / L, 0, 1); const qx = p.ax + dx * t - x, qz = p.az + dz * t - z; if (qx * qx + qz * qz < (p.e.w / 2 + 1.6) ** 2) { const h = lerp(p.e.ys[p.k], p.e.ys[p.k + 1], t); if (h < from + 1.5) y = Math.max(y, h); } }
     for (const r of this.ramps) { const ex = x - r.x, ez = z - r.z; if (Math.abs(ex) > 20 || Math.abs(ez) > 20) continue; const u = ex * r.dx + ez * r.dz, v = -ex * r.dz + ez * r.dx; if (u > 0 && u < r.len && Math.abs(v) < r.w / 2) { const q = y + r.h * (u / r.len) ** 1.35; if (q < from + 1.1) y = q; } }
+    // footpaths stand a kerb's height above the road
+    const near = this.roads.at(x, z); if (near) { let m = 9, on = false; for (const p of near) { if (p.e.cls === 9) continue; const dx = p.bx - p.ax, dz = p.bz - p.az, t = clamp(((x - p.ax) * dx + (z - p.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1), d = Math.hypot(p.ax + dx * t - x, p.az + dz * t - z) - p.e.w / 2; if (d < m) m = d; if (p.e.walk && d < p.e.walk) on = true; } if (on && m > 0) y += 0.12 * smooth(0, 0.14, m); }
     return y;
   }
   wet(x: number, z: number) { return this.floor(x, z) < -0.35; }

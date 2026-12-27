@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SunLight } from 'three/addons/lights/SunLight.js';
 import { shared } from './scenery';
 import { clamp, lerp, smooth } from './util';
 const C = (h: string) => new THREE.Color(h);
@@ -6,9 +7,9 @@ const C = (h: string) => new THREE.Color(h);
 const DAY: [number, THREE.Color, THREE.Color, THREE.Color, number, number][] = [
   [0, C('#04070f'), C('#121a28'), C('#9db4dc'), 0.42, 0.62], [5, C('#0b1424'), C('#333c4c'), C('#a9b8d8'), 0.42, 0.66], [6.6, C('#46688f'), C('#d9b79c'), C('#ffc391'), 1.6, 1.1], [8.5, C('#3f74ae'), C('#c3d3dc'), C('#ffeed6'), 2.8, 1.6], [14, C('#3a72b0'), C('#bfd2dd'), C('#fff3e2'), 3.1, 1.7], [18, C('#41699c'), C('#d5cdb8'), C('#ffdcae'), 2.7, 1.5], [20, C('#37496c'), C('#cf9f7c'), C('#ffa468'), 1.7, 1.1], [21.4, C('#0d1626'), C('#3a4150'), C('#a2b0d2'), 0.5, 0.75], [24, C('#04070f'), C('#121a28'), C('#9db4dc'), 0.42, 0.62]];
 export class Sky {
-  sun = new THREE.DirectionalLight(0xffffff, 3); soft = new THREE.HemisphereLight(0xffffff, 0x6f7a48, 1.6); dome: THREE.Mesh; hour = 10.5; rain = 0; cloud = 0.35; m: THREE.ShaderMaterial; drops: THREE.LineSegments; flash = 0;
+  sun = new SunLight(0xffffff, 3); soft = new THREE.HemisphereLight(0xffffff, 0x6f7a48, 1.6); dome: THREE.Mesh; hour = 10.5; rain = 0; cloud = 0.35; m: THREE.ShaderMaterial; drops: THREE.LineSegments; flash = 0;
   constructor(public scene: THREE.Scene, shadow: number) {
-    scene.fog = new THREE.Fog('#cfe6f2', 200, 2600); scene.add(this.sun, this.sun.target, this.soft); const s = this.sun.shadow; this.sun.castShadow = shadow > 0; s.mapSize.set(shadow || 512, shadow || 512); const c = s.camera; c.left = c.bottom = -55; c.right = c.top = 55; c.near = 10; c.far = 420; s.bias = -0.0004; s.normalBias = 0.35;
+    scene.fog = new THREE.Fog('#cfe6f2', 200, 2600); scene.add(this.sun, this.soft); const s = this.sun.shadow; this.sun.castShadow = shadow > 0; s.mapSize.set(shadow || 512, shadow || 512); const c = s.camera; c.near = 1; c.far = shadow > 1024 ? 210 : 150; s.bias = -0.00025; s.normalBias = 0.06; s.radius = 1.4;
     this.m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { hi: { value: C('#3a88d8') }, lo: { value: C('#cbe5f3') }, sun: { value: new THREE.Vector3() }, sc: { value: C('#fff') }, time: shared.time, cloud: { value: 0.4 }, night: shared.night, lit: { value: 1 } },
       vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}',
       fragmentShader: `varying vec3 d;uniform vec3 hi,lo,sun,sc;uniform float time,cloud,night,lit;
@@ -32,8 +33,8 @@ gl_FragColor=vec4(c,1.);
   update(cam: THREE.Vector3, at: THREE.Vector3, dt: number, water: THREE.Mesh) {
     const h = ((this.hour % 24) + 24) % 24; let i = 0; while (DAY[i + 1][0] < h) i++; const a = DAY[i], b = DAY[i + 1], t = (h - a[0]) / (b[0] - a[0]); const u = this.m.uniforms; const gl = smooth(0.1, 0.8, this.rain);
     u.hi.value.copy(a[1]).lerp(b[1], t).lerp(_g.set('#7d8c99').multiplyScalar(0.4 + 0.6 * (1 - shared.night.value)), gl * 0.75); u.lo.value.copy(a[2]).lerp(b[2], t).lerp(_g.set('#b9c4cb').multiplyScalar(0.3 + 0.7 * (1 - shared.night.value)), gl * 0.75); u.sc.value.copy(a[3]).lerp(b[3], t); u.cloud.value = lerp(this.cloud, 0.85, gl); u.lit.value = 1 - gl * 0.95;
-    const night = 1 - smooth(5.4, 7.2, h) * (1 - smooth(19.6, 21.4, h)); shared.night.value = night; const day = clamp((h - 5.8) / 15, 0, 1), an = (night > 0.6 ? 0.42 : day) * Math.PI; this.dir.set(Math.cos(an) * 0.8, 0.28 + Math.sin(an) * 0.85, 0.42).normalize(); u.sun.value.copy(this.dir);
-    this.sun.color.copy(u.sc.value); this.sun.intensity = 1.25 * lerp(a[4], b[4], t) * (1 - gl * 0.72); this.soft.intensity = 0.72 * lerp(a[5], b[5], t) * (1 + gl * 0.15); this.soft.color.copy(u.hi.value).lerp(_g.set('#ffffff'), 0.62); const f = 110 / 1024; const X = Math.round(at.x / f / 8) * f * 8, Z = Math.round(at.z / f / 8) * f * 8; this.sun.target.position.set(X, at.y, Z); this.sun.position.set(X, at.y, Z).addScaledVector(this.dir, 200);
+    const night = 1 - smooth(5.4, 7.2, h) * (1 - smooth(19.6, 21.4, h)); shared.night.value = night; const day = clamp((h - 5.8) / 15, 0, 1), an = (night > 0.6 ? 0.42 : day) * Math.PI; this.dir.set(Math.cos(an) * 0.8, 0.16 + Math.sin(an) * 0.6, 0.5).normalize(); u.sun.value.copy(this.dir);
+    this.sun.color.copy(u.sc.value); this.sun.intensity = 1.75 * lerp(a[4], b[4], t) * (1 - gl * 0.72); this.soft.intensity = 0.5 * lerp(a[5], b[5], t) * (1 + gl * 0.15); this.soft.color.copy(u.hi.value).lerp(_g.set('#ffffff'), 0.62); this.sun.position.copy(this.dir).multiplyScalar(100);
     const fog = this.scene.fog as THREE.Fog; fog.color.copy(u.lo.value); fog.far = lerp(5200, 1100, gl); fog.near = lerp(260, 40, gl); const w = (water.material as THREE.ShaderMaterial).uniforms; w.sun.value.copy(this.dir); w.sky.value.copy(u.lo.value).lerp(u.hi.value, 0.35); w.bright.value = lerp(1, 0.3, night);
     this.drops.visible = this.rain > 0.15; if (this.drops.visible) { this.drops.position.set(cam.x, cam.y - 8 - ((shared.time.value * 26) % 5), cam.z); (this.drops.material as THREE.LineBasicMaterial).opacity = this.rain * 0.5; } shared.wet.value += (gl - shared.wet.value) * Math.min(1, dt * 0.2);
   }

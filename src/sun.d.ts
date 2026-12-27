@@ -1,0 +1,1 @@
+declare module 'three/addons/lights/SunLight.js' { import { Light, OrthographicCamera, LightShadow } from 'three'; export class SunLight extends Light { constructor(c?: any, i?: number); shadow: LightShadow<OrthographicCamera>; } }
