@@ -12,7 +12,7 @@ BONES = ['pelvis', 'spine1', 'spine2', 'spine3', 'neck', 'head', 'clavL', 'uarmL
 PARENT = [-1, 0, 1, 2, 3, 4, 3, 6, 7, 8, 9, 3, 11, 12, 13, 14, 0, 16, 17, 18, 0, 20, 21, 22]; BODY, HEAD, CUT = 6, 7, 8
 # who: the avatar, how tall, and which cloth the game may dye ('top' means the colour of the upper body, found by hue)
 FOLK = {
-    'shirt': ('Male_Adult_08', 1.80, dict(dye='blue')), 'jacket': ('Male_Adult_03', 1.77, {}), 'jumper': ('Male_Adult_06', 1.83, dict(dye='red', big=1)), 'suit': ('Business_Male_01', 1.81, {}), 'farmer': ('Gardener_Male_01', 1.76, {}), 'tee': ('Female_Adult_01', 1.69, dict(dye='pink', big=1)),
+    'shirt': ('Male_Adult_08', 1.80, dict(dye='blue')), 'jacket': ('Male_Adult_03', 1.77, {}), 'jumper': ('Male_Adult_06', 1.83, dict(dye='red', big=1, dark=1)), 'suit': ('Business_Male_01', 1.81, {}), 'farmer': ('Gardener_Male_01', 1.76, {}), 'tee': ('Female_Adult_01', 1.69, dict(dye='pink', big=1)),
     'blouse': ('Female_Adult_05', 1.69, {}), 'nana': ('Business_Female_03', 1.61, dict(grey=1)), 'boy': ('Male_Child_01', 1.36, dict(dye='blue')), 'girl': ('Female_Child_01', 1.33, dict(dye='pink')), 'garda': ('Police_Male_03', 1.84, dict(garda=1)), 'magpie': ('Male_Adult_13', 1.78, {}),
     'hood': ('Male_Adult_18', 1.80, dict(dye='grey', big=1)), 'lad': ('Male_Adult_16', 1.79, dict(dye='blue', big=1)), 'lass': ('Female_Adult_08', 1.69, dict(dye='grey', big=1)), 'worker': ('Construction_Male_08', 1.79, {}), 'vest': ('Business_Male_04', 1.76, {}), 'hoodie': ('Male_Adult_20', 1.78, {}), 'knit': ('Female_Adult_14', 1.68, {}), 'coat': ('Female_Adult_09', 1.70, {}), 'blazer': ('Male_Adult_07', 1.80, {}), 'chinos': ('Male_Adult_14', 1.77, {}), 'track': ('Male_Adult_17', 1.76, {}), 'cream': ('Female_Adult_02', 1.66, {}),
 }
@@ -74,6 +74,7 @@ def person(name, who, tall, o):
         elif k == 'head':
             q = im.convert('RGB').resize((hw, hh), Image.LANCZOS)
             if o.get('grey'): f = np.asarray(q).astype(float); y = f @ [.3, .59, .11]; hair = np.clip((78 - y) / 30, 0, 1); hair = np.asarray(Image.fromarray((hair * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2)), float) / 255; hair[int(hh * .72):] = 0; yy, xx = np.mgrid[:hh, :hw]; hair *= np.clip((((xx / hw - .5) / .17) ** 2 + ((yy / hh - .39) / .125) ** 2 - 1) * 3, 0, 1); q = Image.fromarray((f * (1 - hair[..., None]) + (y[..., None] * 2 + 84) * [1, .985, .96] * hair[..., None]).clip(0, 255).astype(np.uint8))
+            if o.get('dark'): f = np.asarray(q).astype(float); y = f @ [.3, .59, .11]; yy = np.arange(hh)[:, None] / hh; f *= 1 - .5 * (np.clip((105 - y) / 40, 0, 1) * np.clip((.42 - yy) / .1, 0, 1))[..., None]; q = Image.fromarray(f.astype(np.uint8))
             if o.get('garda'): d = ImageDraw.Draw(q); d.rectangle([hw * .66, hh * .905, hw * .74, hh * .955], fill=(16, 18, 26))
             sheet.paste(q.convert('RGBA'), (bw, 0)); X[a] = np.stack([(bw + u[a] * hw) / SW, v[a] * hh / SH], 1); Z[a] = HEAD
         else:
