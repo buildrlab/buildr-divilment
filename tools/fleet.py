@@ -64,7 +64,9 @@ vehicle('quad',id='aa9d4651',len=2.15,tris=13000,wheel=5000,kinds={'Material_28'
 vehicle('van',id='70f8556e',len=4.3,tris=17000,kinds={'material':1,'material_2':5,'material_9':6,'material_11':None,'material_12':None,'.001':7,'material_3':0,'material_5':9,'material_8':3,'material_13':3})
 vehicle('icecream',id='7fd81f08',len=4.8,tris=20000,centre='BODY',other=7,kinds={'BODY':0,'BODY.001':0,'Material.003':9,'material_0':9,'material':(2,'#eceee6'),'kOLESA':1,'material_6':(2,'#a83440'),'xolodilnik':3,'Material':5,'opravafar':3,'Material.002':4,'Material.010':3,'Material.011':6,'1.001':3,'Material.012':(2,'#b8405a'),'Material.001':(2,'#e8c65a')})
 vehicle('bus',id='fda12812',len=11,tris=27000,less={7:.12},plug=((1.16,.45,3.05,-5.98),'hitam_abu'),dark=('putih',-5.9),kinds={'hitam_abu':1,'kaca':9,'Lamp.001':10,'hitam':(2,'#121417'),'inter':(7,'#4a5058'),'putih':(2,'#e3e4e1'),'bodi3':0,'bodi':None})
-vehicle('lorry',id='656908d5',len=6.1,spin=225,tris=16000,crisp=1,box=.76,kinds={'Material.001':7},white=True)
+vehicle('lorry',id='656908d5',len=6.1,spin=223.3,tris=16000,crisp=1,box=.76,kinds={'Material.001':7},white=True)
+vehicle('pickup',id='ca196284',drop=lambda a,b,k:k==3 and b[1]>1.25 and b[2]<0,len=5.0,tris=17000,kinds={'body':0,'body_secondary':0,'body_secondary_0':0,'plastic':1,'chrome':3,'krm_lgtbdy_chrome':3,'chrome_0':3,'headlights':4,'headlights_glass':9,'glass':9,'void':1,'void_0':1,'doorshut':1,'bottom':1,'rims':3,'tiers':1})
+vehicle('fire',id='656908d5',drop=lambda a,b,k:b[1]>3.6,len=7.2,spin=223.3,tris=16000,crisp=1,kinds={'Material.001':7},white=True)
 vehicle('plane',id='cedc8a07',len=7.8,keep=True,back=1,crisp=1,fine=2,wheels=False,tris=20000,other=7,kinds={'windows':9})
 def hexa(h): return np.array([int(h[i:i+2],16) for i in(1,3,5)])
 def finer(q,t,deep):

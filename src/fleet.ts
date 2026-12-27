@@ -53,6 +53,7 @@ export const MAKERS = [
   ['Ice Cream Van', 'polynoids', '7fd81f080cc348bebb40df06c627b26c'],
   ['indonesian bus Ecoline', 'agungkuncoro13021986', 'fda12812ab1147b79c1a6c7aa3adc5f8'],
   ['Japanese Box Truck (Fictional)', 'Calne', '656908d5ba1d4754850437966f8f0a14'],
+  ['Generic Japan pickup', 'DanielZhabotinsky', 'ca1962844c344c048d5dd90d5750a610'],
   ['Plane', 'osmosikum', 'cedc8a07370747f7b0d14400cdf2faf9'],
 ];
 /** One of each surface, so that they are ready to draw before the vehicles themselves arrive. */
@@ -61,9 +62,9 @@ const signGeo = new THREE.PlaneGeometry(1.5, 0.22);
 /** The lit board over a bus driver's window. */
 function sign(t: string) { const k = 'sign' + t; if (!plates.has(k)) { const c = document.createElement('canvas'); c.width = 512; c.height = 76; const q = c.getContext('2d'); q.fillStyle = '#08090a'; q.fillRect(0, 0, 512, 76); q.fillStyle = '#ffb13c'; q.font = '600 52px "Barlow Condensed",sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(t, 256, 41); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; plates.set(k, new THREE.MeshStandardMaterial({ map: x, emissive: '#ffffff', emissiveMap: x, emissiveIntensity: 0.7, roughness: 0.3 })); } return plates.get(k); }
 /** Where the plates go: height, front then rear. */
-const AT: Record<string, [number, number]> = { hatch: [0.4, 0.62], saloon: [0.27, 0.42], sport: [0.22, 0.34], jeep: [0.62, 0.62], van: [0.5, 0.72], icecream: [0.52, 0.72], bus: [0.55, 0.8], lorry: [0.55, 0.62] };
+const AT: Record<string, [number, number]> = { hatch: [0.4, 0.62], saloon: [0.27, 0.42], sport: [0.22, 0.34], jeep: [0.62, 0.62], van: [0.5, 0.72], icecream: [0.52, 0.72], bus: [0.55, 0.8], lorry: [0.55, 0.62], pickup: [0.5, 0.62], fire: [0.6, 0.72] };
 /** Which modelled body a vehicle wears. */
-export const WEARS: Record<string, string> = { hatch: 'hatch', saloon: 'saloon', garda: 'saloon', sport: 'sport', spud: 'sport', jeep: 'jeep', tractor: 'tractor', quad: 'quad', van: 'van', magpie: 'van', icecream: 'icecream', bus: 'bus', lorry: 'lorry', plane: 'plane' };
+export const WEARS: Record<string, string> = { hatch: 'hatch', saloon: 'saloon', garda: 'saloon', sport: 'sport', spud: 'sport', jeep: 'jeep', tractor: 'tractor', quad: 'quad', van: 'van', magpie: 'van', icecream: 'icecream', bus: 'bus', lorry: 'lorry', plane: 'plane', sheep: 'pickup', pope: 'pickup', fire: 'fire' };
 /** How far out the bodywork comes in the middle, at one height. */
 const found = new Map<string, number>(); function ends(k: string, y: number, e: number, on = 'body') { const key = k + y + e + on; if (!found.has(key)) { const a = geos[k][on].attributes.position.array; let z = 0; for (let i = 0; i < a.length; i += 3) if (Math.abs(a[i]) < (on === 'body' ? 0.3 : 0.8) && Math.abs(a[i + 1] - y) < (on === 'body' ? 0.09 : 0.3) && a[i + 2] * e > z) z = a[i + 2] * e; found.set(key, z * e); } return found.get(key); }
 export function dressed(kind: string, colour: string, reg = '') {

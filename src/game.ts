@@ -20,8 +20,7 @@ import { save, keep } from './save';
 import { clamp, dist, ease, easeAngle, hash, lerp, pick, rng, wrap } from './util';
 
 export const JERSEYS: [string, string, string, string][] = [['Green and red', '#0b7a43', '#d0282e', '#f3f3ee'], ['Black and white', '#16181d', '#f5f5f2', '#16181d'], ['Blue and navy', '#4fb0e8', '#16284f', '#16284f'], ['Primrose and blue', '#ffd95a', '#2a5fb0', '#f3f3ee'], ['Maroon and white', '#7d1d35', '#f5f5f2', '#f3f3ee'], ['Yellow and green', '#f6c81c', '#0b7a43', '#0b7a43'], ['Red and white', '#d2232a', '#f5f5f2', '#f3f3ee'], ['Black and amber', '#17181c', '#ffb81c', '#17181c'], ['Purple and gold', '#5b2f91', '#ffd23f', '#1b1b22'], ['All gold', '#f2b21c', '#fff1a8', '#c98a0c']];
-export const HAIR: [string, 'lad' | 'lass', string, boolean?][] = [['Short, brown', 'lad', '#3b2716'], ['Tied back, red', 'lass', '#7a3315'], ['Short, black', 'lad', '#16100d'], ['Tied back, fair', 'lass', '#b08c55'], ['Short, fair', 'lad', '#a98550'], ['Short, red', 'lad', '#7a3315'], ['Tied back, dark', 'lass', '#1d1512'], ['Flat cap', 'lad', '#3b2716', true]];
-export const SKIN = ['#e3b795', '#cf9a72', '#a9764f', '#6d4530'];
+export const FACES: [string, Look['model']][] = [['Curly, brown', 'jumper'], ['Long, dark', 'lass'], ['Short, dark', 'shirt'], ['Tied back, fair', 'tee'], ['Short, fair', 'lad'], ['Hood up', 'hood']];
 export type Ball = { x: number; y: number; z: number; id: number };
 const v3 = new THREE.Vector3(), v4 = new THREE.Vector3();
 
@@ -39,7 +38,7 @@ export class Game {
     this.glow = new THREE.SpotLight('#ffe9b8', 0, 55, 0.62, 0.6, 1.1); this.scene.add(this.glow, this.glow.target); this.resize();
     this.guards.off = false; this.sound.music = save.music; this.sound.effects = save.fx; this.sound.station = save.station; this.sound.onTune = (n) => { if (!this.paused && this.car) this.hud.tune('♪ ' + n, STATIONS[this.sound.station]); };
   }
-  dress() { const j = JERSEYS[save.look] || JERSEYS[0], h = HAIR[save.hair] || HAIR[0]; this.me.look = { model: h[1], top: j[1], top2: j[2], legs: '#3b4a66', skin: SKIN[save.skin] || SKIN[0], hair: h[2], wear: h[3] ? 'flat' : undefined, hat: '#4a4437', size: 1.04 }; }
+  dress() { const j = JERSEYS[save.look] || JERSEYS[0]; this.me.look = { model: (FACES[save.hair] || FACES[0])[1], top: j[1], top2: j[2], legs: '#3b4a66', skin: '#e3b795', hair: '#3b2716', size: 1.02 }; }
   resize() { const w = innerWidth, h = innerHeight, m = this.phone ? Math.min(devicePixelRatio, 2.3) : Math.min(devicePixelRatio, 2); this.gl.setPixelRatio(m * this.scaleBy); this.gl.setSize(w, h, false); this.post?.size(w * m * this.scaleBy, h * m * this.scaleBy); this.cam.aspect = w / h; this.cam.fov = w < h ? 74 : 58; this.cam.updateProjectionMatrix(); this.puffs.m.uniforms.k.value = (h * m * this.scaleBy) / (2 * Math.tan((this.cam.fov * Math.PI) / 360)); this.hud?.size(); }
   /** the world all but stops for a blink when a blow lands */ holdT = 0; private lag = 0; private wasV = 0;
   scaleBy = 1; post: Post = null;

@@ -2,6 +2,15 @@ import * as THREE from 'three';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { shared } from './scenery';
 import { clamp, lerp, smooth } from './util';
+import dayUrl from './skies/day.webp?url';
+import goldUrl from './skies/gold.webp?url';
+import greyUrl from './skies/grey.webp?url';
+import SEEN from './skies/sky.json';
+const photo = {} as Record<'day' | 'gold' | 'grey', THREE.Texture>;
+/** The photographed skies: fair, evening and wet. The sun is in the middle of each. */
+export async function loadSkies() {
+  await Promise.all(([['day', dayUrl], ['gold', goldUrl], ['grey', greyUrl]] as const).map(async ([k, u]) => { const t = await new THREE.TextureLoader().loadAsync(u); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; photo[k] = t; }));
+}
 const C = (h: string) => new THREE.Color(h);
 /** Colours through the day: hour, high sky, low sky, sun, sun strength, soft light strength. */
 const DAY: [number, THREE.Color, THREE.Color, THREE.Color, number, number][] = [
@@ -10,15 +19,18 @@ export class Sky {
   sun = new SunLight(0xffffff, 3); soft = new THREE.HemisphereLight(0xffffff, 0x6f7a48, 1.6); dome: THREE.Mesh; hour = 10.5; rain = 0; cloud = 0.35; m: THREE.ShaderMaterial; drops: THREE.LineSegments; flash = 0;
   constructor(public scene: THREE.Scene, shadow: number) {
     scene.fog = new THREE.Fog('#cfe6f2', 200, 2600); scene.add(this.sun, this.soft); const s = this.sun.shadow; this.sun.castShadow = shadow > 0; s.mapSize.set(shadow || 512, shadow || 512); const c = s.camera; c.near = 1; c.far = shadow > 1024 ? 210 : 150; s.bias = -0.00025; s.normalBias = 0.03; s.radius = 1.4;
-    this.m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { hi: { value: C('#3a88d8') }, lo: { value: C('#cbe5f3') }, sun: { value: new THREE.Vector3() }, sc: { value: C('#fff') }, time: shared.time, cloud: { value: 0.4 }, night: shared.night, lit: { value: 1 } },
+    this.m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { hi: { value: C('#3a88d8') }, lo: { value: C('#cbe5f3') }, sun: { value: new THREE.Vector3() }, sc: { value: C('#fff') }, time: shared.time, cloud: { value: 0.4 }, night: shared.night, lit: { value: 1 }, day: { value: photo.day }, gold: { value: photo.gold }, grey: { value: photo.grey }, mixd: { value: new THREE.Vector3(1, 0, 0) } },
       vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}',
-      fragmentShader: `varying vec3 d;uniform vec3 hi,lo,sun,sc;uniform float time,cloud,night,lit;
+      fragmentShader: `varying vec3 d;uniform vec3 hi,lo,sun,sc;uniform float time,cloud,night,lit;uniform sampler2D day,gold,grey;uniform vec3 mixd;
 float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){float a=0.,s=.5;for(int i=0;i<5;i++){a+=s*n(p);p=p*2.03+vec2(17.,9.);s*=.5;}return a;}
-void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(lo,hi,pow(y,.45));float s=max(dot(v,sun),0.);c+=sc*(pow(s,900.)*4.+pow(s,14.)*.16)*lit;
-if(night>.05){vec2 p=v.xz/(v.y+.35)*170.,q=floor(p),f=fract(p)-.5;float k=h(q+7.);c+=step(.994,k)*(1.-smoothstep(.0,.32,length(f)))*(.35+fract(k*900.)*.9)*night*smoothstep(.05,.3,v.y);}
-if(v.y>.01){vec2 p=v.xz/(v.y+.12)*1.5+time*.006;float f=fb(p),g=fb(p+sun.xz*.12);float k=smoothstep(1.-cloud-.18,1.-cloud+.22,f+.12)*smoothstep(.01,.16,v.y);vec3 w=mix(lo*.72,vec3(1.)*mix(.25,1.,1.-night),clamp(.55+(f-g)*2.6,0.,1.));w=mix(w,sc*dot(w,vec3(.33)),.2);c=mix(c,w*mix(1.,.72,smoothstep(.5,1.,cloud)),k*.92);}
+vec3 ph(sampler2D t,vec2 p,float drift){return textureLod(t,vec2(p.x+drift,p.y),0.).rgb;}
+void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec2 p=vec2(.5+(atan(v.z,v.x)-atan(sun.z,sun.x))/6.2831853,.004+.992*asin(min(y,1.))/1.5707963);vec3 c=vec3(0.);
+if(mixd.x>.01){vec3 q=ph(day,p,0.);float l=dot(q,vec3(.25,.65,.1));q=mix(vec3(l),q,.8)*vec3(1.04,1.05,1.);c+=q*mixd.x*1.18;}if(mixd.y>.01)c+=ph(gold,p,0.)*mixd.y*1.1;if(mixd.z>.01)c+=ph(grey,p,time*.00012)*mixd.z*.95;
+float l=dot(c,vec3(.25,.65,.1));c*=1.+1.6*smoothstep(.72,1.15,l)*(1.-night);float s=max(dot(v,sun),0.);c+=sc*(pow(s,700.)*2.5+pow(s,18.)*.1)*lit*(1.-night*.9);
+if(night>.02){c=mix(c,vec3(dot(c,vec3(.33)))*vec3(.045,.06,.1)+vec3(.0015,.002,.004),night);vec2 g=v.xz/(v.y+.35)*170.,q=floor(g),f=fract(g)-.5;float k=h(q+7.);c+=step(.994,k)*(1.-smoothstep(.0,.32,length(f)))*(.35+fract(k*900.)*.9)*night*smoothstep(.05,.3,v.y)*(1.-smoothstep(.25,.6,l));}
+c=mix(lo,c,smoothstep(0.,.045,v.y));
 gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
@@ -34,7 +46,7 @@ gl_FragColor=vec4(c,1.);
     const h = ((this.hour % 24) + 24) % 24; let i = 0; while (DAY[i + 1][0] < h) i++; const a = DAY[i], b = DAY[i + 1], t = (h - a[0]) / (b[0] - a[0]); const u = this.m.uniforms; const gl = smooth(0.1, 0.8, this.rain);
     u.hi.value.copy(a[1]).lerp(b[1], t).lerp(_g.set('#7d8c99').multiplyScalar(0.4 + 0.6 * (1 - shared.night.value)), gl * 0.75); u.lo.value.copy(a[2]).lerp(b[2], t).lerp(_g.set('#b9c4cb').multiplyScalar(0.3 + 0.7 * (1 - shared.night.value)), gl * 0.75); u.sc.value.copy(a[3]).lerp(b[3], t); u.cloud.value = lerp(this.cloud, 0.85, gl); u.lit.value = 1 - gl * 0.95;
     const night = 1 - smooth(5.4, 7.2, h) * (1 - smooth(19.6, 21.4, h)); shared.night.value = night; const day = clamp((h - 5.8) / 15, 0, 1), an = (night > 0.6 ? 0.42 : day) * Math.PI; this.dir.set(Math.cos(an) * 0.8, 0.16 + Math.sin(an) * 0.6, 0.5).normalize(); u.sun.value.copy(this.dir);
-    this.sun.color.copy(u.sc.value); this.sun.intensity = 1.75 * lerp(a[4], b[4], t) * (1 - gl * 0.72); this.soft.intensity = 0.5 * lerp(a[5], b[5], t) * (1 + gl * 0.15); this.soft.color.copy(u.hi.value).lerp(_g.set('#ffffff'), 0.62); this.sun.position.copy(this.dir).multiplyScalar(100);
+    const gold = (1 - smooth(6.4, 8.6, h) * (1 - smooth(17.6, 19.6, h))) * (1 - gl); u.mixd.value.set((1 - gold) * (1 - gl), gold, gl); const mixed = (o: THREE.Color, k: 'low' | 'high') => { const [a, b, c] = [SEEN.day[k], SEEN.gold[k], SEEN.grey[k]], m = u.mixd.value; o.setRGB(a[0] * m.x + b[0] * m.y + c[0] * m.z, a[1] * m.x + b[1] * m.y + c[1] * m.z, a[2] * m.x + b[2] * m.y + c[2] * m.z); _g.setRGB(0.0035, 0.0048, 0.008); return o.lerp(_g, night); }; mixed(u.lo.value, 'low').multiplyScalar(lerp(1.12, 1, night)); mixed(u.hi.value, 'high'); this.sun.color.copy(u.sc.value); this.sun.intensity = 1.75 * lerp(a[4], b[4], t) * (1 - gl * 0.72); this.soft.intensity = 0.5 * lerp(a[5], b[5], t) * (1 + gl * 0.15); this.soft.color.copy(u.hi.value).lerp(_g.set('#ffffff'), 0.62); this.sun.position.copy(this.dir).multiplyScalar(100);
     const fog = this.scene.fog as THREE.Fog; fog.color.copy(u.lo.value); fog.far = lerp(5200, 1100, gl); fog.near = lerp(260, 40, gl); const w = (water.material as THREE.ShaderMaterial).uniforms; w.sun.value.copy(this.dir); w.sky.value.copy(u.lo.value).lerp(u.hi.value, 0.35); w.bright.value = lerp(1, 0.3, night);
     this.drops.visible = this.rain > 0.15; if (this.drops.visible) { this.drops.position.set(cam.x, cam.y - 8 - ((shared.time.value * 26) % 5), cam.z); (this.drops.material as THREE.LineBasicMaterial).opacity = this.rain * 0.5; } shared.wet.value += (gl - shared.wet.value) * Math.min(1, dt * 0.2);
   }
