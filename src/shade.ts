@@ -1,0 +1,27 @@
+import * as THREE from 'three';
+
+/** Whether this device can compare depths while it reads a shadow picture. Some can't, and answer "in the shade" for everything near the player. */
+export function compares(gl: WebGL2RenderingContext) {
+  let ok = false;
+  const sh = (t: number, s: string) => { const q = gl.createShader(t); gl.shaderSource(q, '#version 300 es\n' + s); gl.compileShader(q); return q; };
+  const p = gl.createProgram(), V = sh(gl.VERTEX_SHADER, 'void main(){gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0.,1.);}'), F = sh(gl.FRAGMENT_SHADER, 'precision highp float;uniform highp sampler2DShadow d;out vec4 o;void main(){o=vec4(texture(d,vec3(.5,.5,.3)),texture(d,vec3(.5,.5,.7)),0.,1.);}');
+  gl.attachShader(p, V); gl.attachShader(p, F); gl.linkProgram(p);
+  const tex = (i: number, f: number, t: number, k: number) => { const q = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, q); gl.texImage2D(gl.TEXTURE_2D, 0, i, 4, 4, 0, f, t, null); for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE); for (const w of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, w, k); return q; };
+  gl.activeTexture(gl.TEXTURE0); const c = tex(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.NEAREST), d = tex(gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
+  const a = gl.createFramebuffer(), b = gl.createFramebuffer(), vao = gl.createVertexArray();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, a); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, d, 0); gl.drawBuffers([gl.NONE]); gl.depthMask(true); gl.clearDepth(0.5); gl.clear(gl.DEPTH_BUFFER_BIT); gl.clearDepth(1);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, b); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, c, 0); gl.viewport(0, 0, 4, 4); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.useProgram(p); gl.uniform1i(gl.getUniformLocation(p, 'd'), 0); gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  const px = new Uint8Array(4); gl.readPixels(1, 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); ok = px[0] > 200 && px[1] < 50;
+  gl.bindVertexArray(null); gl.useProgram(null); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, null); gl.deleteFramebuffer(a); gl.deleteFramebuffer(b); gl.deleteTexture(c); gl.deleteTexture(d); gl.deleteVertexArray(vao); gl.deleteShader(V); gl.deleteShader(F); gl.deleteProgram(p);
+  return ok;
+}
+
+/** Shadows with soft edges that read the depth as an ordinary number and do the comparing themselves. */
+export function byHand() {
+  const C = THREE.ShaderChunk as Record<string, string>, from = 'float depth = textureLod( shadowMap, shadowCoord.xy, 0.0 ).r;', i = C.shadowmap_pars_fragment.indexOf(from), end = '#endif', j = C.shadowmap_pars_fragment.indexOf(end, i) + end.length; if (i < 0) return;
+  C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.slice(0, i) + `shadow = 0.0; vec2 mx = vec2( textureSize( shadowMap, 0 ) );
+  for ( int a = 0; a < 4; a ++ ) { vec2 o = vec2( a < 2 ? - 0.6 : 0.6, ( a & 1 ) == 0 ? - 0.6 : 0.6 ), t = shadowCoord.xy * mx + o - 0.5, f = fract( t ); ivec2 q = ivec2( floor( t ) ), hi = ivec2( mx ) - 1;
+    vec4 d = vec4( texelFetch( shadowMap, clamp( q, ivec2( 0 ), hi ), 0 ).r, texelFetch( shadowMap, clamp( q + ivec2( 1, 0 ), ivec2( 0 ), hi ), 0 ).r, texelFetch( shadowMap, clamp( q + ivec2( 0, 1 ), ivec2( 0 ), hi ), 0 ).r, texelFetch( shadowMap, clamp( q + ivec2( 1, 1 ), ivec2( 0 ), hi ), 0 ).r );
+    vec4 s = step( vec4( shadowCoord.z ), d ); shadow += mix( mix( s.x, s.y, f.x ), mix( s.z, s.w, f.x ), f.y ) * 0.25; }` + C.shadowmap_pars_fragment.slice(j);
+}
