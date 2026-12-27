@@ -34,6 +34,13 @@ export class Build {
     for (let i = 0; i < P.count; i++) { V.fromBufferAttribute(P as any, i); const c = typeof col === 'function' ? col(V.x, V.y, V.z) : col; V.applyMatrix4(m); W.fromBufferAttribute(N as any, i).applyMatrix3(nm).normalize(); this.v(V.x, V.y, V.z, W.x, W.y, W.z, c, V.x + V.z, V.y); }
     if (g.index) for (let i = 0; i < g.index.count; i++) this.ix.push(o + g.index.getX(i)); else for (let i = 0; i < P.count; i++) this.ix.push(o + i);
   }
+  /** The same mesh in four quarters of a square, so that only the near ones need all their triangles. They share their corners. */
+  quarters(size: number) {
+    if (!this.count) return []; const whole = this.geo(), h = size / 2, out: THREE.BufferGeometry[] = [];
+    const sort = (ix: number[]) => { const q: number[][] = [[], [], [], []]; for (let i = 0; i < ix.length; i += 3) { const v = ix[i] * 3; q[(this.p[v] > h ? 1 : 0) + (this.p[v + 2] > h ? 2 : 0)].push(ix[i], ix[i + 1], ix[i + 2]); } return q; }, A = sort(this.ix), B = sort(this.ix2);
+    for (let k = 0; k < 4; k++) { const ix = A[k].concat(B[k]); if (!ix.length) continue; const g = new THREE.BufferGeometry(); for (const n in whole.attributes) g.setAttribute(n, whole.attributes[n]); g.setIndex(this.count > 65535 ? new THREE.Uint32BufferAttribute(ix, 1) : new THREE.Uint16BufferAttribute(ix, 1)); g.userData.core = A[k].length; const b = new THREE.Box3(), v = new THREE.Vector3(); for (const i of ix) b.expandByPoint(v.set(this.p[i * 3], this.p[i * 3 + 1], this.p[i * 3 + 2])); g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); out.push(g); }
+    return out;
+  }
   geo() {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(this.n.map((v) => Math.round(v * 127))), 3, true));
     g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(this.c.map((v) => Math.max(0, Math.min(255, Math.round(v * 255))))), 3, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('fa', new THREE.BufferAttribute(new Uint8Array(this.f), 4));

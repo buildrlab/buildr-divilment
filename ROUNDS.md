@@ -120,3 +120,7 @@ Each line is one pass that fixed or added something a player would notice.
 117. Skin keeps its warmth in the shade.
 118. The game starts after building the 33 shaders the town needs, not all 51. The rest are built while the title is up.
 119. No tree grows out of a tarmac yard, and no gate stands without a wall or hedge on both sides.
+120. A third less to draw in town, with the same look: full leaves only within about 40 m, and no shadows from far hedges. On a simulated iPhone Charlestown had dropped to 44 frames a second.
+121. Leaves between the camera and you thin out, so driving under a tree doesn't hide the car.
+122. When a tall hedge is in the way, the camera rises to look over it.
+123. The camera slides past shop fronts and walls instead of jumping, and a wall it passes through no longer fills the screen for a moment.
