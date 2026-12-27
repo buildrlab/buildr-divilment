@@ -91,3 +91,10 @@ Each line is one pass that fixed or added something a player would notice.
 88. Neighbouring shop windows show different views of a room, and no window shows a mirrored one.
 89. Roads have fewer cracks and patches, so they stop looking like a pattern.
 90. The hurley is cut in one piece with a proper bas, grip and bands.
+91. Fingers close round what is being held: the hurley, shovel, rake, fork and shotgun sit in the hand.
+92. A swing uses both hands on the hurley, and the free hand holds the barrels of the shotgun.
+93. Hair no longer shines like plastic, which took a pale patch off the player's forehead.
+94. All 19 churches are rebuilt: steep slate roofs, side wings, buttresses, stained glass, a great window, a door and, on the bigger ones, a spire.
+95. Churches stand in a tarmac yard instead of in long grass.
+96. Pebbledash walls are softer, without the harsh speckle.
+97. If no animal has gone in for a while, the nearest one walks in to join the rest, so a round-up can always be finished.

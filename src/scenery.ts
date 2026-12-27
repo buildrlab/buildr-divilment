@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { World, Building, Edge } from './data';
+import { church } from './church';
 import { Build, col } from './build';
 import { clamp, hash, lerp, rng, smooth } from './util';
 import { signTexture, grain, SHOPS, board } from './paint';
@@ -134,8 +135,16 @@ gl_FragColor=vec4(c,mix(.86,1.,fr));
   /** Which walls face a road. */
   private front(b: Building, x: number, z: number, nx: number, nz: number) { for (const d of [3, 6, 10, 15]) if (this.w.onRoad(x + nx * d, z + nz * d, 0.5)) return true; return false; }
 
+  /** Tarmac round a church, with room to walk all the way about it. */
+  private yard(b: Building, R: Build, ox: number, oz: number) {
+    const w = this.w, p = b.p, n = p.length, W = 4.6, fresh = !this.seen.has(Math.floor(ox / CH) + ',' + Math.floor(oz / CH)); R.of(L.lane); const c = as(0.95);
+    for (let i = 0; i < n; i += 2) { const ax = p[i], az = p[i + 1], bx = p[(i + 2) % n], bz = p[(i + 3) % n], l = Math.hypot(bx - ax, bz - az); if (l < 1.2) continue; const tx = (bx - ax) / l, tz = (bz - az) / l, k = Math.ceil((l + 2 * W) / 3); if (fresh) w.laid.add(Math.min(ax, bx) - 6, Math.min(az, bz) - 6, Math.max(ax, bx) + 6, Math.max(az, bz) + 6, { ax, az, bx, bz, r: W });
+      for (let j = 0; j < k; j++) for (let o = 0; o < 2; o++) { const at = (s: number, d: number) => { const u = -W + (s * (l + 2 * W)) / k, x = ax + tx * u + tz * d, z = az + tz * u - tx * d; return [x, z]; }, q = [at(j, o * W * 0.5), at(j + 1, o * W * 0.5), at(j + 1, (o + 1) * W * 0.5), at(j, (o + 1) * W * 0.5)], m = at(j + 0.5, (o + 0.5) * W * 0.5); if (w.inside(b, m[0], m[1]) || w.onRoad(m[0], m[1], 0.4) || w.push(m[0], m[1], 0.2) && !w.inside(b, m[0], m[1]) && !this.by(b, m[0], m[1])) continue; const v = q.map((g) => R.v(g[0] - ox, w.land(g[0], g[1]) + 0.06, g[1] - oz, 0, 1, 0, c, g[0], g[1])), s = (q[1][0] - q[0][0]) * (q[3][1] - q[0][1]) - (q[1][1] - q[0][1]) * (q[3][0] - q[0][0]); if (s < 0) { R.tri(v[0], v[1], v[2]); R.tri(v[0], v[2], v[3]); } else { R.tri(v[0], v[2], v[1]); R.tri(v[0], v[3], v[2]); } } }
+  }
+  private by(b: Building, x: number, z: number) { for (const [i, j] of [[0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]]) if (this.w.inside(b, x + i, z + j)) return true; return false; }
   private building(b: Building, B: Build, S: Build, ox: number, oz: number, props: Prop[]) {
     const w = this.w, q = this.shape(b), p = b.p, n = p.length, r = rng(b.i * 7 + 3); let y0 = 1e9, y1 = -1e9; for (let i = 0; i < n; i += 2) { const h = w.land(p[i], p[i + 1]); y0 = Math.min(y0, h); y1 = Math.max(y1, h); } y0 -= 0.4; let fy = -1e9; for (let i = 0; i < n; i += 2) { const ax = p[i], az = p[i + 1], bx = p[(i + 2) % n], bz = p[(i + 3) % n], l = Math.hypot(bx - ax, bz - az); if (l > 2.4 && this.front(b, (ax + bx) / 2, (az + bz) / 2, (bz - az) / l, -(bx - ax) / l)) fy = Math.max(fy, w.land((ax + bx) / 2, (az + bz) / 2) + 0.18); } const base = b.kind > 1 || fy < -1e8 ? y1 + 0.12 : Math.min(y1 + 0.12, fy + 0.1), H = q.H, sd = hash(b.i, 5), m = hash(b.i, 33), trim = TRIM[(b.i * 7) % TRIM.length];
+    if (b.kind === 3 && church(b, B, { solid: (x, z) => w.inside(b, x, z), road: (x, z) => { const e = w.nearest(x, z, 90, (g) => g.cls < 9); return e ? Math.hypot(e.x - x, e.z - z) : 99; }, sd, y0, base, H, ox, oz, q })) return;
     // what it is built of
     const shop = b.kind === 1, tin = b.kind === 2 && b.floors < 2; const ly = b.kind === 3 ? L.stone : b.kind === 4 ? (m < 0.5 ? L.wall : L.dash) : tin ? L.steel : shop ? (m < 0.76 ? L.render : m < 0.88 ? L.brick : L.stone) : m < 0.5 ? L.render : m < 0.82 ? L.dash : m < 0.91 ? L.brick : L.stone; const own = ly === L.render || ly === L.dash || ly === L.steel;
     const wall = own ? (shop && hash(b.i, 21) > 0.4 ? BRIGHT[(b.i * 5 + ((r() * 3) | 0)) % BRIGHT.length].clone() : tin ? SHEDS[(r() * SHEDS.length) | 0].clone() : WALLS[(r() * WALLS.length) | 0].clone()).multiplyScalar(0.84 + r() * 0.12) : as(0.9 + r() * 0.2, ly === L.stone ? 1.03 : 1, 1, 0.97); const foot = own ? wall.clone().multiplyScalar(0.5) : wall.clone().multiplyScalar(0.8), dye = shop ? trim : own ? wall : WALLS[b.i % WALLS.length]; let name = -1;
@@ -180,7 +189,7 @@ gl_FragColor=vec4(c,mix(.86,1.,fr));
 
   /** What lies round a house: a concrete edge, a drive to the road, a garden wall, hedges, bushes and a tree or two. */
   private garden(b: Building, R: Build, N: Build, ox: number, oz: number, tree: (x: number, z: number, s: number) => void) {
-    const w = this.w, p = b.p, n = p.length, r = rng(b.i * 13 + 1); if (b.kind > 2 || b.area > 5000) return;
+    const w = this.w, p = b.p, n = p.length, r = rng(b.i * 13 + 1); if (b.kind === 3) { this.yard(b, R, ox, oz); return; } if (b.kind > 2 || b.area > 5000) return;
     const lay = (a: number[], d: number[], e: number[], f: number[], c: THREE.Color, up = 0.05) => { const g = (q: number[]) => R.v(q[0] - ox, w.land(q[0], q[1]) + up, q[1] - oz, 0, 1, 0, c, q[0], q[1]), i = g(a); g(d); g(e); g(f); const s = (d[0] - a[0]) * (f[1] - a[1]) - (d[1] - a[1]) * (f[0] - a[0]); if (s < 0) { R.tri(i, i + 1, i + 2); R.tri(i, i + 2, i + 3); } else { R.tri(i, i + 2, i + 1); R.tri(i, i + 3, i + 2); } };
     R.of(L.slab); for (let i = 0; i < n; i += 2) { const ax = p[i], az = p[i + 1], bx = p[(i + 2) % n], bz = p[(i + 3) % n], l = Math.hypot(bx - ax, bz - az); if (l < 0.6) continue; const tx = (bx - ax) / l, tz = (bz - az) / l, nx = tz, nz = -tx, W = 0.75, m = Math.max(1, Math.ceil(l / 4)); if (w.onRoad((ax + bx) / 2 + nx * W, (az + bz) / 2 + nz * W, 1.8)) continue; for (let k = 0; k < m; k++) { const s0 = k ? (l * k) / m : -W, s1 = k === m - 1 ? l + W : (l * (k + 1)) / m; lay([ax + tx * s0, az + tz * s0], [ax + tx * s1, az + tz * s1], [ax + tx * s1 + nx * W, az + tz * s1 + nz * W], [ax + tx * s0 + nx * W, az + tz * s0 + nz * W], APRON); } }
     if (b.kind !== 0 || b.area < 48 || b.area > 420) return; const near = w.nearest(b.cx, b.cz, 48, (e) => e.cls < 9 && e.cls > 0); if (!near) return; const q = this.shape(b), dx = near.x - b.cx, dz = near.z - b.cz, fu = dx * q.c + dz * q.s, fv = -dx * q.s + dz * q.c, alongV = Math.abs(fv) * (q.u1 - q.u0) >= Math.abs(fu) * (q.v1 - q.v0) * 0.8;
