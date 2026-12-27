@@ -21,10 +21,10 @@ export class Build {
   of(layer: number, on = 0, bay = 0, seed = 0) { this.k = [layer, on, Math.min(255, Math.round(bay * 24)), Math.round(seed * 255) & 255]; return this; }
   /** A flat face whose picture is measured in metres. */
   face(a: number[], b: number[], c: number[], d: number[], col: THREE.Color, u0 = 0, v0 = 0) { const w = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), h = Math.hypot(d[0] - a[0], d[1] - a[1], d[2] - a[2]); this.quad(a, b, c, d, col, [u0, v0, u0 + w, v0 + h]); }
-  /** A box with its picture in metres. */
-  block(x: number, y: number, z: number, w: number, h: number, d: number, col: THREE.Color, turn = 0, top = 1) {
+  /** A box with its picture in metres. With `hung`, the face against the wall is left out, so a camera behind the wall sees through. */
+  block(x: number, y: number, z: number, w: number, h: number, d: number, col: THREE.Color, turn = 0, top = 1, hung = false) {
     const c = Math.cos(turn), s = Math.sin(turn), q = (a: number, b: number, e: number) => [x + a * c + b * s, y + e, z - a * s + b * c], W = w / 2, D = d / 2, T = top; const a = q(-W, D, 0), b = q(W, D, 0), e = q(W, -D, 0), f = q(-W, -D, 0), A = q(-W * T, D * T, h), B = q(W * T, D * T, h), E = q(W * T, -D * T, h), F = q(-W * T, -D * T, h);
-    this.face(a, b, B, A, col); this.face(b, e, E, B, col); this.face(e, f, F, E, col); this.face(f, a, A, F, col); if (T > 0.05) this.face(A, B, E, F, col);
+    if (!hung) this.face(a, b, B, A, col); this.face(b, e, E, B, col); this.face(e, f, F, E, col); this.face(f, a, A, F, col); if (T > 0.05) this.face(A, B, E, F, col);
   }
   /** Adds a ready-made shape. */
   add(g: THREE.BufferGeometry, m: THREE.Matrix4, col: THREE.Color | ((x: number, y: number, z: number) => THREE.Color)) {

@@ -87,3 +87,7 @@ Each line is one pass that fixed or added something a player would notice.
 84. Rivers, lakes and the sea reflect the real sky, with ripples, gusts and peaty brown water inland.
 85. Reeds stand along riverbanks, and banks are muddy instead of mustard yellow.
 86. Marram grass grows on the dunes at Strandhill, and trees no longer stand on the beach.
+87. With a wall right behind you, the camera looks out through it, so you are never hidden or squeezed.
+88. Neighbouring shop windows show different views of a room, and no window shows a mirrored one.
+89. Roads have fewer cracks and patches, so they stop looking like a pattern.
+90. The hurley is cut in one piece with a proper bas, grip and bands.

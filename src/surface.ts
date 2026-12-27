@@ -72,7 +72,7 @@ vec3 facade(vec3 base,vec3 dye){
  if(shop&&door)f=max(f,1.-smoothstep(.05,.05+aa,abs(q.y-1.95)));
  if(church){float a=min(abs(fract((q.x+q.y*.6)/.22)-.5),abs(fract((q.x-q.y*.6)/.22)-.5))*.22;f=max(f*.6,.75*(1.-smoothstep(.005,.008+aa,a)));f=max(f,1.-smoothstep(.04,.04+aa,abs(q.x)));}
  // the room behind the glass: a photograph of a real one, set back so it slides past as somebody walks by
- vec3 room;{float dp=shop?(door?4.2:3.):2.6;vec2 h=q+r.xy*dp/r.z;float sh=shop?mod(bay,2.)-.5:hb-.5;vec2 uv=vec2(.5-(h.x+sh*bw)/(shop?7.2:5.4),.5+(h.y-1.55)/(shop?5.4:4.05));vec2 g=vec2(aa*1.25*(1.+dp*.5))/vec2(shop?7.2:5.4,shop?5.4:4.05);float id=shop?floor(fract(sd*17.3)*8.):8.+floor(fract(hb*7.7)*4.);
+ vec3 room;{float dp=shop?(door?4.2:3.):2.6;vec2 h=q+r.xy*dp/r.z;float sh=shop?0.:hb-.5;vec2 uv=vec2(.5-(h.x+sh*bw)/(shop?7.2:5.4),.5+(h.y-1.55)/(shop?5.4:4.05));vec2 g=vec2(aa*1.25*(1.+dp*.5))/vec2(shop?7.2:5.4,shop?5.4:4.05);float id=shop?floor(fract(sd*17.3)*4.)*2.+mod(bay,2.):8.+floor(fract(hb*7.7)*4.);
   room=church?vec3(0.):inside(id,uv,vec2(g.x,0.),vec2(0.,g.y));room*=shop?(door?.45:.8):.42;room*=.55+.45*smoothstep(0.,.5,ed);
   if(shop&&!door&&q.y+r.y*.3/r.z<y0+.14)room=dye*.35+vec3(.1,.09,.08);}
  if(!shop&&!church){float cw=hw*(.35+.45*hb);vec2 k=q+r.xy*.12/r.z;if(abs(k.x)>cw&&hb<.72)room=mix(vec3(.42,.4,.36),vec3(.3,.12,.1),step(.6,fract(hb*9.)))*(.45+.25*sin(k.x*60.));else if(hb>.72&&k.y>mix(y0,y1,.45))room=vec3(.4,.39,.35)*(.8+.1*sin(k.y*70.));}
@@ -101,8 +101,8 @@ if(on>0&&on<${ON.paint})A=facade(A,dye);if(on==${ON.trim})A=gloss(dye,vM,normali
 ${kind === 'nature' ? `if(ly==${L.wall}){float ms=vn(vW.xz*.8+vW.y*.5)*.55+vn(vW.xz*5.+vW.y*7.)*.45;A=mix(A,A*vec3(.6,.8,.36),smoothstep(.5,.66,ms+.12*G_n.y)*.85);A*=mix(vec3(1.),vec3(1.25,1.24,1.15),smoothstep(.72,.8,vn(vW.xz*9.+vW.y*11.)));}` : ''}
 ${kind === 'road' ? `if(on==${ON.paint}){float k=smoothstep(.25,.6,vn(vW.xz*5.)*.6+vn(vW.xz*21.)*.55);A=mix(texture(cols,vec3(vM/5.,${L.tar}.)).rgb,dye,.35+.6*k);G_r=.7;}
 {vec2 g=vW.xz;float tar=float(ly==${L.tar}||on==${ON.paint}),lane=float(ly==${L.lane});if(near>0.&&tar+lane>0.){vec3 q=texture(cols,vec3(g/.93,${L.lane}.)).rgb;vec2 k=texture(slps,vec3(g/.93,${L.lane}.)).xy*2.-1.;float v=dot(q,vec3(.333))/.15;A*=mix(1.,clamp(.45+.55*v,.35,1.9),near*.85*tar);G_n=normalize(G_n+vec3(k.x,0.,k.y)*.55*near);}
- vec2 c0=floor(g*.19),f0=fract(g*.19);float pat=step(.74,h1(c0+3.))*tar,ed=min(min(f0.x,1.-f0.x),min(f0.y,1.-f0.y))*5.2;A*=1.-pat*(.17*smoothstep(0.,.05,ed)+.2*(1.-smoothstep(.01,.05,abs(ed-.05+.05*(vn(g*3.)-.5)))));
- float oil=smoothstep(.72,.86,vn(g*.55+31.)*.75+vn(g*3.1)*.25);A*=1.-.3*oil*tar;float ck=abs(vn(g*.8+vn(g*2.3)*.5)-.5);A*=1.-.5*(1.-smoothstep(.0,.012,ck))*step(.52,vn(g*.11+9.))*tar*near;
+ vec2 c0=floor(g*.19),f0=fract(g*.19);float pat=step(.9,h1(c0+3.))*tar,ed=min(min(f0.x,1.-f0.x),min(f0.y,1.-f0.y))*5.2;A*=1.-pat*(.17*smoothstep(0.,.05,ed)+.2*(1.-smoothstep(.01,.05,abs(ed-.05+.05*(vn(g*3.)-.5)))));
+ float oil=smoothstep(.72,.86,vn(g*.55+31.)*.75+vn(g*3.1)*.25);A*=1.-.3*oil*tar;float ck=abs(vn(g*.8+vn(g*2.3)*.5)-.5);A*=1.-.34*(1.-smoothstep(.0,.009,ck))*step(.62,vn(g*.11+9.))*tar*near;
  if(ly==${L.path}){vec2 cc=vM/SPAN[ly];float bl=h1(floor(cc*vec2(12.,12.)));A*=.9+.2*bl;float gum=smoothstep(.93,.97,vn(g*7.3))*near;A*=1.-.25*gum;A=mix(A,A*vec3(.72,.76,.6),smoothstep(.55,.85,vn(g*.7)*.6+vn(g*4.)*.4)*.6);}
  float tr=vn(vW.xz*vec2(.35,.35));A*=.88+.24*tr;float pud=smoothstep(.62,.8,vn(vW.xz*.23)*.7+vn(vW.xz*1.1)*.3)*wet;A*=1.-.38*wet;G_r=mix(G_r,mix(.42,.05,pud),wet);G_n=normalize(mix(G_n,vec3(0,1,0),max(pud,wet*.4)));}` : 'A*=1.-.2*wet;'}
 diffuseColor.rgb=A*G_ao;`).replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(G_n,0.)).xyz);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=G_em;if(night>.2)totalEmissiveRadiance+=diffuseColor.rgb*lampLight(vW,G_n)*night;');
