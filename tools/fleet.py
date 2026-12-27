@@ -53,7 +53,7 @@ FLEET={}
 def vehicle(k,**o): FLEET[k]=o
 vehicle('saloon',id='bf29aca0',back=1,len=4.75,only=lambda q:q['m'] not in('Background','FloorTiles','FloorChrome','FloorColour','NumberPlateF','NumberPlateR','Logo','Mesh') and np.abs(q['P'][:,[0,2]]).max()<3.2,tyre='Tire',tris=15000,
  kinds={'Paint':0,'Chrome':3,'GlossBlack':2,'Tire':1,'BlackWheel':(2,'#24262a'),'MatteBlack':1,'RearLED':5,'RearLightInner':5,'SilverWheel':3,'LightGlass':9,'IndicatorLED':6,'BrakeDisc':3,'Glass':9,'Caliper':(7,'#3a3c40'),'material':4})
-vehicle('hatch',id='66697669',len=4.3,only=lambda q:q['P'][:,0].max()<100,tyre='black',rim='gray',tris=14000,
+vehicle('hatch',id='66697669',drop=lambda a,b,k:k!=0 and abs(a[0]+b[0])<.12 and b[0]-a[0]<.5 and b[1]-a[1]<.3 and (a[2]>1.9 or b[2]<-1.95) and a[1]>.42,len=4.3,only=lambda q:q['P'][:,0].max()<100,tyre='black',rim='gray',tris=14000,
  kinds={'main_body':0,'black':1,'gray':3,'metal':3,'headlights_texture':4,'tail_lights':5,'yellow':6,'glass':9,'number_plate':None,'plate_letters':None})
 vehicle('sport',id='f17b9d37',len=4.4,tyre='rubber___tires.001',tris=17000,skip=('Material.001x',),
  kinds={'body_color_supra.001':0,'chrome':3,'plasticBlur':1,'rims.001':(2,'#1b1c1f'),'brakeCalipers':(7,'#3c3e42'),'Material.001':5,'plasticShiny':2,'rubber___tires.001':1,'blockers':1,'headlightCovers':9,'metal_1.001':3,'tireProtector':1,'chrome_turnlight':4})
@@ -138,6 +138,8 @@ def build(k,o,src):
             if c: W[sx,sz]=max(c,key=lambda t:t[0])
     ax={-1:(-1.5,.3,.3),1:(1.5,.3,.3)} if o.get('wheels') is False else {sz:(np.mean([W[x,sz][1][2] for x in(-1,1) if (x,sz) in W]),np.mean([W[x,sz][0] for x in(-1,1) if (x,sz) in W]),np.mean([W[x,sz][1][1] for x in(-1,1) if (x,sz) in W])) for sz in(-1,1)}
     B={'body':[],'glass':[],'front':[],'rear':[]}
+    if o.get('drop'): # makers' badges
+        gone=[q for q in pieces if o['drop'](q['lo'],q['hi'],q['kind'])]; print('   without',[(q['kind'],q['lo'].round(2).tolist(),q['hi'].round(2).tolist()) for q in gone]); pieces=[q for q in pieces if not any(q is g for g in gone)]
     for q in pieces:
         where='glass' if q['kind']==9 else 'body'; c=(q['lo']+q['hi'])/2
         for (sx,sz),(r,wc,w) in W.items():
