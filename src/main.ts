@@ -13,7 +13,7 @@ import { clamp, dist } from './util';
 const $ = (id: string) => document.getElementById(id); const page = $('page'), Q = new URLSearchParams(location.search);
 const touch = matchMedia('(pointer:coarse)').matches; if (touch) document.body.classList.add('touch');
 let G: Game; const ICON: Partial<Record<Kind, string>> = { hatch: '🚗', saloon: '🚙', jeep: '🛻', sport: '🏎️', van: '🚐', tractor: '🚜', bus: '🚌', icecream: '🍦', quad: '🏍️', lorry: '🚛', fire: '🚒', sheep: '🐑', spud: '🥔', plane: '✈️', boat: '🚤' };
-const ORDER: Kind[] = ['hatch', 'saloon', 'van', 'jeep', 'tractor', 'quad', 'sport', 'bus', 'icecream', 'lorry', 'fire', 'sheep', 'plane', 'boat', 'spud'];
+const ORDER: Kind[] = ['hatch', 'saloon', 'van', 'jeep', 'tractor', 'quad', 'sport', 'bus', 'icecream', 'lorry', 'fire', 'pope', 'sheep', 'plane', 'boat', 'spud'];
 
 async function boot() {
   const bar = $('load').querySelector('u') as HTMLElement, [w] = await Promise.all([loadWorld((f) => (bar.style.width = 10 + f * 50 + '%')), loadFolk(), loadSurfaces((new URLSearchParams(location.search).get('q') || save.quality) === 'low')]); bar.style.width = '75%'; await new Promise((r) => setTimeout(r, 30));
