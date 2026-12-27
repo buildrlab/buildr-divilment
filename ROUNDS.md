@@ -76,3 +76,7 @@ Each line is one pass that fixed or added something a player would notice.
 73. Fields have patches of darker, paler and worn grass right to the horizon.
 74. House walls lost their stripes and the line between floors, and the loudest colours are calmer.
 75. Town lawns are cut short.
+76. Daylight comes through leaves, so trees and hedges are green in the shade and no longer black.
+77. Roofs have television aerials, some houses have satellite dishes, and wheelie bins stand by the side of houses.
+78. Electric wires cross town streets from house to house.
+79. Standing grass in towns no longer changes colour in squares.
