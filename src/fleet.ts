@@ -69,7 +69,7 @@ const found = new Map<string, number>(); function ends(k: string, y: number, e: 
 export function dressed(kind: string, colour: string, reg = '') {
   const k = WEARS[kind], p = k && geos[k]; if (!p) return null; const paint = coat(colour, kind === 'garda' ? 1 : 0); const body = new THREE.LOD(), near = new THREE.Mesh(p.body, paint), far = new THREE.Mesh(p.far, paint); near.castShadow = near.receiveShadow = far.castShadow = far.receiveShadow = true; body.addLevel(near, 0, 0.05); body.addLevel(far, 26, 0.05);
   const out: THREE.Object3D[] = [body]; if (p.glass) out.push(new THREE.Mesh(p.glass, glass)); if (kind === 'garda') { const y = FLEET[k].hgt + 0.04, z = -0.25; const a = new THREE.Mesh(bar.g, bar.dark); a.position.set(0, y, z); out.push(a); for (const s of [-1, 1]) { const b = new THREE.Mesh(bar.h, bar.blue); b.position.set(s * 0.34, y + 0.004, z); out.push(b); } }
-  const pl = AT[k]; if (pl && reg) for (const e of [1, -1]) { const m = new THREE.Mesh(plateGeo, plate(reg)), y = pl[e > 0 ? 0 : 1]; m.position.set(0, y, ends(k, y, e) + e * 0.012); if (e < 0) m.rotation.y = Math.PI; out.push(m); }
+  const pl = AT[k]; if (pl && reg) for (const e of [1, -1]) { const m = new THREE.Mesh(plateGeo, plate(reg)), y = pl[e > 0 ? 0 : 1]; m.position.set(0, y, ends(k, y, e) + e * 0.012); if (e < 0) m.rotation.y = Math.PI; m.name = 'fine'; out.push(m); }
   if (kind === 'bus') { const m = new THREE.Mesh(signGeo, sign('SLIGEACH  SLIGO')); m.position.set(0, 2.62, ends('bus', 2.62, 1, 'glass') + 0.03); m.rotation.x = -0.1; out.push(m); }
   const wh = [p.front, p.rear].map((g) => { const m = new THREE.Mesh(g || nothing, wheelMat); m.castShadow = !!g; return m; }); return { out, front: wh[0], rear: wh[1] };
 }

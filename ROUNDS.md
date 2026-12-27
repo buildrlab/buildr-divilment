@@ -53,3 +53,7 @@ Each line is one pass that fixed or added something a player would notice.
 49. A picture that went soft during a slow spell is sharp again after about twenty seconds, and isn't soft on the next visit.
 50. Drivers sit in the right-hand seat, as in Ireland, and nobody's head comes through a roof.
 51. The game starts sooner: the vehicles load after the first picture instead of before it.
+52. Streets are busier: about twice as many parked cars and people, benches, pub signs and flower tubs.
+53. Flags across the main streets, green and red on the Mayo side and black and white in Sligo.
+54. Timber poles and hanging wires along the country roads.
+55. Roofs and gable walls meet on buildings that aren't plain rectangles; some gables in Tubbercurry hung in the air.
