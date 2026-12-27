@@ -3,7 +3,7 @@ import { World, Building, Edge } from './data';
 import { Build, col } from './build';
 import { clamp, hash, lerp, rng, smooth } from './util';
 import { signTexture, grain, SHOPS, board } from './paint';
-import { L, ON, leafMaterial, shared, surface, tex, LAMPS } from './surface';
+import { L, ON, leafMaterial, shared, surface, tex, LAMPS, UPPER } from './surface';
 
 export const CH = 200;
 const FA = 0.32, FC = Math.cos(FA), FS = Math.sin(FA), FU = 92, FV = 74;
@@ -17,7 +17,7 @@ export type Prop = { t: string; x: number; y: number; z: number; r: number; s: n
 export { shared };
 
 const WALLS = ['#d9d4c7', '#e2ddd0', '#cfc6b2', '#c9b994', '#d6c7a2', '#c2c9c7', '#cdc8bf', '#d2beb0', '#b9b6ab', '#dcdad4'].map(col);
-const BRIGHT = ['#8c3b33', '#c39a43', '#4d7290', '#6d8a62', '#b58480', '#6b5f7d', '#b06d3b', '#4c7a77', '#dcd0ae', '#74302d', '#8aa8b7', '#ddd7c8', '#aa9a57', '#5f7048'].map(col);
+const BRIGHT = ['#8c3b33', '#c39a43', '#4d7290', '#6d8a62', '#b58480', '#6b5f7d', '#b06d3b', '#4c7a77', '#dcd0ae', '#74302d', '#8aa8b7', '#ddd7c8', '#aa9a57', '#5f7048'].map((h) => { const c = col(h), g = (c.r + c.g + c.b) / 3; return c.lerp(new THREE.Color(g, g, g), 0.22); });
 /** Colours for shop fronts and doors. */
 const TRIM = ['#1f3b2c', '#5a1c1c', '#1c2c47', '#23262a', '#6b4a21', '#3d2a4a', '#17494a', '#7a2a1d', '#2f4f6e', '#d6ceb8'].map(col);
 /** In the picture stack, half grey leaves a photograph as it is. */
@@ -74,7 +74,7 @@ float ly=yard>.5?${L.lane}.:sandy>.5?${L.sand}.:stony>.5?${L.rock}.:moor>.5?${L.
     if (y < 0.2) out.multiplyScalar(0.6); return f;
   }
   /** How tall the grass stands at a place, and its colour. None on sand, rock, yards or lawns that are mown short. */
-  lawn(x: number, z: number, c: THREE.Color) { const w = this.w, y = w.land(x, z); const f = this.tint(x, z, y, Math.hypot(w.land(x + 3, z) - w.land(x - 3, z), w.land(x, z + 3) - w.land(x, z - 3)) / 6, c); let k = c.r > 0.26 || c.b > c.g * 0.72 ? 0 : f > 0.5 ? 1 : c.r > c.g ? 1.25 : 0.75; const l = w.bricks.at(x, z); if (k && l) for (const q of l) if ((q.kind === 1 || q.kind === 2) && Math.hypot(q.cx - x, q.cz - z) - q.r < 13) k = 0; return f > 0.5 ? k : -k; }
+  lawn(x: number, z: number, c: THREE.Color) { const w = this.w, y = w.land(x, z); const f = this.tint(x, z, y, Math.hypot(w.land(x + 3, z) - w.land(x - 3, z), w.land(x, z + 3) - w.land(x, z - 3)) / 6, c); let k = c.r > 0.26 || c.b > c.g * 0.72 ? 0 : f > 0.5 ? 1 : c.r > c.g ? 1.25 : 0.5; const l = w.bricks.at(x, z); if (k && l) for (const q of l) if ((q.kind === 1 || q.kind === 2) && Math.hypot(q.cx - x, q.cz - z) - q.r < 13) k = 0; return f > 0.5 ? k : -k; }
   static field = FIELD.replace('hs(', 'hG(');
   private slope(i: number, j: number, s = 1) { const w = this.w; return Math.hypot(w.cell(i + s, j) - w.cell(i - s, j), w.cell(i, j + s) - w.cell(i, j - s)) / (2 * s * w.c); }
   private makeFar() {
@@ -135,7 +135,7 @@ gl_FragColor=vec4(c,.93);
     const wall = own ? (shop && hash(b.i, 21) > 0.4 ? BRIGHT[(b.i * 5 + ((r() * 3) | 0)) % BRIGHT.length].clone() : tin ? SHEDS[(r() * SHEDS.length) | 0].clone() : WALLS[(r() * WALLS.length) | 0].clone()).multiplyScalar(0.84 + r() * 0.12) : as(0.9 + r() * 0.2, ly === L.stone ? 1.03 : 1, 1, 0.97); const foot = own ? wall.clone().multiplyScalar(0.5) : wall.clone().multiplyScalar(0.8), dye = shop ? trim : own ? wall : WALLS[b.i % WALLS.length]; let name = -1;
     for (let i = 0; i < n; i += 2) {
       const ax = p[i], az = p[i + 1], bx = p[(i + 2) % n], bz = p[(i + 3) % n], Ln = Math.hypot(bx - ax, bz - az); if (Ln < 0.2) continue; const nx = (bz - az) / Ln, nz = -(bx - ax) / Ln, f = this.front(b, (ax + bx) / 2, (az + bz) / 2, nx, nz); const A = [bx - ox, 0, bz - oz], C = [ax - ox, 0, az - oz], at = (P: number[], y: number) => [P[0], y, P[2]]; const bays = Math.max(1, Math.round(Ln / (tin ? 5 : b.kind === 3 ? 3.4 : 3.1))), bay = Ln / bays;
-      const strip = (on: number, a: number, h: number, c: THREE.Color, layer: number = ly, wd = bay) => { B.of(layer, on, wd, sd); B.quad(at(A, a), at(C, a), at(C, h), at(A, h), c, [0, 0, Ln, h - a]); }; const wide = Ln > 2.1;
+      const strip = (on: number, a: number, h: number, c: THREE.Color, layer: number = ly, wd = bay) => { B.of(layer, on + (a > base + 1 ? UPPER : 0), wd, sd); B.quad(at(A, a), at(C, a), at(C, h), at(A, h), c, [0, 0, Ln, h - a]); }; const wide = Ln > 2.1;
       if (base - y0 > 0.02) strip(ON.none, y0, base, foot, ly === L.steel ? L.slab : ly);
       if (tin) strip(wide ? ON.shed : ON.ribs, base, base + H, wall);
       else if (b.kind === 2) for (let k = 0; k < b.floors; k++) strip(wide ? ON.office : ON.none, base + k * 3, base + (k + 1) * 3, wall);

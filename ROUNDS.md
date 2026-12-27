@@ -71,3 +71,8 @@ Each line is one pass that fixed or added something a player would notice.
 68. Shop and house windows show photographs of real rooms, set back behind the glass.
 69. Shop fronts are smooth gloss paint with panelled doors, and glass picks up the sky.
 70. A hen that hides behind a house comes over after half a minute, so nobody loses to one.
+71. Stone walls rise, dip and bulge like piled stone, with moss and lichen, instead of square blocks.
+72. Rushes and long grass grow in clumps far into the fields.
+73. Fields have patches of darker, paler and worn grass right to the horizon.
+74. House walls lost their stripes and the line between floors, and the loudest colours are calmer.
+75. Town lawns are cut short.
