@@ -1,0 +1,16 @@
+{
+  "name": "buildr-divilment",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node tools/play.mjs all",
+    "publish:pages": "node tools/publish.mjs",
+    "bake": "python3 tools/bake.py ../geo src/map"
+  },
+  "dependencies": { "fflate": "^0.8.4", "three": "^0.188.0" },
+  "devDependencies": { "@types/three": "^0.188.0", "typescript": "^7.1.2", "vite": "^8.4.6" }
+}

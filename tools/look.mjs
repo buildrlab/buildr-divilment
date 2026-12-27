@@ -1,0 +1,4 @@
+// node tools/look.mjs name x z height yaw pitch [hour rain radius] ... several views separated by --
+import { chromium } from 'playwright'; import { mkdirSync } from 'fs'; mkdirSync('shots', { recursive: true });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const p = await b.newPage({ viewport: { width: 960, height: 540 } }); p.on('console', (m) => m.type() === 'error' && console.log(m.text())); p.on('pageerror', (e) => console.log('ERR', e.stack)); await p.goto('http://localhost:5173/look.html'); await p.waitForFunction('window.ready', null, { timeout: 60000 });
+for (const v of process.argv.slice(2).join(' ').split('--')) { const [n, ...a] = v.trim().split(/\s+/); console.log(n, JSON.stringify(await p.evaluate((a) => window.view(...a), a.map(Number)))); await p.screenshot({ path: `shots/${n}.jpg`, type: 'jpeg', quality: 85 }); } await b.close();

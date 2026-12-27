@@ -1,0 +1,33 @@
+import * as THREE from 'three';
+/** Collects triangles, then turns them into one mesh, so a whole street is one draw. */
+export class Build {
+  p: number[] = []; n: number[] = []; c: number[] = []; u: number[] = []; ix: number[] = [];
+  get count() { return this.p.length / 3; }
+  v(x: number, y: number, z: number, nx: number, ny: number, nz: number, c: THREE.Color, u = 0, v = 0) { this.p.push(x, y, z); this.n.push(nx, ny, nz); this.c.push(c.r, c.g, c.b); this.u.push(u, v); return this.count - 1; }
+  tri(a: number, b: number, c: number) { this.ix.push(a, b, c); }
+  /** Four corners, anticlockwise seen from the front. */
+  quad(a: number[], b: number[], c: number[], d: number[], col: THREE.Color, uv = [0, 0, 1, 1], col2 = col) {
+    const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
+    let x = e[1] * f[2] - e[2] * f[1], y = e[2] * f[0] - e[0] * f[2], z = e[0] * f[1] - e[1] * f[0]; const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l;
+    const i = this.v(a[0], a[1], a[2], x, y, z, col, uv[0], uv[1]); this.v(b[0], b[1], b[2], x, y, z, col, uv[2], uv[1]); this.v(c[0], c[1], c[2], x, y, z, col2, uv[2], uv[3]); this.v(d[0], d[1], d[2], x, y, z, col2, uv[0], uv[3]);
+    this.tri(i, i + 1, i + 2); this.tri(i, i + 2, i + 3);
+  }
+  /** A box turned about its middle. (x, y, z) is the middle of its foot. */
+  box(x: number, y: number, z: number, w: number, h: number, d: number, col: THREE.Color, turn = 0, top = 1, uv = [0, 0, 1, 1]) {
+    const c = Math.cos(turn), s = Math.sin(turn); const q = (a: number, b: number, e: number) => [x + a * c + b * s, y + e, z - a * s + b * c]; const W = w / 2, D = d / 2, T = top;
+    const a = q(-W, D, 0), b = q(W, D, 0), e = q(W, -D, 0), f = q(-W, -D, 0), A = q(-W * T, D * T, h), B = q(W * T, D * T, h), E = q(W * T, -D * T, h), F = q(-W * T, -D * T, h);
+    this.quad(a, b, B, A, col, uv); this.quad(b, e, E, B, col, uv); this.quad(e, f, F, E, col, uv); this.quad(f, a, A, F, col, uv); this.quad(A, B, E, F, col, uv);
+  }
+  /** Adds a ready-made shape. */
+  add(g: THREE.BufferGeometry, m: THREE.Matrix4, col: THREE.Color | ((x: number, y: number, z: number) => THREE.Color)) {
+    const P = g.attributes.position, N = g.attributes.normal, V = new THREE.Vector3(), W = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(m); const o = this.count;
+    for (let i = 0; i < P.count; i++) { V.fromBufferAttribute(P as any, i); const c = typeof col === 'function' ? col(V.x, V.y, V.z) : col; V.applyMatrix4(m); W.fromBufferAttribute(N as any, i).applyMatrix3(nm).normalize(); this.v(V.x, V.y, V.z, W.x, W.y, W.z, c); }
+    if (g.index) for (let i = 0; i < g.index.count; i++) this.ix.push(o + g.index.getX(i)); else for (let i = 0; i < P.count; i++) this.ix.push(o + i);
+  }
+  geo() {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(this.n.map((v) => Math.round(v * 127))), 3, true));
+    g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(this.c.map((v) => Math.max(0, Math.min(255, Math.round(v * 255))))), 3, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2));
+    g.setIndex(this.count > 65535 ? new THREE.Uint32BufferAttribute(this.ix, 1) : new THREE.Uint16BufferAttribute(this.ix, 1)); g.computeBoundingSphere(); return g;
+  }
+}
+export const col = (h: number | string) => new THREE.Color(h as any);

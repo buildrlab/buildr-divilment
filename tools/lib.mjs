@@ -1,0 +1,7 @@
+// Shared by the checks: opens the game in a browser that draws without a graphics card.
+import { createRequire } from 'module'; import { execSync } from 'child_process'; import { mkdirSync } from 'fs';
+const req = createRequire(import.meta.url); let pw; try { pw = req('playwright'); } catch { pw = req(execSync('npm root -g').toString().trim() + '/playwright'); }
+export const URL_ = process.env.URL || 'http://localhost:5173/'; mkdirSync('shots', { recursive: true });
+export async function open({ w = 960, h = 540, touch = false, q = '', save = null, scale = 1 } = {}) {
+  const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] }); const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, deviceScaleFactor: scale }); const p = await c.newPage(); const errs = []; p.on('console', (m) => m.type() === 'error' && errs.push(m.text())); p.on('pageerror', (e) => errs.push(e.stack || String(e))); if (save) await p.addInitScript((s) => { if (!sessionStorage.x) { sessionStorage.x = 1; localStorage.setItem('divilment.1', s); } }, JSON.stringify(save)); await p.goto(URL_ + (q ? '?q=' + q : '')); await p.waitForFunction('window.ready', null, { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(900); return { b, p, errs, shot: (n) => p.screenshot({ path: `shots/${n}.jpg`, type: 'jpeg', quality: 84 }) };
+}

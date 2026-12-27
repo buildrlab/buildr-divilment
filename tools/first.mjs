@@ -1,0 +1,4 @@
+import { open } from './lib.mjs';
+const { b, p, errs, shot } = await open({ w: 1100, h: 620 }); await shot('first_t1'); if (errs.length) console.log(errs.slice(0, 5)); await p.evaluate(() => { hold(true); }); await p.click('#play'); await p.evaluate(() => step(40)); await shot('first_t2');
+await p.evaluate(() => { const j = D.missions.jobs[0]; D.missions.begin(j); step(20); }); await shot('first_t3'); await p.evaluate(() => { for (let i = 0; i < 6; i++) { step(30, 1 / 60, false); D.missions.next(); } step(60); }); await shot('first_t4');
+await p.evaluate(() => { D.enter(D.missions.made[0], true); D.input.keys.add('KeyW'); step(150); }); await shot('first_t5'); console.log(errs.slice(0, 6), await p.evaluate(() => JSON.stringify({ px: D.px, pz: D.pz, path: D.path?.length, calls: D.gl.info.render.calls, tris: D.gl.info.render.triangles, cars: D.traffic.cars.length }))); await b.close();

@@ -1,0 +1,8 @@
+/** What is kept between visits. Everything still works if the browser won't keep anything. */
+export type Save = { done: string[]; money: number; balls: number[]; jumps: number[]; look: number; hair: number; skin: number; vehicles: string[]; towns: string[]; lifts: number; music: number; fx: number; station: number; quality: string; easy: boolean; best: Record<string, number>; seen: string[]; clothes: string[]; hat: string };
+const KEY = 'divilment.1';
+const fresh = (): Save => ({ done: [], money: 0, balls: [], jumps: [], look: 0, hair: 0, skin: 0, vehicles: ['hatch'], towns: [], lifts: 0, music: 1, fx: 1, station: 0, quality: '', easy: true, best: {}, seen: [], clothes: ['0', '1'], hat: '' });
+export const save: Save = fresh();
+try { const s = localStorage.getItem(KEY); if (s) Object.assign(save, JSON.parse(s)); } catch {}
+export function keep() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} }
+export function wipe() { Object.assign(save, fresh()); keep(); }
