@@ -133,3 +133,6 @@ Each line is one pass that fixed or added something a player would notice.
 130. After dark, shop windows throw warm light over the footpath in front of them.
 131. The dark side of a lit street is no longer black: the road and the walls opposite throw some lamp light back.
 132. People and vehicles take the light of the street lamps, and lose it again out the country.
+133. Shop fronts are lit by their own lights at night, so dark green or navy paint shows as paint and not as a black hole.
+134. Rain scatters the light of the street lamps, so the wet stretches between them are not pitch dark.
+135. The shine of lamps on a wet road skips lamps that can't be seen in it, which is less work for a phone in the rain.
