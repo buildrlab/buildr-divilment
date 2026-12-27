@@ -145,7 +145,7 @@ export class World {
     if (q && y - this.land(x, z) < 1.05) for (const o of q) { if (o.gone) continue; const dx = x + ox - o.x, dz = z + oz - o.z, d = Math.hypot(dx, dz); if (d < r + o.r) { if (smash && o.soft) { o.gone = true; this.smashed.push({ x: o.x, z: o.z, soft: o.soft }); continue; } const n = d || 1e-6; ox += (dx / n) * (r + o.r - d); oz += (dz / n) * (r + o.r - d); hit = true; } }
     return hit ? { x: ox, z: oz } : null;
   }
-  tops = new Map<number, number>();
+  tops = new Map<number, number>(); /** painted places to park, as x, z, yaw */ bays = new Map<string, [number, number, number]>();
   top(b: Building) { return this.tops.get(b.i) ?? this.land(b.cx, b.cz) + 9; }
   town(x: number, z: number) { let best: Town = null, d = 1e9; for (const t of this.towns) { const q = Math.hypot(x - t.x, z - t.z) - t.r; if (q < d) { d = q; best = t; } } return { t: best, d }; }
 

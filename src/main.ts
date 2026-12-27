@@ -24,10 +24,17 @@ const touch = matchMedia('(pointer:coarse)').matches; if (touch) document.body.c
 let G: Game; const SHOTS = import.meta.glob('./shots/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>; const photo = (k: string) => (SHOTS[`./shots/${k}.webp`] ? `<img src="${SHOTS[`./shots/${k}.webp`]}" alt="" loading="lazy">` : icon('car'));
 const ORDER: Kind[] = ['hatch', 'saloon', 'van', 'jeep', 'tractor', 'quad', 'sport', 'bus', 'icecream', 'lorry', 'fire', 'digger', 'pope', 'sheep', 'plane', 'boat', 'spud'];
 
-/** Builds every shader before anybody plays, off the main thread where the browser can, so that nothing stops the game the first time it is seen. */
+/** Builds the shaders off the main thread where the browser can: first what the town needs, which is waited for, then everything else while the title is up. */
 async function warm(G: Game, on: (f: number) => void) {
-  G.sky.reflect(G.gl, true); const gl = G.gl, x = gl.getContext(), ext = x.getExtension('KHR_parallel_shader_compile'), shown: THREE.Object3D[] = []; const car = new Car(G.w, 'tractor'); car.g.add(samples()); G.scene.add(car.g); G.scene.traverse((o) => { if (!o.visible) { shown.push(o); o.visible = true; } }); G.post?.hold(true); gl.compile(G.scene, G.cam); G.post?.hold(false); for (const o of shown) o.visible = false; G.scene.remove(car.g);
-  const all = gl.info.programs as unknown as { program: WebGLProgram }[]; if (!ext) return; const t0 = performance.now(); while (performance.now() - t0 < 45000) { const n = all.filter((p) => x.getProgramParameter(p.program, ext.COMPLETION_STATUS_KHR)).length; on(n / all.length); if (n >= all.length) break; await new Promise((r) => setTimeout(r, 50)); }
+  G.sky.reflect(G.gl, true); const gl = G.gl, x = gl.getContext(), ext = x.getExtension('KHR_parallel_shader_compile'), list = () => gl.info.programs as unknown as { program: WebGLProgram }[];
+  const build = (every: boolean) => {
+    const was = new Map<THREE.Object3D, boolean>(), set = (o: THREE.Object3D, v: boolean) => { if (o.visible !== v) { was.set(o, o.visible); o.visible = v; } }, at = new THREE.Vector3(), car = every && new Car(G.w, 'tractor'); if (car) { car.g.add(samples()); G.scene.add(car.g); }
+    G.scene.traverse((o) => { if (every) set(o, true); else if ((o as THREE.Mesh).isMesh && o.frustumCulled) { const g = (o as THREE.Mesh).geometry; if (!g.boundingSphere) g.computeBoundingSphere(); at.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); if (Math.hypot(at.x - G.px, at.z - G.pz) - g.boundingSphere.radius > 500) set(o, false); } });
+    G.post?.hold(true); gl.compile(G.scene, G.cam); G.post?.hold(false); for (const [o, v] of was) o.visible = v; if (car) G.scene.remove(car.g);
+  };
+  G.scene.updateMatrixWorld(true); build(false); (window as any).warmed = list().length; if (!ext) { build(true); return; }
+  const first = [...list()], t0 = performance.now(); while (performance.now() - t0 < 45000) { const n = first.filter((p) => x.getProgramParameter(p.program, ext.COMPLETION_STATUS_KHR)).length; on(n / first.length); if (n >= first.length) break; await new Promise((r) => setTimeout(r, 50)); }
+  setTimeout(() => build(true), 900);
 }
 async function boot() {
   const bar = $('load').querySelector('u') as HTMLElement, [w] = await Promise.all([loadWorld((f) => (bar.style.width = 10 + f * 50 + '%')), loadFolk(), loadSurfaces((new URLSearchParams(location.search).get('q') || save.quality) === 'low'), loadSkies()]); bar.style.width = '70%'; await new Promise((r) => setTimeout(r, 60));

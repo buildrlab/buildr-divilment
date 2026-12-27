@@ -114,3 +114,9 @@ Each line is one pass that fixed or added something a player would notice.
 111. Hedges are fuller, with leaves down to the ground and no flat black sides or square ends.
 112. Hedges and trees far away are drawn with fewer leaves, to keep phones quick.
 113. With your back to a shop, slivers of its front no longer stand across most of the picture.
+114. Lawns are cut grass. Short grass had been tall blades squashed flat, which looked like lying straw.
+115. Yards of big shops and sheds have painted parking bays, pallets, oil drums and skips.
+116. Cars are parked in those bays.
+117. Skin keeps its warmth in the shade.
+118. The game starts after building the 33 shaders the town needs, not all 51. The rest are built while the title is up.
+119. No tree grows out of a tarmac yard, and no gate stands without a wall or hedge on both sides.
