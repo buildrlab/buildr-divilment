@@ -37,7 +37,7 @@ diffuseColor.rgb=base;diffuseColor.rgb*=mix(.5,1.,smoothstep(.12,.5,vP.y+(livery
   m.customProgramCacheKey = () => 'fleet'; return m;
 }
 const glass = new THREE.MeshStandardMaterial({ color: '#10161a', transparent: true, opacity: 0.66, roughness: 0.04, metalness: 0, envMapIntensity: 1.7, side: THREE.DoubleSide, depthWrite: false }); export { glass as fleetGlass };
-const nothing = new THREE.BufferGeometry(); nothing.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); const wheelMat = metal('#ffffff', -1), coats = new Map<string, THREE.Material>(); const coat = (c: string, l: number) => { const k = c + l; if (!coats.has(k)) coats.set(k, metal(c, l)); return coats.get(k); };
+const nothing = new THREE.BufferGeometry(); for (const [n, k] of [['position', 3], ['normal', 3], ['dye', 4]] as [string, number][]) nothing.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * k), k)); const wheelMat = metal('#ffffff', -1), coats = new Map<string, THREE.Material>(); const coat = (c: string, l: number) => { const k = c + l; if (!coats.has(k)) coats.set(k, metal(c, l)); return coats.get(k); };
 const bar = (() => { const g = new THREE.BoxGeometry(1.05, 0.1, 0.26), h = new THREE.BoxGeometry(0.4, 0.105, 0.27); return { g, h, dark: new THREE.MeshStandardMaterial({ color: '#c9ced2', roughness: 0.3 }), blue: new THREE.MeshStandardMaterial({ color: '#0d2f9c', emissive: '#0b37ff', emissiveIntensity: 0.5, roughness: 0.15 }) }; })();
 const plates = new Map<string, THREE.Material>(), plateGeo = new THREE.PlaneGeometry(0.52, 0.115);
 function plate(t: string) { let m = plates.get(t); if (!m) { const c = document.createElement('canvas'); c.width = 416; c.height = 92; const q = c.getContext('2d'); q.fillStyle = '#eceae3'; q.fillRect(0, 0, 416, 92); q.fillStyle = '#1a3fa0'; q.fillRect(0, 0, 40, 92); q.fillStyle = '#17181c'; q.font = '700 74px "Barlow Condensed",sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(t, 226, 50); q.fillStyle = '#fff'; q.font = '600 26px Barlow,sans-serif'; q.fillText('IRL', 20, 72); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 4; plates.set(t, (m = new THREE.MeshStandardMaterial({ map: x, roughness: 0.4 }))); } return m; }
@@ -55,6 +55,8 @@ export const MAKERS = [
   ['Japanese Box Truck (Fictional)', 'Calne', '656908d5ba1d4754850437966f8f0a14'],
   ['Plane', 'osmosikum', 'cedc8a07370747f7b0d14400cdf2faf9'],
 ];
+/** One of each surface, so that they are ready to draw before the vehicles themselves arrive. */
+export function samples() { const g = new THREE.Group(); for (const m of [coat('#ffffff', 0), glass]) { const q = new THREE.Mesh(nothing, m); q.castShadow = q.receiveShadow = m !== glass; q.frustumCulled = false; g.add(q); } return g; }
 const signGeo = new THREE.PlaneGeometry(1.5, 0.22);
 /** The lit board over a bus driver's window. */
 function sign(t: string) { const k = 'sign' + t; if (!plates.has(k)) { const c = document.createElement('canvas'); c.width = 512; c.height = 76; const q = c.getContext('2d'); q.fillStyle = '#08090a'; q.fillRect(0, 0, 512, 76); q.fillStyle = '#ffb13c'; q.font = '600 52px "Barlow Condensed",sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(t, 256, 41); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; plates.set(k, new THREE.MeshStandardMaterial({ map: x, emissive: '#ffffff', emissiveMap: x, emissiveIntensity: 0.7, roughness: 0.3 })); } return plates.get(k); }

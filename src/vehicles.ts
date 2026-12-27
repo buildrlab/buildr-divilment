@@ -29,8 +29,12 @@ export const SPECS: Record<Kind, Spec> = {
   digger: { name: 'The Digger', len: 4.4, wid: 2.5, hgt: 2.9, base: 2.9, rad: 0.33, wide: 1.95, top: 8, acc: 6, grip: 12, off: 1, mass: 8, seat: [0.62, 0.98, 0.42], colours: ['#c98f16'], note: 38 },
   boat: { name: 'Speedboat', len: 5.2, wid: 2, hgt: 1.3, base: 2.6, rad: 0.01, top: 34, acc: 13, grip: 2.6, off: 0, mass: 1.4, seat: [0.1, 0.1, -0.4], open: true, colours: ['#f4f2ec', '#e8543c', '#2b7fb8'], note: 84 } };
 
+/** Whether the modelled vehicles are here yet (or never will be), so that traffic can begin. */
+export const fleet = { ready: false };
 /** The modelled bodies say how long, wide and high they really are. */
-export function measure() { for (const k in WEARS) { const S = SPECS[k as Kind], f = FLEET[WEARS[k]]; if (!f) continue; S.len = f.len; S.wid = Math.min(f.wid, k === 'plane' ? 1.4 : k === 'bus' || k === 'lorry' ? 2.55 : k === 'tractor' ? 2.2 : 2); S.hgt = f.hgt; S.base = f.base; S.rad = f.front; S.rear = f.rear; } }
+export function measure() { for (const k in WEARS) { const S = SPECS[k as Kind], f = FLEET[WEARS[k]]; if (!f) continue; S.len = f.len; S.wid = Math.min(f.wid, k === 'plane' ? 1.4 : k === 'bus' || k === 'lorry' ? 2.55 : k === 'tractor' ? 2.2 : 2); S.hgt = f.hgt; S.base = f.base; S.rad = f.front; S.rear = f.rear; const seat = SEATS[k]; if (seat) S.seat = seat; if (k === 'plane') S.open = false; } for (const k in SPECS) if (!SEATS[k] && k !== 'plane') SPECS[k as Kind].seat[0] *= -1; }
+/** Where the driver sits in the modelled vehicles: on the right, as in Ireland. */
+const SEATS: Record<string, [number, number, number]> = { hatch: [-0.36, 0.12, -0.05], saloon: [-0.4, 0.08, 0.1], garda: [-0.4, 0.08, 0.1], sport: [0, -0.12, -0.1], spud: [0, -0.12, -0.1], jeep: [-0.42, 0.72, -0.25], van: [-0.42, 0.75, 0.85], magpie: [-0.42, 0.75, 0.85], icecream: [-0.45, 0.8, 1.35], bus: [-0.75, 0.95, 3.5], lorry: [-0.6, 1.2, 2.1], tractor: [0, 1.15, -0.55], quad: [0, 0.12, -0.2], plane: [-0.22, 0.42, 1.25] };
 const GLASS = '#0a0f12', BLACK = col('#17181b'), CHROME = col('#b9bec2'), WHITE = col('#ecebe6'), RED = col('#b01d18'), AMBER = col('#d8791a'), TIMBER = col('#8a6238'), BLUE = col('#1747c8');
 /** A shape seen from the side, [z, y] going round, given width. The width may narrow with height. */
 function hull(B: Build, pr: number[][], w: (y: number) => number, c: THREE.Color) {

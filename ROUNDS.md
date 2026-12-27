@@ -51,3 +51,5 @@ Each line is one pass that fixed or added something a player would notice.
 47. So are the van, bus, milk lorry, ice cream van and light plane.
 48. Number plates like the ones on Irish roads, and a lit destination board on the bus.
 49. A picture that went soft during a slow spell is sharp again after about twenty seconds, and isn't soft on the next visit.
+50. Drivers sit in the right-hand seat, as in Ireland, and nobody's head comes through a roof.
+51. The game starts sooner: the vehicles load after the first picture instead of before it.

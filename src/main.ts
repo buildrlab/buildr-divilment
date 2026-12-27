@@ -10,8 +10,8 @@ import { Input } from './input';
 import { Game, JERSEYS, HAIR, SKIN } from './game';
 import { STATIONS } from './audio';
 import * as THREE from 'three';
-import { Car, SPECS, Kind, measure } from './vehicles';
-import { loadFleet, MAKERS } from './fleet';
+import { Car, SPECS, Kind, measure, fleet } from './vehicles';
+import { loadFleet, MAKERS, samples } from './fleet';
 import { CLS } from './hud';
 import { save, keep, wipe } from './save';
 import { clamp, dist } from './util';
@@ -25,17 +25,19 @@ const ORDER: Kind[] = ['hatch', 'saloon', 'van', 'jeep', 'tractor', 'quad', 'spo
 
 /** Builds every shader before anybody plays, off the main thread where the browser can, so that nothing stops the game the first time it is seen. */
 async function warm(G: Game, on: (f: number) => void) {
-  G.sky.reflect(G.gl, true); const gl = G.gl, x = gl.getContext(), ext = x.getExtension('KHR_parallel_shader_compile'), shown: THREE.Object3D[] = []; const car = new Car(G.w, 'tractor'); G.scene.add(car.g); G.scene.traverse((o) => { if (!o.visible) { shown.push(o); o.visible = true; } }); G.post?.hold(true); gl.compile(G.scene, G.cam); G.post?.hold(false); for (const o of shown) o.visible = false; G.scene.remove(car.g);
+  G.sky.reflect(G.gl, true); const gl = G.gl, x = gl.getContext(), ext = x.getExtension('KHR_parallel_shader_compile'), shown: THREE.Object3D[] = []; const car = new Car(G.w, 'tractor'); car.g.add(samples()); G.scene.add(car.g); G.scene.traverse((o) => { if (!o.visible) { shown.push(o); o.visible = true; } }); G.post?.hold(true); gl.compile(G.scene, G.cam); G.post?.hold(false); for (const o of shown) o.visible = false; G.scene.remove(car.g);
   const all = gl.info.programs as unknown as { program: WebGLProgram }[]; if (!ext) return; const t0 = performance.now(); while (performance.now() - t0 < 45000) { const n = all.filter((p) => x.getProgramParameter(p.program, ext.COMPLETION_STATUS_KHR)).length; on(n / all.length); if (n >= all.length) break; await new Promise((r) => setTimeout(r, 50)); }
 }
 async function boot() {
-  const bar = $('load').querySelector('u') as HTMLElement, [w] = await Promise.all([loadWorld((f) => (bar.style.width = 10 + f * 50 + '%')), loadFolk(), loadFleet().then(measure), loadSurfaces((new URLSearchParams(location.search).get('q') || save.quality) === 'low')]); bar.style.width = '70%'; await new Promise((r) => setTimeout(r, 60));
+  const bar = $('load').querySelector('u') as HTMLElement, [w] = await Promise.all([loadWorld((f) => (bar.style.width = 10 + f * 50 + '%')), loadFolk(), loadSurfaces((new URLSearchParams(location.search).get('q') || save.quality) === 'low')]); bar.style.width = '70%'; await new Promise((r) => setTimeout(r, 60));
   const input = new Input($('game'), $('ring'), $('knob')); input.touch = touch; let q = Q.get('q') || save.quality; G = new Game(w, $('c') as HTMLCanvasElement, input, q); (window as any).D = G; try { const s = +localStorage.getItem('divilment.sharp'); if (s >= 0.6 && s < 1) { G.scaleBy = s; if (G.post) G.post.shade = s > 0.7; G.resize(); } } catch { /* private browsing */ }
   { const p = G.missions.kerb(14, -30); G.land.spud.position.set(p.x, w.land(p.x, p.z), p.z); w.posts.add(p.x - 3, p.z - 3, p.x + 3, p.z + 3, { x: p.x, z: p.z, r: 1.8 }); }
   input.onFirst = () => G.sound.wake(); input.on = (b) => { if (b === 'pause') { if (G.paused) back(); else menu(); } if (b === 'map' && !G.paused) map(); };
   addEventListener('resize', () => (sized = true)); (window as any).visualViewport?.addEventListener('resize', () => (sized = true)); document.addEventListener('visibilitychange', () => { if (document.hidden) { G.sound.hush(true); if (!G.paused && !G.busy && !G.missions.talking) menu(); } else { G.sound.wake(); G.sound.hush(false); } });
   new MutationObserver(() => document.body.classList.toggle('touch', input.touch)).observe(document.body, { attributes: true }); addEventListener('touchstart', () => document.body.classList.add('touch'), { passive: true }); addEventListener('keydown', () => { if (!input.touch) document.body.classList.remove('touch'); });
-  await warm(G, (f) => (bar.style.width = 75 + f * 25 + '%')); $('menub').innerHTML = icon('menu'); bar.style.width = '100%'; title(); requestAnimationFrame(loop); setTimeout(() => $('load').classList.add('gone'), 120); setTimeout(() => $('load').remove(), 700); if (Q.has('probe')) import('./probe').then((m) => m.probe(G)); (window as any).ready = true;
+  await warm(G, (f) => (bar.style.width = 75 + f * 25 + '%')); $('menub').innerHTML = icon('menu'); bar.style.width = '100%'; title(); requestAnimationFrame(loop); setTimeout(() => $('load').classList.add('gone'), 120); setTimeout(() => $('load').remove(), 700); if (Q.has('probe')) import('./probe').then((m) => m.probe(G)); (window as any).ready = true; (window as any).fleet = fleet;
+  // the vehicles come after the first picture; without them the plainer ones drive
+  loadFleet().then(measure).catch((e) => console.error(e)).then(() => (fleet.ready = true));
 }
 let last = 0, slow = 0, count = 0, hold = false; (window as any).hold = (v: boolean) => (hold = v);
 let sized = false, rest = 0, wait = 14, since = 99;

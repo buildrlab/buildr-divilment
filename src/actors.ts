@@ -2,7 +2,7 @@ import { save } from './save';
 import * as THREE from 'three';
 import { World, Edge } from './data';
 import { Build, col } from './build';
-import { Car, Kind, SPECS, collide } from './vehicles';
+import { Car, Kind, SPECS, collide, fleet } from './vehicles';
 import { Body, Hold, Look, somebody, GARDA } from './people';
 import { Scenery, Prop, shared } from './scenery';
 import { beasts } from './beasts';
@@ -78,7 +78,7 @@ export class Traffic {
   }
   private park() { const G = this.G, a = Math.random() * 6.28, r = 40 + Math.random() * 150, n = G.w.nearest(G.px + Math.cos(a) * r, G.pz + Math.sin(a) * r, 40, (e) => e.town >= 0 && e.cls > 2 && e.cls < 7 && e.len > 26); if (!n) return; const s = clamp(Math.round(n.s / 9) * 9, 10, n.e.len - 10), k = n.e.i + ':' + s; if ((this.spots.get(k) || 0) > G.time) return; const p = G.w.point(n.e, s), x = p.x + p.dz * (n.e.w / 2 + 0.2), z = p.z - p.dx * (n.e.w / 2 + 0.2); if (dist(x, z, G.px, G.pz) < 38 || G.w.push(x, z, 1.1)) return; for (const c of this.cars) if (dist(c.x, c.z, x, z) < 7) return; const kinds: Kind[] = ['hatch', 'saloon', 'jeep', 'van', 'hatch', 'sport', 'tractor', 'quad', 'saloon', 'icecream']; this.spots.set(k, G.time + 60); const c = this.add(kinds[(hash(n.e.i, s) * kinds.length) | 0], x, z, Math.atan2(p.dx, p.dz)); c.parked = true; }
   tick(dt: number) {
-    const G = this.G, w = G.w; this.t -= dt; if (this.t <= 0) { this.t = 0.22; const mov = this.cars.filter((c) => c.ai && c.ai.e).length, pk = this.cars.filter((c) => c.parked).length; /* nobody is run over on the way to their first job */ if (mov < (save.done.length || G.missions.run ? this.max : 0)) this.spawn(G.fresh > 0 ? 45 : 130); if (pk < this.parkedMax) this.park(); }
+    const G = this.G, w = G.w; this.t -= dt; if (this.t <= 0 && fleet.ready) { this.t = 0.22; const mov = this.cars.filter((c) => c.ai && c.ai.e).length, pk = this.cars.filter((c) => c.parked).length; /* nobody is run over on the way to their first job */ if (mov < (save.done.length || G.missions.run ? this.max : 0)) this.spawn(G.fresh > 0 ? 45 : 130); if (pk < this.parkedMax) this.park(); }
     for (const c of [...this.cars]) { const d = dist(c.x, c.z, G.px, G.pz); if (c !== G.car && !c.keep && (d > 330 || (d > 240 && !c.ai))) { this.drop(c); continue; } c.g.visible = d < 420; if (c === G.car) continue; if (c.ai?.e) this.lane(c, c.ai, dt, d); else if (c.ai?.brain) c.ai.brain(c, dt); else if (c.speed > 0.05 || c.air > 0 || c.squash > 0 || c.bump > 0) { c.step(dt, 0, 0, false); if (c.speed < 0.3 && c.air <= 0) c.vx = c.vz = 0; } }
     // everybody pushes everybody else apart
     const L = this.cars; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j]; if (Math.abs(a.x - b.x) > 9 || Math.abs(a.z - b.z) > 9) continue; const f = a.ai?.e && b.ai?.e && a.ai.stuck <= 0 && b.ai.stuck <= 0; if (f && a !== G.car && b !== G.car) continue; const h = collide(a, b); if (h > 0) { for (const c of [a, b]) if (c.ai?.e) c.ai.stuck = h > 2 ? 1.6 : 0.5; G.onBump(a, b, h); } }
