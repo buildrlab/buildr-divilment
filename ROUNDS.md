@@ -124,3 +124,4 @@ Each line is one pass that fixed or added something a player would notice.
 121. Leaves between the camera and you thin out, so driving under a tree doesn't hide the car.
 122. When a tall hedge is in the way, the camera rises to look over it.
 123. The camera slides past shop fronts and walls instead of jumping, and a wall it passes through no longer fills the screen for a moment.
+124. The bare green boxes that stood in a field at Knock airport are gone.
