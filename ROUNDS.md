@@ -14,3 +14,18 @@ Each line is one pass that fixed or added something a player would notice.
 10. On an upright phone the goal no longer covers the menu button, and buttons hide while somebody talks.
 11. A finger the phone forgets to report can't leave a button stuck down.
 12. The engine was as loud as the music and drowned it. Now the tune comes through while you drive, and is brighter on foot.
+13. Lifelike people with faces, clothes and recorded walking and running, in place of the cartoon ones.
+14. Photographed stone, slate, tar and grass, real shop fronts, and grass that stands up and moves.
+15. Every vehicle remodelled, with number plates, liveries, glass and reflections. The Popemobile is parked at Knock.
+16. A pub in Charlestown you can walk into, with the 2001 Connacht champions and Ray Lenehan on the wall.
+17. A teacher who won't go home for the holidays, and a pilgrimage for the Popemobile.
+18. Shotgun, hurley, shovel, rake and fork, with health, fights, armed gardaí and vehicles that burn.
+19. Two jobs that need them: the rustlers in Curry and the gang with the cash machine.
+20. Tunes played on recorded fiddle, flute and guitar in place of the beeps.
+21. Dark, grown-up menus and signs, with photographs of the vehicles.
+22. Nora Durkan's farm: mow, bale, bring in the cattle and dig a drain with a digger.
+23. Real-looking cattle, sheep and hens that graze, walk and run.
+24. The gardaí lose interest if you stop annoying them. Chases used to go on for ever.
+25. One hard crash no longer wrecks your car.
+26. A chip customer and a fire moved out of corners where the fire engine and the car got stuck.
+27. Hens get easier to catch the longer they lead you a dance.

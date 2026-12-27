@@ -71,7 +71,7 @@ float ly=yard>.5?${L.lane}.:sandy>.5?${L.sand}.:stony>.5?${L.rock}.:moor>.5?${L.
     if (y < 0.2) out.multiplyScalar(0.6); return f;
   }
   /** How tall the grass stands at a place, and its colour. None on sand, rock, yards or lawns that are mown short. */
-  lawn(x: number, z: number, c: THREE.Color) { const w = this.w, y = w.land(x, z); const f = this.tint(x, z, y, Math.hypot(w.land(x + 3, z) - w.land(x - 3, z), w.land(x, z + 3) - w.land(x, z - 3)) / 6, c); let k = c.r > 0.26 || c.b > c.g * 0.72 ? 0 : f > 0.5 ? 1 : c.r > c.g ? 1.25 : 0.5; const l = w.bricks.at(x, z); if (k && l) for (const q of l) if ((q.kind === 1 || q.kind === 2) && Math.hypot(q.cx - x, q.cz - z) - q.r < 7) k = 0; return f > 0.5 ? k : -k; }
+  lawn(x: number, z: number, c: THREE.Color) { const w = this.w, y = w.land(x, z); const f = this.tint(x, z, y, Math.hypot(w.land(x + 3, z) - w.land(x - 3, z), w.land(x, z + 3) - w.land(x, z - 3)) / 6, c); let k = c.r > 0.26 || c.b > c.g * 0.72 ? 0 : f > 0.5 ? 1 : c.r > c.g ? 1.25 : 0; const l = w.bricks.at(x, z); if (k && l) for (const q of l) if ((q.kind === 1 || q.kind === 2) && Math.hypot(q.cx - x, q.cz - z) - q.r < 7) k = 0; return f > 0.5 ? k : -k; }
   static field = FIELD.replace('hs(', 'hG(');
   private slope(i: number, j: number, s = 1) { const w = this.w; return Math.hypot(w.cell(i + s, j) - w.cell(i - s, j), w.cell(i, j + s) - w.cell(i, j - s)) / (2 * s * w.c); }
   private makeFar() {
