@@ -8,7 +8,7 @@ export class Build {
   /** Four corners, anticlockwise seen from the front. */
   quad(a: number[], b: number[], c: number[], d: number[], col: THREE.Color, uv = [0, 0, 1, 1], col2 = col) {
     const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
-    let x = e[1] * f[2] - e[2] * f[1], y = e[2] * f[0] - e[0] * f[2], z = e[0] * f[1] - e[1] * f[0]; const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l;
+    let x = e[1] * f[2] - e[2] * f[1], y = e[2] * f[0] - e[0] * f[2], z = e[0] * f[1] - e[1] * f[0]; let l = Math.hypot(x, y, z); if (l < 1e-9) { /* two corners in one place: go by the diagonals */ const g = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], h = [d[0] - b[0], d[1] - b[1], d[2] - b[2]]; x = g[1] * h[2] - g[2] * h[1]; y = g[2] * h[0] - g[0] * h[2]; z = g[0] * h[1] - g[1] * h[0]; l = Math.hypot(x, y, z); if (l < 1e-9) { y = 1; l = 1; } } x /= l; y /= l; z /= l;
     const i = this.v(a[0], a[1], a[2], x, y, z, col, uv[0], uv[1]); this.v(b[0], b[1], b[2], x, y, z, col, uv[2], uv[1]); this.v(c[0], c[1], c[2], x, y, z, col2, uv[2], uv[3]); this.v(d[0], d[1], d[2], x, y, z, col2, uv[0], uv[3]);
     this.tri(i, i + 1, i + 2); this.tri(i, i + 2, i + 3);
   }

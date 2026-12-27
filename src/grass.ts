@@ -17,7 +17,7 @@ export class Grass {
   }
   private lay(i: number, j: number) {
     const n = this.n, o = ((((j % n) + n) % n) * n + (((i % n) + n) % n)) * 4, x = (i + hash(i, j)) * this.gap, z = (j + hash(j, i + 9)) * this.gap, w = this.w, y = w.land(x, z); let k = 0, fld = 0;
-    if (y > (z < -8800 ? (this.far ? 1.5 : 1.9) : this.far ? 0.12 : 1.15) && !w.paved(x, z) && w.floor(x, z) - y < 0.02 && !w.push(x, z, 0.15)) { let g = this.look(x, z, _c); if (g < 0) { g = -g; } else fld = 1; k = g * (0.6 + hash(i, j + 3) * 0.6) * (hash(i >> 3, j >> 3) < 0.25 ? 1.35 : 1); }
+    if (y > (z < -8800 ? (this.far ? 1.5 : 1.9) : this.far ? 0.12 : 1.15) && !w.paved(x, z) && w.floor(x, z) - y < 0.02 && !w.push(x, z, 0.15)) { let g = this.look(x, z, _c); if (g < 0) { g = -g; } else fld = 1; k = g * (0.6 + hash(i, j + 3) * 0.6) * (0.72 + 0.62 * soft(x * 0.32, z * 0.32)); }
     this.at[o] = x; this.at[o + 1] = y; this.at[o + 2] = z; this.at[o + 3] = hash(i + 5, j) * 0.98 + fld; this.tone[o] = _c.r; this.tone[o + 1] = _c.g; this.tone[o + 2] = _c.b; this.tone[o + 3] = k;
   }
   update(x: number, z: number) {
@@ -26,3 +26,5 @@ export class Grass {
   }
 }
 const _c = new THREE.Color();
+/** Smooth unevenness, so taller and shorter grass run into each other. */
+const soft = (x: number, z: number) => { const i = Math.floor(x), j = Math.floor(z), a = x - i, b = z - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b), p = hash(i, j), q = hash(i + 1, j), r = hash(i, j + 1), t = hash(i + 1, j + 1); return (p + (q - p) * u) * (1 - v) + (r + (t - r) * u) * v; };

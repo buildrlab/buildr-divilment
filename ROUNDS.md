@@ -98,3 +98,9 @@ Each line is one pass that fixed or added something a player would notice.
 95. Churches stand in a tarmac yard instead of in long grass.
 96. Pebbledash walls are softer, without the harsh speckle.
 97. If no animal has gone in for a while, the nearest one walks in to join the rest, so a round-up can always be finished.
+98. 363 houses that are not plain rectangles have proper slate roofs that follow their walls, in place of flat or tent-like tops.
+99. Offices have dark or grey window frames and blinds, not red curtains.
+100. Grass in towns is short, like a mown lawn, and tall and short grass run into each other with no square patches.
+101. A black glowing blob round the digger's bucket is gone.
+102. The digger has worn, dusty paint, a seat, levers, handrails, lights, mirrors and an exhaust.
+103. The gardaí tire sooner in a long chase, and are slower to catch you late on in a job.
