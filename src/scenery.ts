@@ -4,7 +4,7 @@ import { church } from './church';
 import { Build, col } from './build';
 import { clamp, hash, lerp, rng, smooth } from './util';
 import { signTexture, grain, SHOPS, board } from './paint';
-import { L, ON, leafMaterial, shared, surface, tex, LAMPS, UPPER } from './surface';
+import { L, ON, leafMaterial, shared, surface, tex, LAMPS, UPPER, spillMaterial } from './surface';
 
 export const CH = 200;
 const FA = 0.32, FC = Math.cos(FA), FS = Math.sin(FA), FU = 92, FV = 74;
@@ -192,7 +192,7 @@ gl_FragColor=vec4(c,mix(.86,1.,fr));
       else if (b.kind === 2) for (let k = 0; k < b.floors; k++) strip(wide ? ON.office : ON.none, base + k * 3, base + (k + 1) * 3, wall);
       else if (b.kind === 3) strip(wide ? ON.church : ON.none, base, base + H, wall);
       else if (b.kind === 4) strip(ON.none, base, base + H, wall);
-      else { const front = shop && f && wide; strip(front ? ON.shop : wide ? (f ? ON.house : Ln > 4 ? ON.window : ON.none) : ON.none, base, base + 3, front ? trim : wall, front ? L.render : ly); for (let k = 1; k < q.fl; k++) strip(wide ? ON.window : ON.none, base + 3 + (k - 1) * 2.9, base + 3 + k * 2.9, wall); const done = 3 + (q.fl - 1) * 2.9; if (H > done + 0.05) strip(ON.none, base + done, base + H, wall);
+      else { const front = shop && f && wide; if (front) this.lightFrom(ax, az, bx, bz, nx, nz, Ln, ox, oz); strip(front ? ON.shop : wide ? (f ? ON.house : Ln > 4 ? ON.window : ON.none) : ON.none, base, base + 3, front ? trim : wall, front ? L.render : ly); for (let k = 1; k < q.fl; k++) strip(wide ? ON.window : ON.none, base + 3 + (k - 1) * 2.9, base + 3 + k * 2.9, wall); const done = 3 + (q.fl - 1) * 2.9; if (H > done + 0.05) strip(ON.none, base + done, base + H, wall);
         if (!front && f && wide) { const o = 0.03; B.of(ly === L.stone || ly === L.brick ? L.slab : ly); B.quad([A[0] + nx * o, base - 0.02, A[2] + nz * o], [C[0] + nx * o, base - 0.02, C[2] + nz * o], [C[0] + nx * o, base + 0.32, C[2] + nz * o], [A[0] + nx * o, base + 0.32, A[2] + nz * o], own ? trim.clone().lerp(foot, 0.55) : as(0.8), [0, 0, 0.01, 0.34]); }
         if (f && Ln > 5) { const t = 0.12 / Ln, X = lerp(ax, bx, t) + nx * 0.07 - ox, Z = lerp(az, bz, t) + nz * 0.07 - oz; B.of(L.render).block(X, base, Z, 0.08, H - 0.1, 0.08, r() < 0.5 ? GUTTER : FASCIA, -Math.atan2(bz - az, bx - ax), 1, true); }
         if (f && Ln > 5 && q.fl > 1 && hash(b.i, 75 + i) < 0.22) { const t = 0.9 / Ln, X = lerp(ax, bx, t) + nx * 0.3 - ox, Z = lerp(az, bz, t) + nz * 0.3 - oz, Q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(nx, 0.45, nz).normalize()); B.of(L.steel).add(new THREE.SphereGeometry(0.42, 12, 4, 0, 6.2832, 0, 0.75).translate(0, -0.42, 0).scale(1, -1, 1), new THREE.Matrix4().makeRotationFromQuaternion(Q).setPosition(X, base + H - 0.75, Z), col('#b9bcbc')); B.block(X - nx * 0.15, base + H - 0.85, Z - nz * 0.15, 0.05, 0.05, 0.3, AERIAL, -Math.atan2(nz, nx) + Math.PI / 2); }
@@ -349,6 +349,15 @@ gl_FragColor=vec4(c,mix(.86,1.,fr));
     for (const p of [[a[0] + dx * 0.35, a[1] + dz * 0.35], [b[0] - dx * 0.35, b[1] - dz * 0.35]]) { const h = w.land(p[0], p[1]); N.of(stone ? L.stone : L.slab).block(p[0] - ox, h - 0.3, p[1] - oz, stone ? 0.5 : 0.24, 1.75, stone ? 0.5 : 0.24, as(stone ? 0.85 : 0.6), turn); this.treeAt.push([p[0], p[1], 0.25]); }
     const X = a[0] + dx * 0.55 - ox, Z = a[1] + dz * 0.55 - oz, G = 4.2; N.fine = true; N.of(L.steel); for (const h of [0.18, 0.38, 0.6, 0.84, 1.12]) N.block(X + gx * G / 2, y + h, Z + gz * G / 2, G, 0.045, 0.045, GATE, A); for (const t of [0, 0.33, 0.67, 1]) N.block(X + gx * G * t, y + 0.16, Z + gz * G * t, 0.05, 1.03, 0.05, GATE, A); N.fine = false;
   }
+  /** The light that falls out of a row of shop windows after dark, laid over the ground in front. */
+  private lightFrom(ax: number, az: number, bx: number, bz: number, nx: number, nz: number, L: number, ox: number, oz: number) {
+    const w = this.w, G = this.spill, n = Math.max(1, Math.ceil(L / 2.5)), out = [0.05, 1, 2, 3.2, 4.5, 6], o = G.p.length / 3;
+    for (const d of out) for (let i = 0; i <= n; i++) { const t = i / n, x = lerp(ax, bx, t) + nx * d, z = lerp(az, bz, t) + nz * d; G.p.push(x - ox, w.floor(x, z) + TOP + 0.03, z - oz); G.k.push(t * L, d, L); }
+    for (let r = 0; r < out.length - 1; r++) for (let i = 0; i < n; i++) { const a = o + r * (n + 1) + i, c = a + n + 1; G.ix.push(a, a + 1, c, a + 1, c + 1, c); }
+  }
+  private spill = { p: [] as number[], k: [] as number[], ix: [] as number[] }; private spillMat = spillMaterial();
+  /** Shows or hides the light from the shops: by day there is none to draw. */
+  dusk(on: boolean) { this.spillMat.visible = on; }
   private solid: number[][] = []; private leaf = new Build(); private treeAt: number[][] = [];
 
   private *nature(i0: number, j0: number, R: Build, N: Build, ox: number, oz: number, props: Prop[]) {
@@ -371,11 +380,12 @@ gl_FragColor=vec4(c,mix(.86,1.,fr));
 
   /** Builds one square of country in small steps, so that a phone can keep drawing while the next one is got ready. */
   private *making(i: number, j: number): Generator<void, Chunk> {
-    const w = this.w, ox = i * CH, oz = j * CH, key = i + ',' + j, g = new THREE.Group(); g.position.set(ox, 0, oz); const props: Prop[] = []; this.solid = []; this.treeAt = []; this.leaf = new Build();
+    const w = this.w, ox = i * CH, oz = j * CH, key = i + ',' + j, g = new THREE.Group(); g.position.set(ox, 0, oz); const props: Prop[] = []; this.solid = []; this.treeAt = []; this.leaf = new Build(); this.spill = { p: [], k: [], ix: [] };
     const n = CH / w.c, P: number[] = [], C: number[] = [], F: number[] = [], Yd: number[] = [], Nn: number[] = [], ix: number[] = [], c = new THREE.Color(), i0 = Math.round((ox - w.x0) / w.c), j0 = Math.round((oz - w.z0) / w.c);
     for (let b = 0; b <= n; b++) for (let a = 0; a <= n; a++) { const I = i0 + a, J = j0 + b, y = w.cell(I, J), x = ox + a * w.c, z = oz + b * w.c; P.push(a * w.c, y, b * w.c); const gx = (w.cell(I - 1, J) - w.cell(I + 1, J)) / (2 * w.c), gz = (w.cell(I, J - 1) - w.cell(I, J + 1)) / (2 * w.c), L = Math.hypot(gx, 1, gz); Nn.push(gx / L, 1 / L, gz / L); F.push(this.tint(x, z, y, Math.hypot(gx, gz), c)); let yd = 0; const l = w.bricks.at(x, z); if (l && y > 1) { let d = 99; for (const q of l) if (q.kind === 1 || q.kind === 2) d = Math.min(d, Math.hypot(q.cx - x, q.cz - z) - q.r); yd = 1 - smooth(1, 9, d); } Yd.push(yd); C.push(c.r, c.g, c.b); if (a < n && b < n) { const o = b * (n + 1) + a; ix.push(o, o + n + 1, o + 1, o + 1, o + n + 1, o + n + 2); } }
     const T = new THREE.BufferGeometry(); T.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); T.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); T.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); T.setAttribute('fld', new THREE.Float32BufferAttribute(F, 1)); T.setAttribute('yd', new THREE.Float32BufferAttribute(Yd, 1)); T.setIndex(ix); T.computeBoundingSphere(); yield; const add = (geo: THREE.BufferGeometry, m: THREE.Material, cast: boolean) => { const q = new THREE.Mesh(geo, m); q.castShadow = cast; q.receiveShadow = true; q.matrixAutoUpdate = false; g.add(q); }; add(T, this.mats.ground, false);
     const R = new Build(), W = new Build(), S = new Build(), N = new Build(); for (const b of this.bIn.get(key) || []) if (!this.taken.has(b.i)) { this.building(b, W, S, ox, oz, props); yield; } yield* this.roadsOf(this.edgesIn.get(key) || [], R, W, ox, oz, i, j, N, props); yield* this.nature(i, j, R, N, ox, oz, props); yield;
+    if (this.spill.ix.length) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(this.spill.p, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(this.spill.k, 3)); q.setIndex(this.spill.ix); add(q, this.spillMat, false); }
     if (R.count) { add(R.geo(), this.mats.road, false); yield; } if (W.count) { add(W.geo(), this.mats.walls, true); yield; } if (S.count) add(S.geo(), this.mats.sign, false); if (N.count) { add(N.geo(), this.mats.nature, true); yield; } for (const q of this.leaf.quarters(CH)) add(q, this.mats.leaves, true);
     if (!this.seen.has(key)) { this.seen.add(key); for (const s of this.solid) { const L = Math.hypot(s[5] - s[3], s[6] - s[4]), k = Math.max(1, Math.round(L / 1.4)); for (let q = 0; q < k; q++) { const x = lerp(s[3], s[5], (q + 0.5) / k), z = lerp(s[4], s[6], (q + 0.5) / k); w.posts.add(x - 3, z - 3, x + 3, z + 3, { x, z, r: 0.72, soft: s[7] }); } } for (const t of this.treeAt) w.posts.add(t[0] - 3, t[1] - 3, t[0] + 3, t[1] + 3, { x: t[0], z: t[1], r: t[2], tree: true }); }
     g.updateMatrixWorld(true); this.root.add(g); return { i, j, g, props };

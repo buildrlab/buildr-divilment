@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { unpack } from './unpack';
 import url from './fleet/fleet.bin?url';
 import list from './fleet/fleet.json';
-import { shared } from './scenery';
+import { GLOW, shared } from './surface';
 
 /** The detailed vehicles: real modelled bodies, made ready by tools/fleet.py. */
 type Part = [number, number, number, number];
@@ -18,19 +18,19 @@ export async function loadFleet() {
     for (let c = 0; c < 3; c++) { let a = 0; for (let q = 0; q < v; q++) { a = (a + z[at + q]) & 255; N[q * 4 + c] = a; } at += v; } for (let c = 0; c < 4; c++) { for (let q = 0; q < v; q++) C[q * 4 + c] = z[at + q]; at += v; } for (let c = 0; c < 3; c++) wide(I, c, i / 3, 1, false);
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('dye', new THREE.BufferAttribute(C, 4, false)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere(); geos[k][n] = g; } }
 }
-const HEAD_V = 'attribute vec4 dye;varying vec3 vDye;varying float vKind;varying vec3 vP,vPN;', HEAD_F = 'varying vec3 vDye;varying float vKind;varying vec3 vP,vPN;uniform float night,livery;';
+const HEAD_V = 'attribute vec4 dye;varying vec3 vDye;varying float vKind;varying vec3 vP,vPN;', HEAD_F = 'varying vec3 vDye;varying float vKind;varying vec3 vP,vPN;uniform float night,glow,livery;';
 /** One material for a whole vehicle: every corner says what it is made of. */
 function metal(colour: string, livery = 0) {
   const m = new THREE.MeshStandardMaterial({ color: colour, roughness: 0.4, envMapIntensity: 1.15, side: THREE.DoubleSide, shadowSide: THREE.BackSide });
   m.onBeforeCompile = (q) => {
-    q.uniforms.night = shared.night; q.uniforms.livery = { value: livery };
+    q.uniforms.night = shared.night; q.uniforms.glow = shared.glow; q.uniforms.livery = { value: livery };
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD_V).replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 sc=dye.rgb/255.;vDye=mix(sc/12.92,pow((sc+.055)/1.055,vec3(2.4)),step(.04045,sc));vKind=dye.a;vP=position;vPN=normal;');
     q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\n' + HEAD_F).replace('#include <color_fragment>', `float kd=floor(vKind+.5);if(kd>6.5)kd=vKind>7.5?8.:7.;vec3 base=kd<.5?diffuse:kd>7.5?diffuse*(.25+1.1*vDye.g):vDye;
 if(livery>.5&&kd<.5&&abs(vPN.x)>.55&&vP.y>.5&&vP.y<.79){vec2 c=floor(vec2(vP.z/.38,(vP.y-.5)/.145));base=mod(c.x+c.y,2.)<.5?vec3(.011,.05,.33):vec3(.77,.78,.02);}
 diffuseColor.rgb=base;diffuseColor.rgb*=mix(.5,1.,smoothstep(.12,.5,vP.y+(livery<-.5?1.:0.)));`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=kd<.5?.2:kd<1.5?.86:kd<2.5?.22:kd<3.5?.2:kd<6.5?.1:.62;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=(kd>2.5&&kd<3.5)?.95:(kd>3.5&&kd<4.5)?.7:0.;')
-      .replace('#include <emissivemap_fragment>', 'if(kd>3.5&&kd<4.5)totalEmissiveRadiance+=vec3(1.,.93,.78)*(night*2.6);if(kd>4.5&&kd<5.5)totalEmissiveRadiance+=vec3(.9,.03,.015)*(.06+night*1.3);');
+      .replace('#include <emissivemap_fragment>', 'if(kd>3.5&&kd<4.5)totalEmissiveRadiance+=vec3(1.,.93,.78)*(night*2.6);if(kd>4.5&&kd<5.5)totalEmissiveRadiance+=vec3(.9,.03,.015)*(.06+night*1.3);' + GLOW);
   };
   m.customProgramCacheKey = () => 'fleet'; return m;
 }

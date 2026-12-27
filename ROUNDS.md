@@ -130,3 +130,6 @@ Each line is one pass that fixed or added something a player would notice.
 127. A long row of houses is several homes, each in its own paint, with a pipe where they meet.
 128. About a quarter of houses are painted in soft colours: cream, pink, sky blue, sage.
 129. Cars far away throw no shadow, which nobody could see, which saves about 9% of the drawing in Charlestown and Sligo and very little elsewhere.
+130. After dark, shop windows throw warm light over the footpath in front of them.
+131. The dark side of a lit street is no longer black: the road and the walls opposite throw some lamp light back.
+132. People and vehicles take the light of the street lamps, and lose it again out the country.
