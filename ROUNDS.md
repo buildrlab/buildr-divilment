@@ -33,3 +33,17 @@ Each line is one pass that fixed or added something a player would notice.
 29. The first load no longer builds everything twice, so it is much shorter, and the bar keeps moving while it works.
 30. Getting into a vehicle for the first time no longer freezes the game.
 31. Talk and Get in are easier to read, and no longer touch Jump and Swing. The ground near and far blends together.
+32. The picture is drawn in more light than a screen can show and brought down as film would: soft glow, shade in corners, sharper on phones.
+33. Sun shadows reach much further, and stay crisp close by.
+34. Town roads have raised kerbs, paved footpaths, dashed lines, stop lines, zebra crossings, double yellows and manholes.
+35. Houses have gardens, drives, walls and hedges. Trees are fuller, and grass grows thicker and matches the ground.
+36. Shop windows show a proper room behind the glass, and white glare lines in them are gone.
+37. Street lamps light the road at night, and the stars are small and round.
+38. People stand with their arms down naturally and keep their shape further away.
+39. The camera looks over the shoulder on foot and swings out in bends. Cars lean and dip on their springs, and blows land with a jolt.
+40. No more black flash when the game changes its sharpness, and it stops changing it back and forth.
+41. New streets are built in small steps instead of all in one frame.
+42. Shadows have a second way of being drawn, for graphics chips that get the first one wrong.
+43. Smoke and dust look like smoke, not white balls.
+44. No traffic runs you over on the way to your first job. The tractor race and the hens are fairer.
+45. A new version no longer removes the files of the one somebody is still playing.
