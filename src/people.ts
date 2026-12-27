@@ -98,8 +98,9 @@ export class People {
     const J = K.J, held = b.hurley ? b.arm || 'hurl' : 'fists', gun = held === 'gun'; if (!py) py = q[NB * 4 + 1] / 1.01522 * J[0][1] / S; const hop = b.pose === 'cheer' ? Math.abs(Math.sin(t * 6)) * 0.1 : b.pose === 'dance' ? Math.abs(Math.sin(t * 9)) * 0.08 : 0;
     if (b.pose === 'dance') tw = Math.sin(t * 4.5) * 0.15; if (b.pose === 'sweep') { bent = 0.35; tw = Math.sin(t * 4) * 0.35; } if (b.pose === 'ride') bent = 0.22; if (b.pose === 'hit') { const k = Math.sin(Math.min(1, b.t / 0.45) * Math.PI); bent = 0.55 * k; tw = 0.35 * k; } if (b.pose === 'swim') nod = -0.7; if (b.pose === 'move' && go < 0.1) nod = Math.sin(life.idle * 0.5) * 0.02;
     if (bent || tw) for (const i of [B.spine1, B.spine2, B.spine3]) turn(i, bent / 3, tw / 3); if (nod) turn(B.neck, nod * 0.5, 0), turn(B.head, nod * 0.5, 0); if (go < 0.1 && b.pose !== 'puck') turn(B.neck, 0, Math.sin(life.idle * 0.45) * Math.sin(life.idle * 0.17) * 0.35);
-    lean(6, -0.17); lean(11, 0.17); /* the shoulders hang */ P[0] = 0; P[1] = py * S; P[2] = 0; fk(J, 0);
+    lean(6, -0.1); lean(11, 0.1); /* the shoulders hang */ P[0] = 0; P[1] = py * S; P[2] = 0; fk(J, 0);
     if (b.pose !== 'swim' && b.pose !== 'dive') { const o = B.head * 4, x = g[o], y = g[o + 1], z = g[o + 2], w = g[o + 3], p = Math.asin(clamp(2 * (y * z - x * w), -1, 1)) + 0.04; /* they look ahead of them, not at their feet */ turn(B.neck, p * 0.45, 0); turn(B.head, p * 0.5, 0); fk(J, B.neck); }
+    if (b.pose === 'move' && go < 0.98) { const w = (1 - go) * 0.85, sway = Math.sin(life.idle * 0.9) * 0.02; for (const e of SIDES) { aim(J, e.uarm, e.s * (0.17 + sway), -1, -0.05, w); aim(J, e.larm, e.s * 0.07, -1, 0.2, w); aim(J, e.hand, e.s * 0.02, -1, 0.12, w); } }
     switch (b.pose) {
       case 'sit': for (const e of SIDES) { aim(J, e.thigh, e.s * 0.13, -0.04, 1); aim(J, e.calf, e.s * 0.02, -0.82, 0.55); aim(J, e.uarm, e.s * 0.22, -0.78, 0.6); aim(J, e.larm, e.s * -0.12, 0.22, 1); aim(J, e.hand, e.s * -0.35, 0.05, 1); } break;
       case 'ride': for (const e of SIDES) { aim(J, e.thigh, e.s * 0.42, -0.35, 0.85); aim(J, e.calf, e.s * 0.04, -0.95, -0.25); aim(J, e.uarm, e.s * 0.35, -0.6, 0.75); aim(J, e.larm, e.s * 0.02, -0.12, 1); } break;
@@ -138,8 +139,8 @@ function turn(i: number, x: number, y: number) { u4[0] = Math.sin(x / 2) * Math.
 /** Tips a joint sideways. */
 function lean(i: number, z: number) { u4[0] = u4[1] = 0; u4[2] = Math.sin(z / 2); u4[3] = Math.cos(z / 2); t4.set(q.subarray(i * 4, i * 4 + 4)); times(q, i * 4, u4, 0, t4, 0); }
 /** Points a limb a given way, the shortest way round. */
-function aim(J: number[][], i: number, x: number, y: number, z: number) {
-  const c = i + 1; _p.set(P[c * 3] - P[i * 3], P[c * 3 + 1] - P[i * 3 + 1], P[c * 3 + 2] - P[i * 3 + 2]).normalize(); _q.setFromUnitVectors(_p, _d.set(x, y, z).normalize()); u4[0] = _q.x; u4[1] = _q.y; u4[2] = _q.z; u4[3] = _q.w; times(t4, 0, u4, 0, g, i * 4); const p = PARENT[i] * 4; u4[0] = -g[p]; u4[1] = -g[p + 1]; u4[2] = -g[p + 2]; u4[3] = g[p + 3]; times(q, i * 4, u4, 0, t4, 0); fk(J, i);
+function aim(J: number[][], i: number, x: number, y: number, z: number, w = 1) {
+  const c = i + 1; _p.set(P[c * 3] - P[i * 3], P[c * 3 + 1] - P[i * 3 + 1], P[c * 3 + 2] - P[i * 3 + 2]).normalize(); _d.set(x, y, z).normalize(); if (w < 1) _d.lerp(_p, 1 - w).normalize(); _q.setFromUnitVectors(_p, _d); u4[0] = _q.x; u4[1] = _q.y; u4[2] = _q.z; u4[3] = _q.w; times(t4, 0, u4, 0, g, i * 4); const p = PARENT[i] * 4; u4[0] = -g[p]; u4[1] = -g[p + 1]; u4[2] = -g[p + 2]; u4[3] = g[p + 3]; times(q, i * 4, u4, 0, t4, 0); fk(J, i);
 }
 const World = new THREE.Matrix4(), Hat = new THREE.Matrix4(), _e = new THREE.Euler(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _d = new THREE.Vector3();
 const colours = new Map<string, THREE.Color>(), tans = new Map<string, THREE.Color>(); const colour = (c: string) => { let q = colours.get(c); if (!q) colours.set(c, (q = new THREE.Color(c))); return q; };

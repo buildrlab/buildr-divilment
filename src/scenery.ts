@@ -204,14 +204,14 @@ gl_FragColor=vec4(c,.93);
       for (let k = 0; k + 1 < n; k++) {
         const mx = (p[k * 2] + p[k * 2 + 2]) / 2, mz = (p[k * 2 + 1] + p[k * 2 + 3]) / 2; if (!mine(mx, mz)) continue;
         if (walk) { const L_ = Math.hypot(p[k * 2 + 2] - p[k * 2], p[k * 2 + 3] - p[k * 2 + 1]), m = Math.max(1, Math.ceil(L_ / 2.4)); for (const sd of [-1, 1]) { const a = Y(k, sd * half, TOP), b = Y(k + 1, sd * half, TOP), c = Y(k + 1, sd * (half + walk), TOP), d = Y(k, sd * (half + walk), TOP); for (let i = 0; i < m; i++) pave(mix3(a, b, i / m), mix3(a, b, (i + 1) / m), mix3(d, c, (i + 1) / m), mix3(d, c, i / m)); } } else if (e.cls !== 9 || !others(mx, mz, 1)) { R.of(L.gravel); strip(-half - 0.55, half + 0.55, up - 0.02, as(0.5, 1.02, 1, 0.75), k); }
-        if (e.cls === 9 && others(mx, mz, 1)) continue; R.of(tl); strip(-half, half, up + 0.05, tar, k); R.of(L.tar, ON.paint);
+        if (e.cls === 9 && others(mx, mz, 1)) continue; R.of(tl); { const o = walk ? half + 0.3 : half; strip(-o, o, up + 0.05, tar, k); } R.of(L.tar, ON.paint);
         const s = e.at[k], near = Math.min(s, e.len - s - 1); 
         if (walk && e.cls <= 5 && e.w > 5.5 && hash(e.i, 71) < (e.cls <= 3 ? 0.75 : 0.4) && s > s0 + 1.5 && e.at[k + 1] < s1 - 1.5) for (const sd of [-1, 1]) for (const o of [0.22, 0.42]) { const x = mx - 0, q = Y(k, sd * (half - o), 0); void x; if (!others(q[0] + ox, q[2] + oz, 1)) strip(sd > 0 ? half - o - 0.09 : -half + o, sd > 0 ? half - o : -half + o + 0.09, up + 0.065, YEL, k); }
         if (e.cls <= 1 && near > 5 && !town) { strip(half - 0.55, half - 0.4, up + 0.09, YEL, k); strip(-half + 0.4, -half + 0.55, up + 0.09, YEL, k); }
         // bridge sides
         const yy = (e.ys[k] + e.ys[k + 1]) / 2; if (yy > w.land(mx, mz) + 0.6) { const st = as(1); W.of(L.stone); for (const s of [-1, 1]) { const o = half + (walk || 0.9); const a = Y(k, s * o, -1.3), b = Y(k + 1, s * o, -1.3), A = Y(k, s * o, 1.05), D = Y(k + 1, s * o, 1.05), a2 = Y(k, s * (o + 0.35), -1.3), b2 = Y(k + 1, s * (o + 0.35), -1.3), A2 = Y(k, s * (o + 0.35), 1.05), D2 = Y(k + 1, s * (o + 0.35), 1.05); const uv = [0, 0, Math.hypot(b[0] - a[0], b[2] - a[2]), 2.35]; if (s > 0) { W.quad(a, b, D, A, st, uv); W.quad(b2, a2, A2, D2, st, uv); W.quad(A, D, D2, A2, st, uv); } else { W.quad(b, a, A, D, st, uv); W.quad(a2, b2, D2, A2, st, uv); W.quad(D, A, A2, D2, st, uv); } } }
       }
-      for (const [i, q] of [[0, e.a], [n - 1, e.b]]) if (e.cls !== 9 && mine(p[i * 2], p[i * 2 + 1])) { if (walk) cap(i); disc(p[i * 2], p[i * 2 + 1], e.ys[i], half, tar, up + 0.05, tl); }
+      for (const [i, q] of [[0, e.a], [n - 1, e.b]]) if (e.cls !== 9 && mine(p[i * 2], p[i * 2 + 1])) { if (walk) cap(i); disc(p[i * 2], p[i * 2 + 1], e.ys[i], walk ? half + 0.3 : half, tar, up + 0.05, tl); }
       if (e.w > 5.8 && e.cls <= 5 && !port) {
         if (!e.oneway) { const on = town ? 2 : 3, gap = town ? 3 : 5; for (let s = s0 + 3; s + on < s1 - 3; s += on + gap) mark(s, s + on, -0.06, 0.06, LINE); }
         // a line to stop at, on the left of a road that meets a bigger one
