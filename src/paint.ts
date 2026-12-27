@@ -47,6 +47,8 @@ export function signTexture() {
 export function grain(size = 256, soft = false) {
   const [c, g] = canvas(size, size); g.fillStyle = '#808080'; g.fillRect(0, 0, size, size);
   for (let i = 0; i < size * 26; i++) { const v = Math.random() * 255 | 0, x = Math.random() * size, y = Math.random() * size, r = soft ? 3 + Math.random() * 14 : 1 + Math.random() * 1.5, h = soft ? r : r * (1 + Math.random() * 3); g.fillStyle = `rgba(${v},${v},${v},${soft ? 0.05 : 0.3})`; for (const ox of [0, -size]) for (const oy of [0, -size]) g.fillRect(x + ox, y + oy, r, h); }
+  if (soft) { // stretch it to the full range, or the patches it draws on the land are too faint to see
+    const im = g.getImageData(0, 0, size, size), d = im.data; let m = 0, q = 0; const n = size * size; for (let i = 0; i < n; i++) m += d[i * 4]; m /= n; for (let i = 0; i < n; i++) q += (d[i * 4] - m) ** 2; const k = 44 / (Math.sqrt(q / n) || 1); for (let i = 0; i < n; i++) d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = Math.max(0, Math.min(255, 128 + (d[i * 4] - m) * k)); g.putImageData(im, 0, 0); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
 }
 /** A board with words: town signs, mission signs, number plates. */

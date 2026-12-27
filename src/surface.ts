@@ -96,6 +96,7 @@ ${kind === 'wall' ? `if(ly==${L.render}||ly==${L.dash}){float str=vn(vec2(vM.x*5
 if(on!=${ON.eaves}&&on!=${ON.none}){float h=vM.y,ft=1.-smoothstep(.05,.75+.5*vn(vec2(vM.x*1.7,3.)),h),gr=vn(vec2(vM.x*3.1,h*2.3));A=mix(A,A*vec3(.52,.53,.43),ft*(.35+.55*gr));}
 if(on==${ON.ribs}||on==${ON.shed}){float rf=1.-smoothstep(.06,.14,fwidth(vM.x)),w=cos(vM.x*31.4)*rf;G_n=normalize(normalize(vWN)+normalize(vec3(vWN.z,0.,-vWN.x)+1e-4)*w*.55);A*=.82+.18*sin(vM.x*31.4)*rf;G_r=.55;}
 if(on>0&&on<${ON.paint})A=facade(A,dye);if(on==${ON.trim})A=gloss(dye,vM,normalize(vWN),normalize(vW-cameraPosition));` : ''}
+${kind === 'nature' ? `if(ly==${L.wall}){float ms=vn(vW.xz*.8+vW.y*.5)*.55+vn(vW.xz*5.+vW.y*7.)*.45;A=mix(A,A*vec3(.6,.8,.36),smoothstep(.5,.66,ms+.12*G_n.y)*.85);A*=mix(vec3(1.),vec3(1.25,1.24,1.15),smoothstep(.72,.8,vn(vW.xz*9.+vW.y*11.)));}` : ''}
 ${kind === 'road' ? `if(on==${ON.paint}){float k=smoothstep(.25,.6,vn(vW.xz*5.)*.6+vn(vW.xz*21.)*.55);A=mix(texture(cols,vec3(vM/5.,${L.tar}.)).rgb,dye,.35+.6*k);G_r=.7;}
 {vec2 g=vW.xz;float tar=float(ly==${L.tar}||on==${ON.paint}),lane=float(ly==${L.lane});if(near>0.&&tar+lane>0.){vec3 q=texture(cols,vec3(g/.93,${L.lane}.)).rgb;vec2 k=texture(slps,vec3(g/.93,${L.lane}.)).xy*2.-1.;float v=dot(q,vec3(.333))/.15;A*=mix(1.,clamp(.45+.55*v,.35,1.9),near*.85*tar);G_n=normalize(G_n+vec3(k.x,0.,k.y)*.55*near);}
  vec2 c0=floor(g*.19),f0=fract(g*.19);float pat=step(.74,h1(c0+3.))*tar,ed=min(min(f0.x,1.-f0.x),min(f0.y,1.-f0.y))*5.2;A*=1.-pat*(.17*smoothstep(0.,.05,ed)+.2*(1.-smoothstep(.01,.05,abs(ed-.05+.05*(vn(g*3.)-.5)))));
