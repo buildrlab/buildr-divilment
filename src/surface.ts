@@ -65,7 +65,7 @@ vec3 facade(vec3 base,vec3 dye){
  if(abs(q.x)>hw||q.y<y0||q.y>qt){ // the side of the opening
   float side=abs(q.x)>hw?(q.y>qt?.4:.62):q.y>qt?.34:.95;if(q.y<y0&&!(abs(q.x)>hw)){if(shop){G_r=.5;return dye*.7;}G_n=vec3(0,1,0);return vec3(.42,.41,.38)*side;}G_n=normalize(N*.4+T*-sign(x)*(abs(q.x)>hw?1.:0.)+vec3(0,q.y>qt?-1.:0.,0));G_ao*=side;return (shop?dye:st==${ON.house}||st==${ON.window}?mix(base,vec3(.55),.5):base)*.9;}
  G_ao*=.55+.45*smoothstep(0.,.35,qt-q.y);G_n=N;
- float ed=min(hw-abs(q.x),min(q.y-y0,qt-q.y));vec3 white=sd<.62?vec3(.68,.67,.64):vec3(.72);vec3 dc=vec3(.02,.035,.06);float dk=fract(sd*37.3+bay*.31);dc=dk<.2?vec3(.02,.06,.04):dk<.4?vec3(.22,.02,.018):dk<.55?vec3(.015):dk<.7?vec3(.03,.07,.13):dk<.85?vec3(.24,.17,.05):vec3(.28,.27,.25);
+ float ed=min(hw-abs(q.x),min(q.y-y0,qt-q.y));vec3 white=st==${ON.office}?(sd<.5?vec3(.045,.05,.055):vec3(.3,.31,.32)):sd<.62?vec3(.68,.67,.64):vec3(.72);vec3 dc=vec3(.02,.035,.06);float dk=fract(sd*37.3+bay*.31);dc=dk<.2?vec3(.02,.06,.04):dk<.4?vec3(.22,.02,.018):dk<.55?vec3(.015):dk<.7?vec3(.03,.07,.13):dk<.85?vec3(.24,.17,.05):vec3(.28,.27,.25);
  if(st==${ON.shed}){float s=abs(fract(q.y/.14)-.5);G_r=.5;G_n=normalize(N+vec3(0,(fract(q.y/.14)-.5)*1.2,0));return vec3(.27,.29,.3)*(.75+.5*s);}
  if(porch){float pl=abs(fract(q.x/.17)-.5)*.17,c=1.-.5*(1.-smoothstep(.003,.012+aa,abs(pl-.085)));G_r=.55;if(abs(q.x)<.018)c*=.35;if(min(abs(q.y-.55),abs(q.y-1.75))<.035&&abs(q.x)>.12){G_r=.4;return vec3(.03);}if(length(vec2(abs(q.x)-.12,q.y-1.1))<.05){G_r=.4;return vec3(.05);}return mix(vec3(.16,.085,.045),vec3(.09,.05,.03),vn(q*vec2(9.,1.3)))*c;}
  if(door&&!shop){if(q.y>y1-.36){if(ed>.05&&abs(q.y-(y1-.36))>.04)G_e=1.;else return white;}
@@ -80,7 +80,8 @@ vec3 facade(vec3 base,vec3 dye){
  vec3 room;{float dp=shop?(door?4.2:3.):2.6;vec2 h=q+r.xy*dp/r.z;float sh=shop?0.:hb-.5;vec2 uv=vec2(.5-(h.x+sh*bw)/(shop?7.2:5.4),.5+(h.y-1.55)/(shop?5.4:4.05));vec2 g=vec2(aa*1.25*(1.+dp*.5))/vec2(shop?7.2:5.4,shop?5.4:4.05);float id=shop?floor(fract(sd*17.3)*4.)*2.+mod(bay,2.):8.+floor(fract(hb*7.7)*4.);
   room=church?vec3(0.):inside(id,uv,vec2(g.x,0.),vec2(0.,g.y));room*=shop?(door?.45:.8):.42;room*=.55+.45*smoothstep(0.,.5,ed);
   if(shop&&!door&&q.y+r.y*.3/r.z<y0+.14)room=dye*.35+vec3(.1,.09,.08);}
- if(!shop&&!church){float cw=hw*(.35+.45*hb);vec2 k=q+r.xy*.12/r.z;if(abs(k.x)>cw&&hb<.72)room=mix(vec3(.42,.4,.36),vec3(.3,.12,.1),step(.6,fract(hb*9.)))*(.45+.25*sin(k.x*60.));else if(hb>.72&&k.y>mix(y0,y1,.45))room=vec3(.4,.39,.35)*(.8+.1*sin(k.y*70.));}
+ if(st==${ON.office}){vec2 k=q+r.xy*.1/r.z;float dn=mix(y1,y0,hb*hb*1.1);if(k.y>dn)room=vec3(.4,.4,.38)*(.72+.28*step(.22,fract(k.y/.075)));}
+ else if(!shop&&!church){float cw=hw*(.35+.45*hb);vec2 k=q+r.xy*.12/r.z;if(abs(k.x)>cw&&hb<.72)room=mix(vec3(.42,.4,.36),vec3(.3,.12,.1),step(.6,fract(hb*9.)))*(.45+.25*sin(k.x*60.));else if(hb>.72&&k.y>mix(y0,y1,.45))room=vec3(.4,.39,.35)*(.8+.1*sin(k.y*70.));}
  if(church){vec2 c=floor(q/vec2(.21,.33));float k=h1(c+sd*9.);room=(k<.34?vec3(.02,.05,.17):k<.56?vec3(.16,.018,.02):k<.72?vec3(.2,.13,.03):k<.86?vec3(.03,.11,.06):vec3(.2,.21,.2))*(.55+.7*h1(c+3.));room=mix(room,vec3(.05,.055,.06),.3);}
  float li=step(shop?.25:.5,fract(hb*5.7+sd*3.))*night;G_em=(1.-f)*(room*(shop?2.2:1.6)*vec3(1.,.8,.55)+vec3(.05,.03,.012))*li+(shop?room*(1.-f)*.42*(1.-night):vec3(0.));
 {float k=church?.22:.05+.75*pow(1.-max(-dot(V,N),0.),4.);G_em+=mirror(V,normalize(N+T*(h1(vec2(bay,sd))-.5)*.05))*k*(1.-f);}
