@@ -3,16 +3,17 @@ import colourUrl from './surf/colour.webp?url';
 import slopeUrl from './surf/slope.webp?url';
 import leafUrl from './surf/leaf.webp?url';
 import bladesUrl from './surf/blades.webp?url';
+import roomsUrl from './surf/rooms.webp?url';
 
 /** Photographed materials, in the order they are stacked in the two sheets. */
 export const L = { render: 0, dash: 1, brick: 2, stone: 3, slate: 4, steel: 5, tar: 6, lane: 7, path: 8, grass: 9, rough: 10, sand: 11, rock: 12, wall: 13, hedge: 14, gravel: 15, slab: 16, bark: 17 };
 /** What a stretch of wall or road has on it. */
-export const ON = { none: 0, window: 1, house: 2, shop: 3, church: 4, shed: 5, office: 6, paint: 7, ribs: 8, eaves: 9 };
+export const ON = { none: 0, window: 1, house: 2, shop: 3, church: 4, shed: 5, office: 6, paint: 7, ribs: 8, eaves: 9, trim: 10 };
 /** How many metres one photograph covers, layer by layer. */
 const SPAN = [3.2, 1.3, 1.9, 2.4, 2.9, 2.6, 5, 3, 2.2, 2.4, 3.6, 3, 5, 1.7, 1.9, 1.0, 4, 1.1], COUNT = SPAN.length, S = 512;
 export const shared = { night: { value: 0 }, time: { value: 0 }, wet: { value: 0 }, /** the nearest street lamps, lit after dark: where they are, and how bright */ lamps: { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, -999, 0, 0)) } };
 export const LAMPS = `uniform vec4 lamps[10];vec3 lampLight(vec3 p,vec3 n){float s=0.;for(int i=0;i<10;i++){vec3 d=lamps[i].xyz-p;float q=dot(d,d);if(lamps[i].w<=0.||q>900.)continue;float l=sqrt(q);d/=l;float c=smoothstep(.12,.75,d.y);s+=lamps[i].w*(.25+.75*max(dot(n,d),0.))*(.25+.75*c)*26./(q+9.)*(1.-smoothstep(500.,900.,q));}return vec3(1.,.68,.38)*s*2.4;}`;
-export const tex = {} as { colour: THREE.DataArrayTexture; slope: THREE.DataArrayTexture; leaf: THREE.Texture; blades: THREE.Texture };
+export const tex = {} as { colour: THREE.DataArrayTexture; slope: THREE.DataArrayTexture; leaf: THREE.Texture; blades: THREE.Texture; rooms: THREE.Texture };
 
 async function stack(url: string, size: number, srgb: boolean) {
   const im = new Image(); im.src = url; await im.decode(); const c = document.createElement('canvas'); c.width = size; c.height = size * 6; const g = c.getContext('2d', { willReadFrequently: true }), data = new Uint8Array(size * size * 4 * COUNT);
@@ -21,7 +22,7 @@ async function stack(url: string, size: number, srgb: boolean) {
 }
 export async function loadSurfaces(small = false) {
   const L2 = new THREE.TextureLoader(), one = (u: string) => L2.loadAsync(u).then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; });
-  [tex.colour, tex.slope, tex.leaf, tex.blades] = await Promise.all([stack(colourUrl, small ? 256 : 512, true), stack(slopeUrl, 256, false), one(leafUrl), one(bladesUrl)]);
+  [tex.colour, tex.slope, tex.leaf, tex.blades, tex.rooms] = await Promise.all([stack(colourUrl, small ? 256 : 512, true), stack(slopeUrl, 256, false), one(leafUrl), one(bladesUrl), one(roomsUrl)]);
 }
 
 const HEAD = `${LAMPS}
@@ -32,7 +33,10 @@ float h1(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract(
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 `;
 /** Windows, doors and shop fronts are worked out for each dot on the wall, set back into it and seen in depth, so a whole street costs no more than bare walls. */
-const FACADE = `
+const FACADE = `uniform sampler2D rooms;
+vec3 inside(float id,vec2 p,vec2 dx,vec2 dy){p=abs(mod(p,2.)-1.);p=1.-p;p=clamp(p,.006,.994);p.y=1.-p.y;vec2 c=vec2(mod(id,4.),2.-floor(id/4.));p.y=1.-p.y;return textureGrad(rooms,(c+p)/vec2(4.,3.),dx/vec2(4.,3.),dy/vec2(4.,3.)).rgb;}
+vec3 mirror(vec3 V,vec3 N){vec3 R=reflect(V,N);float sky=smoothstep(-.02,.05,R.y-.16-.14*step(.5,h1(vec2(floor(atan(R.x,R.z)*7.),2.)))*step(.0,R.y));vec3 s=mix(vec3(.62,.68,.72),vec3(.24,.36,.55),smoothstep(.1,.8,R.y))*(.85+.4*smoothstep(.45,.7,vn(R.xz/(abs(R.y)+.25)*2.3)));return mix(vec3(.11,.105,.1),s,sky)*(1.-night*.96);}
+vec3 gloss(vec3 dye,vec2 p,vec3 N,vec3 V){float k=pow(1.-max(-dot(V,N),0.),4.);G_n=N;G_r=.42;G_em=mirror(V,N)*(.035+.3*k);return dye*(.93+.1*vn(p*vec2(2.,17.))-.1*smoothstep(.6,.9,vn(p*3.3)));}
 vec3 facade(vec3 base,vec3 dye){
  int st=int(vF.y+.5);vec2 P=vM;float bw=max(vF.z/24.,.5),sd=vF.w/255.;vec3 N=normalize(vWN),T=normalize(vec3(N.z,0.,-N.x)),V=normalize(vW-cameraPosition);vec3 r=vec3(dot(V,T),V.y,max(-dot(V,N),.06));
  float bay=floor(P.x/bw),x=P.x-(bay+.5)*bw,y=P.y,aa=clamp(max(fwidth(P.x),fwidth(P.y))*.8,.002,.25);float hb=h1(vec2(bay+sd*71.,sd*313.+floor(vW.y/2.9)));
@@ -46,7 +50,7 @@ vec3 facade(vec3 base,vec3 dye){
  float top=y1;if(church)top=y1-1.1*pow(abs(x)/hw,1.7);
  vec2 e=vec2(abs(x)-hw,max(y0-y,y-top));float out_=max(e.x,e.y);
  if(out_>0.){ // the wall round an opening
-  if(shop){vec3 c=dye*.9;G_r=.45;G_n=N;float pil=abs(P.x-floor(P.x/bw+.5)*bw);if(pil<.14){float g=abs(pil-.07);c*=1.05-.25*(1.-smoothstep(.006,.012+aa,g));}if(y<y0&&!door){float b=max(abs(x)-hw+.16,abs(y-.27)-.14);c*=.92-.22*(1.-smoothstep(.0,.012+aa,abs(b)));}if(y>2.34&&y<2.4)c*=.6;c*=.75+.25*smoothstep(0.,.25,y);return c;}
+  if(shop){vec3 c=gloss(dye,P,N,V);float pil=abs(P.x-floor(P.x/bw+.5)*bw);if(pil<.14){float g=abs(pil-.07);c*=1.05-.25*(1.-smoothstep(.006,.012+aa,g));}if(y<y0&&!door){float b=max(abs(x)-hw+.16,abs(y-.27)-.14);c*=.92-.22*(1.-smoothstep(.0,.012+aa,abs(b)));}if(y>2.34&&y<2.4)c*=.6;c*=.75+.25*smoothstep(0.,.25,y);return c;}
   if(e.y<.15&&e.x<.14&&!church&&st!=${ON.shed}&&st!=${ON.office}&&sd<.62){float k=1.-smoothstep(.12-aa,.12+aa,out_);vec3 tr=sd<.3?vec3(.62,.6,.55):dye*.45+.02;base=mix(base,tr*(.92+.16*vn(P*9.)),k*step(y0-.1,y));G_ao*=1.-.35*(1.-smoothstep(0.,.03+aa,abs(out_-.125)))*step(y0,y);}
   if(church&&out_<.2){base*=1.15;G_ao*=1.-.4*(1.-smoothstep(0.,.03+aa,abs(out_-.19)));}
   if(!door&&y<y0&&y>y0-.11&&abs(x)<hw+.12){G_n=normalize(N*.8+vec3(0,.55,0));return vec3(.44,.43,.4)*(.85+.25*vn(P*14.));}
@@ -65,17 +69,16 @@ vec3 facade(vec3 base,vec3 dye){
  if(!shop&&!church){float mid=mix(y0,y1,sd<.5?.5:.68);if(st!=${ON.office})f=max(f,1.-smoothstep(.026,.026+aa,abs(q.y-mid)));if(sd<.3)f=max(f,1.-smoothstep(.011,.011+aa,abs(q.x)));if(st==${ON.office}||(sd>.75&&hw>.5))f=max(f,1.-smoothstep(.03,.03+aa,abs(abs(q.x)-hw*.34)));}
  if(shop&&door)f=max(f,1.-smoothstep(.05,.05+aa,abs(q.y-1.95)));
  if(church){float a=min(abs(fract((q.x+q.y*.6)/.22)-.5),abs(fract((q.x-q.y*.6)/.22)-.5))*.22;f=max(f*.6,.75*(1.-smoothstep(.005,.008+aa,a)));f=max(f,1.-smoothstep(.04,.04+aa,abs(q.x)));}
- // the room behind the glass
- vec3 room;float dp=shop?2.6:1.6;vec3 o=vec3(q,0.),b=vec3(shop?bw*.5:bw*.46,0.,dp);float tz=dp/r.z,tx=(sign(r.x)*b.x-o.x)/(abs(r.x)<1e-3?(r.x<0.?-1e-3:1e-3):r.x),ty=((r.y>0.?2.7:0.)-o.y)/(abs(r.y)<1e-3?(r.y>0.?1e-3:-1e-3):r.y);float tm=min(tz,min(tx,ty));vec3 h=o+r*tm;vec3 wall=mix(vec3(.30,.27,.22),vec3(.2,.24,.25),hb);
- if(tm==tz){room=wall*.5;if(shop){room=mix(vec3(.34,.31,.26),vec3(.2,.26,.27),h1(vec2(sd,3.)))*(.75+.25*smoothstep(1.,2.4,h.y));float pf=max(abs(abs(h.x)-bw*.22)-.26,abs(h.y-1.72)-.2);room=mix(room,vec3(.05,.04,.03),1.-smoothstep(0.,.03,pf));room=mix(room,vec3(.36,.33,.27),1.-smoothstep(-.05,-.03,pf));if(h.y<1.02)room=h.y>.96?vec3(.3,.22,.14):vec3(.13,.085,.05)*(.8+.2*step(.08,fract(h.x*2.2)));}}
- else if(tm==ty){room=r.y>0.?vec3(.3):vec3(.12,.09,.065);if(shop&&r.y>0.){vec2 l=abs(vec2(fract(h.x/1.5+.5)-.5,fract(h.z/1.1)-.5));if(l.x<.3&&l.y<.09)room=vec3(.5,.47,.4)*(1.-.5*night);}}else room=wall*.35;
- room*=exp(-h.z*(shop?.35:.9))*(shop?.7:.5);
- if(shop&&!door){vec2 s=q+r.xy*.38/r.z;float sx=s.x/.31+sd*9.,id=floor(sx)+bay*17.,k=h1(vec2(id,sd*50.)),w=.1+.13*fract(k*7.),ht=.16+.5*fract(k*3.7);float a2=clamp(aa*1.5,.004,.1);
-  float it=max(abs(fract(sx)-.5)*.31-w*.5,abs(s.y-y0-.1-ht*.5)-ht*.5);if(fract(k*5.)>.72)it=length((vec2((fract(sx)-.5)*.31,s.y-y0-.1-w*.6))/vec2(w*.62,w*.62))*w*.62-w*.62;vec3 ic=mix(mix(vec3(.4,.34,.26),vec3(.1,.17,.2),step(.5,fract(k*11.))),mix(vec3(.38,.1,.06),vec3(.42,.36,.12),fract(k*23.)),step(.62,fract(k*17.)))*(.6+.4*smoothstep(-w*.5,w*.5,(fract(sx)-.5)*.31));
-  if(k>.22)room=mix(room,ic*.75,1.-smoothstep(-a2,a2,it));if(s.y<y0+.1)room=vec3(.26,.24,.2)*.8;}
+ // the room behind the glass: a photograph of a real one, set back so it slides past as somebody walks by
+ vec3 room;{float dp=shop?(door?4.2:3.):2.6;vec2 h=q+r.xy*dp/r.z;float sh=shop?mod(bay,2.)-.5:hb-.5;vec2 uv=vec2(.5-(h.x+sh*bw)/(shop?7.2:5.4),.5+(h.y-1.55)/(shop?5.4:4.05));vec2 g=vec2(aa*1.25*(1.+dp*.5))/vec2(shop?7.2:5.4,shop?5.4:4.05);float id=shop?floor(fract(sd*17.3)*8.):8.+floor(fract(hb*7.7)*4.);
+  room=church?vec3(0.):inside(id,uv,vec2(g.x,0.),vec2(0.,g.y));room*=shop?(door?.45:.8):.42;room*=.55+.45*smoothstep(0.,.5,ed);
+  if(shop&&!door&&q.y+r.y*.3/r.z<y0+.14)room=dye*.35+vec3(.1,.09,.08);}
  if(!shop&&!church){float cw=hw*(.35+.45*hb);vec2 k=q+r.xy*.12/r.z;if(abs(k.x)>cw&&hb<.72)room=mix(vec3(.42,.4,.36),vec3(.3,.12,.1),step(.6,fract(hb*9.)))*(.45+.25*sin(k.x*60.));else if(hb>.72&&k.y>mix(y0,y1,.45))room=vec3(.4,.39,.35)*(.8+.1*sin(k.y*70.));}
  if(church)room=mix(vec3(.02,.03,.07),vec3(.12,.02,.02),h1(floor(q*vec2(4.,3.))))*1.3;
- float li=step(shop?.25:.5,fract(hb*5.7+sd*3.))*night;G_em=(f<.5?1.:0.)*(room*(shop?6.:4.5)*vec3(1.,.72,.42)+vec3(.12,.07,.03))*li*(1.-f);
+ float li=step(shop?.25:.5,fract(hb*5.7+sd*3.))*night;G_em=(1.-f)*(room*(shop?2.2:1.6)*vec3(1.,.8,.55)+vec3(.05,.03,.012))*li+(shop?room*(1.-f)*.42*(1.-night):vec3(0.));
+ if(!church){float k=.05+.75*pow(1.-max(-dot(V,N),0.),4.);G_em+=mirror(V,normalize(N+T*(h1(vec2(bay,sd))-.5)*.05))*k*(1.-f);}
+ if(shop&&door&&q.y<.98){float b=max(abs(q.x)-.33,abs(q.y-.52)-.32);G_em*=0.;return gloss(dye*(.9-.35*(1.-smoothstep(.0,.014+aa,abs(b)))),q,N,V);}
+ if(shop&&door&&abs(q.x-.4)<.018&&abs(q.y-1.25)<.2)return vec3(.62,.6,.55);
  G_r=mix(.13,.5,f);G_e=1.-f;return mix(room,shop?dye*.6:church?vec3(.03):white,f);}
 `;
 export type Kind = 'wall' | 'road' | 'nature';
@@ -83,7 +86,7 @@ export type Kind = 'wall' | 'road' | 'nature';
 export function surface(kind: Kind, opts: { flat?: boolean } = {}) {
   const std = kind !== 'nature', m: THREE.Material = std ? new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 1, polygonOffset: kind === 'road', polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) : new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { cols: { value: tex.colour }, slps: { value: tex.slope }, night: shared.night, wet: shared.wet, time: shared.time, lamps: shared.lamps });
+    Object.assign(s.uniforms, { cols: { value: tex.colour }, rooms: { value: tex.rooms }, slps: { value: tex.slope }, night: shared.night, wet: shared.wet, time: shared.time, lamps: shared.lamps });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 fa;varying vec3 vW,vWN;varying vec2 vM;flat varying vec4 vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;vWN=mat3(modelMatrix)*normal;vM=uv;vF=fa;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + HEAD + (kind === 'wall' ? FACADE : '')).replace('#include <map_fragment>', '').replace('#include <color_fragment>', `
 int ly=int(vF.x+.5),on=int(vF.y+.5);vec2 mm=vM/SPAN[ly];mm.y=-mm.y;vec3 tx=texture(cols,vec3(mm,float(ly))).rgb;${kind === 'road' ? `if(ly==${L.tar})tx=mix(tx,textureLod(cols,vec3(mm,float(ly)),7.).rgb,.5);` : ''}vec4 sl=texture(slps,vec3(mm,float(ly)));vec3 dye=vColor.rgb;
@@ -92,7 +95,7 @@ vec3 A=tx*dye*2.;float macro=vn(vW.xz*.09+vW.y*.21)*.6+vn(vW.xz*.6+vW.y*.7)*.4;A
 ${kind === 'wall' ? `if(ly==${L.render}||ly==${L.dash}){float str=vn(vec2(vM.x*5.,vM.y*.35+vW.y*.1));A*=1.-.2*smoothstep(.45,1.,str);if(near>0.){float v=dot(texture(cols,vec3(vM/.37,${L.dash}.)).rgb,vec3(.333))/.5;A*=mix(1.,.8+.2*v,near);}}
 if(on!=${ON.eaves}&&on!=${ON.none}){float h=vM.y,ft=1.-smoothstep(.05,.75+.5*vn(vec2(vM.x*1.7,3.)),h),gr=vn(vec2(vM.x*3.1,h*2.3));A=mix(A,A*vec3(.52,.53,.43),ft*(.35+.55*gr));}
 if(on==${ON.ribs}||on==${ON.shed}){float rf=1.-smoothstep(.06,.14,fwidth(vM.x)),w=cos(vM.x*31.4)*rf;G_n=normalize(normalize(vWN)+normalize(vec3(vWN.z,0.,-vWN.x)+1e-4)*w*.55);A*=.82+.18*sin(vM.x*31.4)*rf;G_r=.55;}
-if(on>0&&on<${ON.paint})A=facade(A,dye);` : ''}
+if(on>0&&on<${ON.paint})A=facade(A,dye);if(on==${ON.trim})A=gloss(dye,vM,normalize(vWN),normalize(vW-cameraPosition));` : ''}
 ${kind === 'road' ? `if(on==${ON.paint}){float k=smoothstep(.25,.6,vn(vW.xz*5.)*.6+vn(vW.xz*21.)*.55);A=mix(texture(cols,vec3(vM/5.,${L.tar}.)).rgb,dye,.35+.6*k);G_r=.7;}
 {vec2 g=vW.xz;float tar=float(ly==${L.tar}||on==${ON.paint}),lane=float(ly==${L.lane});if(near>0.&&tar+lane>0.){vec3 q=texture(cols,vec3(g/.93,${L.lane}.)).rgb;vec2 k=texture(slps,vec3(g/.93,${L.lane}.)).xy*2.-1.;float v=dot(q,vec3(.333))/.15;A*=mix(1.,clamp(.45+.55*v,.35,1.9),near*.85*tar);G_n=normalize(G_n+vec3(k.x,0.,k.y)*.55*near);}
  vec2 c0=floor(g*.19),f0=fract(g*.19);float pat=step(.74,h1(c0+3.))*tar,ed=min(min(f0.x,1.-f0.x),min(f0.y,1.-f0.y))*5.2;A*=1.-pat*(.17*smoothstep(0.,.05,ed)+.2*(1.-smoothstep(.01,.05,abs(ed-.05+.05*(vn(g*3.)-.5)))));

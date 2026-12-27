@@ -8,7 +8,6 @@ Each line is one pass that fixed or added something a player would notice.
 4. Cars burst through hedges and field walls instead of getting stuck on them.
 5. Bus stops, passengers and job vehicles always stand beside a road wide enough to stop on.
 6. The arrows point straight up the hill when a goal is away from any road.
-7. The captain drives you out to the stunt plane, and Gráinne brings you to the boat, instead of a very long walk.
 8. Nuala trains on a real green with goalposts, and no ring hides in a house.
 9. Races and chases get a little easier each time you lose one.
 10. On an upright phone the goal no longer covers the menu button, and buttons hide while somebody talks.
@@ -65,3 +64,10 @@ Each line is one pass that fixed or added something a player would notice.
 61. Roads with loose stone, cracks, patches and oil; footpaths with stained, uneven bricks; walls dirty at the foot.
 62. Grass blades stand further out on a phone, and greens are less loud.
 63. Smaller map and buttons on a phone, so the picture gets the room.
+64. Cattle, sheep and hens are photographed animals, not modelled lumps.
+65. Trees carry many small leaves of one kind each, in natural greens.
+66. Hedges have real leaves on both sides and lost their box shape.
+67. Drivers sit inside their cars. Heads used to come through some roofs.
+68. Shop and house windows show photographs of real rooms, set back behind the glass.
+69. Shop fronts are smooth gloss paint with panelled doors, and glass picks up the sky.
+70. A hen that hides behind a house comes over after half a minute, so nobody loses to one.
