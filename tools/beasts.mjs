@@ -1,0 +1,20 @@
+// Fits the cow, sheep and hen of the Microsoft Rocketbox library (MIT licence) to the game: legs marked for the shader to swing, a thinner copy for
+// the distance, and their photographs on one sheet. usage: node tools/beasts.mjs <folder of extracted animals (.json)> <folder of their pictures>
+import { MeshoptSimplifier as S } from 'meshoptimizer'; import fs from 'fs'; import { execFileSync } from 'child_process'; await S.ready;
+const [, , GEO, PIC] = process.argv, OUT = new URL('../src/folk/', import.meta.url).pathname; const parts = [], info = {}; let at = 0; const put = (a) => { const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength), p = -b.length & 3; parts.push(b, Buffer.alloc(p)); at += b.length + p; };
+const KIND = { cow: ['Cow_Black_01', 0.0104, 700], sheep: ['Sheep_White_01', 0.0098, 520], hen: ['Bird_Chicken_White_01', 0.0118, 240] };
+for (const [k, [file, sc, few]] of Object.entries(KIND)) {
+  const m = JSON.parse(fs.readFileSync(`${GEO}/${file}.json`))[0], n = m.P.length / 3, low = m.P.reduce((a, v, i) => (i % 3 === 1 ? Math.min(a, v) : a), 1e9); const leg = m.bones.map(([b]) => { const q = /_([LR])_(Thigh|Calf|Foot|Toe|UpperArm|Forearm|Hand|Finger)/.exec(b); if (!q || (k === 'hen' && /Arm|arm|Hand|Finger/.test(q[2]))) return 0; const front = /Arm|arm|Hand|Finger/.test(q[2]); return front === (q[1] === 'L') ? 1 : -1; });
+  const seen = new Map(), P = [], N = [], U = [], W = [], I = []; let top = 0; for (let i = 0; i < n; i++) if (leg[m.si[i * 4]]) top = Math.max(top, (m.P[i * 3 + 1] - low) * sc); const hip = k === 'cow' ? 0.98 : k === 'sheep' ? 0.6 : 0.19;
+  for (let i = 0; i < n; i++) { const p = [m.P[i * 3] * sc, (m.P[i * 3 + 1] - low) * sc, m.P[i * 3 + 2] * sc], u = [m.U[i * 2], 1 - m.U[i * 2 + 1]], key = [...p.map((v) => Math.round(v * 4e3)), ...u.map((v) => Math.round(v * 2e3))].join(); let j = seen.get(key); if (j === undefined) { j = P.length / 3; seen.set(key, j); P.push(...p); N.push(0, 0, 0); U.push(...u); let w = 0; for (let q = 0; q < 4; q++) w += leg[m.si[i * 4 + q]] * m.sw[i * 4 + q]; W.push(w * Math.min(1, Math.max(0, (hip - p[1]) / (hip * 0.45)))); } for (let q = 0; q < 3; q++) N[j * 3 + q] += m.N[i * 3 + q]; I.push(j); }
+  const nv = P.length / 3; for (let i = 0; i < nv; i++) { const l = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1; for (let q = 0; q < 3; q++) N[i * 3 + q] /= l; } const T = Uint32Array.from(I).filter((_, i, a) => { const o = i - (i % 3); return a[o] !== a[o + 1] && a[o + 1] !== a[o + 2] && a[o] !== a[o + 2]; });
+  const A = new Float32Array(nv * 2); for (let i = 0; i < nv * 2; i++) A[i] = U[i]; const far = S.simplifyWithAttributes(T, Float32Array.from(P), 3, A, 2, [0.5, 0.5], null, few * 3, 0.2, ['Permissive', 'Prune'])[0];
+  for (const [tag, t] of [['', T], ['Far', far]]) { const map = new Map(), q = Uint16Array.from(t, (i) => { if (!map.has(i)) map.set(i, map.size); return map.get(i); }), ids = [...map.keys()]; info[k + tag] = [at, ids.length, q.length]; put(Int16Array.from(ids.flatMap((i) => [0, 1, 2].map((c) => Math.round(P[i * 3 + c] * 8192))))); put(q); put(Int8Array.from(ids.flatMap((i) => [0, 1, 2].map((c) => Math.round(N[i * 3 + c] * 127))))); put(Uint16Array.from(ids.flatMap((i) => [U[i * 2], U[i * 2 + 1]].map((v) => Math.round(v * 65535))))); put(Int8Array.from(ids.map((i) => Math.round(W[i] * 127)))); console.log(k + tag, ids.length, q.length / 3); }
+}
+fs.writeFileSync(OUT + 'beasts.bin', Buffer.concat(parts)); fs.writeFileSync(OUT + 'beasts.json', JSON.stringify(info));
+execFileSync('python3', ['-I', '-c', `
+from PIL import Image
+import sys
+s=Image.new('RGB',(1920,1280))
+for i,n in enumerate(['Cow_Black_01/cow_black','Cow_Brown_01/cow_brown','Sheep_White_01/sheep_white','Bird_Chicken_White_01/chicken_white','Bird_Chicken_Brown_01/chicken_brown','Bull_Brown_01/bull_brown']): s.paste(Image.open(sys.argv[1]+'/'+n+'_color.tga').convert('RGB').resize((640,640),Image.LANCZOS),(i%3*640,i//3*640))
+s.crop((0,0,1920,1280)).save(sys.argv[2]+'beasts.webp',quality=82,method=6)`, PIC, OUT]);
