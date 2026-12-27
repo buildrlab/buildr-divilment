@@ -193,6 +193,8 @@ export class Car {
     if (kind !== 'boat') { this.g.add(this.front, this.rear); this.front.position.set(0, this.S.rad, this.S.base / 2 + (kind === 'plane' ? 0.1 : 0)); this.rear.position.set(0, kind === 'plane' ? 0.3 : this.S.rear ?? this.S.rad, kind === 'plane' ? -2.8 : -this.S.base / 2); this.front.rotation.order = 'YXZ'; } if (kind === 'digger') { this.rig = new Rig(this.colour); this.tip.add(this.rig.g); this.front.visible = this.rear.visible = false; } if (kind === 'plane') { this.spin = new THREE.Mesh(propGeo, propMat); this.spin.position.set(0, d ? 1.2 : 0.96, this.S.len / 2 + (d ? -0.1 : 0.42)); this.tip.add(this.spin); } this.g.add(this.tip); this.g.rotation.order = 'YXZ';
   }
   /** Number plates are too small to see from far away, so they aren't drawn there. */
+  /** Cars far off throw no shadow: nobody can see it, and it costs as much to draw as the car. */
+  shade(on: boolean) { if (on === this.casts) return; this.casts = on; this.g.traverse((o) => { if (on ? o.userData.cast : o.castShadow) { o.userData.cast = true; o.castShadow = on; } }); } private casts = true;
   fine(on: boolean) { if (on === this.near) return; this.near = on; for (const o of this.tip.children) if (o.name === 'fine') o.visible = on; } private near = true;
   at(x: number, z: number, yaw: number) { this.x = x; this.z = z; this.yaw = yaw; this.y = this.kind === 'boat' ? 0 : this.w.floor(x, z); this.vx = this.vz = this.vy = this.v = this.side = 0; this.air = 0; this.flying = false; this.pitch = this.roll = 0; this.place(0); return this; }
   get speed() { return Math.hypot(this.vx, this.vz); }
