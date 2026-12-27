@@ -1,5 +1,5 @@
 // Thins each person out for distance and packs them all into one file. usage: node pack.mjs <build_folk's folder> <out dir>
-import { MeshoptSimplifier as S, MeshoptEncoder as E } from 'meshoptimizer'; import fs from 'fs'; import { execFileSync } from 'child_process';
+import { MeshoptSimplifier as S, MeshoptEncoder as E } from 'meshoptimizer'; import fs from 'fs'; import { deflateSync } from 'zlib'; import { execFileSync } from 'child_process';
 const [, , IN, OUT] = process.argv; await S.ready; await E.ready; fs.mkdirSync(OUT, { recursive: true });
 const LOD = [[8200, .006], [2600, .03], [650, .2]], head = [], parts = []; let at = 0; const put = (a) => { const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength), pad = (4 - (at % 4)) % 4; if (pad) { parts.push(Buffer.alloc(pad)); at += pad; } const o = at; parts.push(b); at += b.length; return o; };
 const ORDER = JSON.parse(fs.readFileSync(IN + '/order.json')); let sum = [0, 0, 0];
@@ -14,4 +14,4 @@ for (const n of ORDER) {
   lists.forEach((q, i) => (sum[i] += q.length / 3)); head.push({ name: n, nv: k, joints: j.joints, h: j.h, head: j.head, own: j.own, pos: put(p), nor: put(nn), uv: put(u), si: put(s), sw: put(w), lod: lists.map((q) => [put(q), q.length]) });
   console.log(n, k, lists.map((q) => q.length / 3).join(' ')); execFileSync('python3', ['-c', `from PIL import Image;Image.open('${IN}/${n}.png').save('${OUT}/${n}.webp',quality=82,alpha_quality=60,method=6)`]);
 }
-fs.writeFileSync(OUT + '/folk.bin', Buffer.concat(parts)); fs.writeFileSync(OUT + '/folk.json', JSON.stringify(head)); console.log('bytes', at, 'average', sum.map((x) => Math.round(x / ORDER.length)));
+fs.writeFileSync(OUT + '/folk.bin', deflateSync(Buffer.concat(parts), { level: 9 })); fs.writeFileSync(OUT + '/folk.json', JSON.stringify(head)); console.log('bytes', at, 'average', sum.map((x) => Math.round(x / ORDER.length)));

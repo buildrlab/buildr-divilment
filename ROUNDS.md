@@ -80,3 +80,6 @@ Each line is one pass that fixed or added something a player would notice.
 77. Roofs have television aerials, some houses have satellite dishes, and wheelie bins stand by the side of houses.
 78. Electric wires cross town streets from house to house.
 79. Standing grass in towns no longer changes colour in squares.
+80. The camera keeps clear of shop fronts, which could fill the screen and hide you.
+81. A tap anywhere moves the talking on, where it used to need a tap low on the screen.
+82. The people download is 2 MB smaller, and everything needed before Play is fetched side by side.

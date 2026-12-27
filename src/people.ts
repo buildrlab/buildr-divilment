@@ -1,3 +1,4 @@
+import { unpack } from './unpack';
 import * as THREE from 'three';
 import { Build, col } from './build';
 import { clamp, lerp, smooth } from './util';
@@ -28,9 +29,8 @@ type Kit = { h: number; J: number[][]; row: THREE.InstancedBufferAttribute[]; me
 let folk: ArrayBuffer, motion: Float32Array; const sheet: Record<string, THREE.Texture> = {}; const C = clips as unknown as Record<string, Clip>;
 /** Fetches the bodies, their clothes and the recorded movement. */
 export async function loadFolk() {
-  await beasts.load();
-  const [a, m] = await Promise.all([fetch(folkUrl).then((r) => r.arrayBuffer()), fetch(motionUrl).then((r) => r.arrayBuffer())]); folk = a; const L = new THREE.TextureLoader();
-  await Promise.all((head as Part[]).map((p) => L.loadAsync(SHEETS[`./folk/${p.name}.webp`]).then((t) => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true; sheet[p.name] = t; })));
+  const L = new THREE.TextureLoader(), sheets = Promise.all((head as Part[]).map((p) => L.loadAsync(SHEETS[`./folk/${p.name}.webp`]).then((t) => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true; sheet[p.name] = t; })));
+  const [a, m] = await Promise.all([fetch(folkUrl).then(unpack), fetch(motionUrl).then((r) => r.arrayBuffer()), beasts.load(), sheets]); folk = a.buffer as ArrayBuffer;
   motion = new Float32Array(Object.values(C).reduce((s, c) => s + c.n, 0) * ST); let o = 0;
   for (const c of Object.values(C)) { const q = new Int16Array(m, c.off, c.n * ST), base = o; for (let f = 0; f < c.n; f++) { for (let i = 0; i < NB * 4; i++) motion[o + i] = q[f * NB * 4 + i] / 32767; for (let i = 0; i < 3; i++) motion[o + NB * 4 + i] = q[c.n * NB * 4 + f * 3 + i] / 4000; o += ST; } c.off = base; }
 }

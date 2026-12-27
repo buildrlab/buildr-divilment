@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { unzlibSync } from 'fflate';
+import { unpack } from './unpack';
 import url from './fleet/fleet.bin?url';
 import list from './fleet/fleet.json';
 import { shared } from './scenery';
@@ -9,8 +9,6 @@ type Part = [number, number, number, number];
 type Info = { len: number; wid: number; hgt: number; base: number; front: number; rear: number; parts: Record<string, Part> };
 export const FLEET = list as unknown as Record<string, Info>;
 const geos: Record<string, Record<string, THREE.BufferGeometry>> = {};
-/** Unpacks with the browser's own code where it has it, which is several times quicker. */
-async function unpack(got: Response) { const raw = await got.arrayBuffer(); if ('DecompressionStream' in globalThis) try { return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()); } catch { /* the slower way, then */ } return unzlibSync(new Uint8Array(raw)); }
 export async function loadFleet() {
   const got = await fetch(url); if (!got.ok) throw new Error('fleet ' + got.status); const z = await unpack(got);
   for (const k in FLEET) { geos[k] = {}; for (const n in FLEET[k].parts) { const [from, v, i, s] = FLEET[k].parts[n], g = new THREE.BufferGeometry(); let at = from;
