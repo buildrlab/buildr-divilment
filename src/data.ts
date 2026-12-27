@@ -28,7 +28,7 @@ export class World {
   x0 = 0; z0 = 0; c = 10; nx = 0; nz = 0; H: Int16Array;
   nodes: [number, number][]; nodeY: Float32Array; out: { e: Edge; to: number }[][] = [];
   edges: Edge[] = []; buildings: Building[] = []; towns: Town[] = [];
-  roads = new Hash<Piece>(); bricks = new Hash<Building>(); decks = new Hash<Piece>(); ramps: Ramp[] = [];
+  roads = new Hash<Piece>(); bricks = new Hash<Building>(); decks = new Hash<Piece>(); /** drives and yards laid round houses: nothing grows there */ laid = new Hash<{ ax: number; az: number; bx: number; bz: number; r: number }>(); ramps: Ramp[] = [];
   /** Extra solid circles: trees, statues, parked things. */
   /** land with a farm on it, where nothing grows by itself */ keep: { x0: number; z0: number; x1: number; z1: number } = null; kept(x: number, z: number) { const k = this.keep; return !!k && x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1; }
   posts = new Hash<{ x: number; z: number; r: number; gone?: boolean; soft?: number; tree?: boolean }>(); smashed: { x: number; z: number; soft: number }[] = [];
@@ -102,10 +102,11 @@ export class World {
     const l = this.decks.at(x, z);
     if (l) for (const p of l) { const dx = p.bx - p.ax, dz = p.bz - p.az, L = dx * dx + dz * dz; const t = clamp(((x - p.ax) * dx + (z - p.az) * dz) / L, 0, 1); const qx = p.ax + dx * t - x, qz = p.az + dz * t - z; if (qx * qx + qz * qz < (p.e.w / 2 + 1.6) ** 2) { const h = lerp(p.e.ys[p.k], p.e.ys[p.k + 1], t); if (h < from + 1.5) y = Math.max(y, h); } }
     for (const r of this.ramps) { const ex = x - r.x, ez = z - r.z; if (Math.abs(ex) > 20 || Math.abs(ez) > 20) continue; const u = ex * r.dx + ez * r.dz, v = -ex * r.dz + ez * r.dx; if (u > 0 && u < r.len && Math.abs(v) < r.w / 2) { const q = y + r.h * (u / r.len) ** 1.35; if (q < from + 1.1) y = q; } }
-    // footpaths stand a kerb's height above the road
-    const near = this.roads.at(x, z); if (near) { let m = 9, on = false; for (const p of near) { if (p.e.cls === 9) continue; const dx = p.bx - p.ax, dz = p.bz - p.az, t = clamp(((x - p.ax) * dx + (z - p.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1), d = Math.hypot(p.ax + dx * t - x, p.az + dz * t - z) - p.e.w / 2; if (d < m) m = d; if (p.e.walk && d < p.e.walk) on = true; } if (on && m > 0) y += 0.12 * smooth(0, 0.14, m); }
+    // roads lie a little above the ground, and footpaths stand a kerb's height above the road
+    const near = this.roads.at(x, z); if (near) { let m = 9, on = false; for (const p of near) { const dx = p.bx - p.ax, dz = p.bz - p.az, t = clamp(((x - p.ax) * dx + (z - p.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1), d = Math.hypot(p.ax + dx * t - x, p.az + dz * t - z) - p.e.w / 2; if (d < m) m = d; if (p.e.walk && d < p.e.walk) on = true; } y += on && m > 0 ? 0.13 + 0.12 * smooth(0, 0.14, m) : 0.13 * (1 - smooth(0.1, 0.7, m)); }
     return y;
   }
+  paved(x: number, z: number) { const l = this.laid.at(x, z); if (l) for (const p of l) { const dx = p.bx - p.ax, dz = p.bz - p.az, t = clamp(((x - p.ax) * dx + (z - p.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1); if (Math.hypot(p.ax + dx * t - x, p.az + dz * t - z) < p.r) return true; } return false; }
   wet(x: number, z: number) { return this.floor(x, z) < -0.35; }
 
   /** The nearest road within reach, with the point on it. */

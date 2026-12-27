@@ -88,7 +88,7 @@ int ly=int(vF.x+.5),on=int(vF.y+.5);vec2 mm=vM/SPAN[ly];mm.y=-mm.y;vec3 tx=textu
 vec3 A=tx*dye*2.;float macro=vn(vW.xz*.09+vW.y*.21)*.6+vn(vW.xz*.6+vW.y*.7)*.4;A*=.84+.32*macro;G_n=normalize(vWN);G_r=sl.b*.9+.08;G_e=0.;G_ao=1.;G_em=vec3(0.);
 {vec3 N=G_n,T=abs(N.y)>.95?vec3(1,0,0):normalize(vec3(N.z,0.,-N.x));T=normalize(T-N*dot(T,N));vec3 B=cross(N,T);if(abs(N.y)>.95)B=-B;vec2 k=(sl.xy*2.-1.)*${kind === 'road' ? '.7' : kind === 'nature' ? '1.' : '.9'};G_n=normalize(N+T*k.x+B*k.y);}
 ${kind === 'wall' ? `if(ly==${L.render}||ly==${L.dash}){float str=vn(vec2(vM.x*5.,vM.y*.35+vW.y*.1));A*=1.-.13*smoothstep(.45,1.,str);}
-if(on==${ON.ribs}||on==${ON.shed}){float w=cos(vM.x*31.4);G_n=normalize(normalize(vWN)+normalize(vec3(vWN.z,0.,-vWN.x)+1e-4)*w*.55);A*=.82+.18*sin(vM.x*31.4);G_r=.55;}
+if(on==${ON.ribs}||on==${ON.shed}){float rf=1.-smoothstep(.06,.14,fwidth(vM.x)),w=cos(vM.x*31.4)*rf;G_n=normalize(normalize(vWN)+normalize(vec3(vWN.z,0.,-vWN.x)+1e-4)*w*.55);A*=.82+.18*sin(vM.x*31.4)*rf;G_r=.55;}
 if(on>0&&on<${ON.paint})A=facade(A,dye);` : ''}
 ${kind === 'road' ? `if(on==${ON.paint}){float k=smoothstep(.25,.6,vn(vW.xz*5.)*.6+vn(vW.xz*21.)*.55);A=mix(texture(cols,vec3(vM/5.,${L.tar}.)).rgb,dye,.35+.6*k);G_r=.7;}
 {float pat=smoothstep(.60,.66,vn(floor(vW.xz*.21)*3.1+7.))*float(ly==${L.tar});A*=1.-.16*pat;float tr=vn(vW.xz*vec2(.35,.35));A*=.88+.24*tr;float pud=smoothstep(.62,.8,vn(vW.xz*.23)*.7+vn(vW.xz*1.1)*.3)*wet;A*=1.-.38*wet;G_r=mix(G_r,mix(.42,.05,pud),wet);G_n=normalize(mix(G_n,vec3(0,1,0),max(pud,wet*.4)));}` : 'A*=1.-.2*wet;'}
@@ -100,7 +100,7 @@ diffuseColor.rgb=A*G_ao;`).replace('#include <normal_fragment_maps>', 'normal=no
 }
 /** Leaves: cut-out pictures that let the light through and stir in the wind. */
 export function leafMaterial() {
-  const m = new THREE.MeshLambertMaterial({ map: tex.leaf, vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide });
+  const m = new THREE.MeshLambertMaterial({ map: tex.leaf, vertexColors: true, alphaTest: 0.36, alphaToCoverage: true, side: THREE.DoubleSide });
   m.onBeforeCompile = (s) => { s.uniforms.time = shared.time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float time;attribute vec4 fa;').replace('#include <begin_vertex>', '#include <begin_vertex>\n{float k=fa.w/255.;vec2 o=(modelMatrix*vec4(position,1.)).xz;transformed.xz+=k*vec2(sin(time*1.2+o.x*.21+o.y*.13)+.4*sin(time*3.1+o.x*1.7),cos(time*1.05+o.y*.2)+.4*sin(time*2.7+o.y*1.9))*.13;}');
     s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb*=2.;').replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); }; return m;
 }

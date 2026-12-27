@@ -19,7 +19,7 @@ export type Body = { x: number; y: number; z: number; yaw: number; tilt?: number
 type Life = { ph: number; idle: number; pace: number; q: Float32Array; seen: number };
 type Clip = { off: number; n: number; dur: number; loop: number; speed: number };
 
-const NB = 24, ST = NB * 4 + 3, WIDE = NB * 3 + 5, FAR = [6.5, 20];
+const NB = 24, ST = NB * 4 + 3, WIDE = NB * 3 + 5, FAR = [6.5, 36];
 const B = { pelvis: 0, spine1: 1, spine2: 2, spine3: 3, neck: 4, head: 5, uarmL: 7, larmL: 8, handL: 9, fingL: 10, uarmR: 12, larmR: 13, handR: 14, fingR: 15, thighL: 16, calfL: 17, footL: 18, toeL: 19, thighR: 20, calfR: 21, footR: 22, toeR: 23 };
 const PARENT = [-1, 0, 1, 2, 3, 4, 3, 6, 7, 8, 9, 3, 11, 12, 13, 14, 0, 16, 17, 18, 0, 20, 21, 22];
 type Part = (typeof head)[number];
@@ -120,11 +120,12 @@ export class People {
     for (let i = 0; i < NB; i++, o += 12) { const a = i * 4, x = g[a], y = g[a + 1], z = g[a + 2], w = g[a + 3], j = J[i]; const m0 = 1 - 2 * (y * y + z * z), m1 = 2 * (x * y - z * w), m2 = 2 * (x * z + y * w), m3 = 2 * (x * y + z * w), m4 = 1 - 2 * (x * x + z * z), m5 = 2 * (y * z - x * w), m6 = 2 * (x * z - y * w), m7 = 2 * (y * z + x * w), m8 = 1 - 2 * (x * x + y * y); const tx = P[i * 3] - m0 * j[0] - m1 * j[1] - m2 * j[2], ty = P[i * 3 + 1] - m3 * j[0] - m4 * j[1] - m5 * j[2], tz = P[i * 3 + 2] - m6 * j[0] - m7 * j[1] - m8 * j[2];
       for (let r = 0; r < 3; r++) { const A = W[r], D = W[r + 4], E = W[r + 8]; R[o + r * 4] = A * m0 + D * m3 + E * m6; R[o + r * 4 + 1] = A * m1 + D * m4 + E * m7; R[o + r * 4 + 2] = A * m2 + D * m5 + E * m8; R[o + r * 4 + 3] = A * tx + D * ty + E * tz + W[r + 12]; } }
     const dyes = [L.top, L.top2, L.legs, L.skin, L.hair]; for (let i = 0; i < 5; i++, o += 4) { const c = dyes[i]; if (!c) { R[o] = -1; continue; } const q = i === 3 ? tan(c) : colour(c); R[o] = q.r; R[o + 1] = q.g; R[o + 2] = q.b; }
-    const d = Math.hypot(this.eye.x - b.x, this.eye.y - b.y - 1, this.eye.z - b.z), lod = d < FAR[0] * this.detail ? 0 : d < FAR[1] * this.detail ? 1 : 2; K.row[lod].array[K.n[lod]++] = row;
+    const d = Math.hypot(this.eye.x - b.x, this.eye.y - b.y - 1, this.eye.z - b.z), lod = d < FAR[0] * this.detail ? 0 : d < FAR[1] * this.detail || CRUDE.test(L.model) ? 1 : 2; K.row[lod].array[K.n[lod]++] = row;
     if (L.wear && d < 70) { const j = B.head; _q.set(g[j * 4], g[j * 4 + 1], g[j * 4 + 2], g[j * 4 + 3]); const k = (K.wide / 0.155) * 1.02; _p.set(0, K.top[0] - 0.066 * k - J[j][1], K.top[1] - J[j][2]).applyQuaternion(_q); _p.x += P[j * 3]; _p.y += P[j * 3 + 1]; _p.z += P[j * 3 + 2]; Hat.compose(_p, _q, _s.set(k, k, k)); this.put(L.wear, Hat.premultiply(World), L.hat || '#ffffff'); }
     if (b.hurley && held !== 'fists') { const a = B.larmR * 3, h = B.handR * 3, f = B.fingR * 3; if (b.pose === 'puck') _p.set(P[h] - P[a], P[h + 1] - P[a + 1], P[h + 2] - P[a + 2]); else if (gun) { if (b.aim) _p.set(0.02, 0.02, 1); else _p.set(0.62, -0.3, 0.72); } else if (b.pose === 'down') _p.set(-0.9, 0.2, 0.1); else if (held === 'hurl') _p.set(-0.12, -0.55, 0.85); else _p.set(-0.1, 0.72, 0.62); _q.setFromUnitVectors(_d.set(0, -1, 0), _p.normalize()); Hat.compose(_p.set((P[h] + P[f]) / 2, (P[h + 1] + P[f + 1]) / 2 - 0.01, (P[h + 2] + P[f + 2]) / 2), _q, _s.set(1, 1, 1)); this.put(held, Hat.premultiply(World), '#ffffff'); }
   }
 }
+const CRUDE = /jacket|blouse|bride/;
 const REST = [0, 0, 0, 1], SIDES = [{ s: 1, thigh: B.thighL, calf: B.calfL, uarm: B.uarmL, larm: B.larmL, hand: B.handL }, { s: -1, thigh: B.thighR, calf: B.calfR, uarm: B.uarmR, larm: B.larmR, hand: B.handR }];
 /** q: each joint's turn from its parent. g: its turn in the body's own space. P: where it is. */
 const q = new Float32Array(ST), g = new Float32Array(NB * 4), P = new Float32Array(NB * 3);
