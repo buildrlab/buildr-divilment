@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Build, col } from './build';
 import { Loft, livery, loft, pane, solid, wheels } from './bodies';
 import { World } from './data';
+import { FLEET, WEARS, dressed, fleetGlass } from './fleet';
 import { clamp, ease, lerp, wrap, hash } from './util';
 
 export type Kind = 'hatch' | 'saloon' | 'jeep' | 'sport' | 'van' | 'tractor' | 'bus' | 'icecream' | 'garda' | 'quad' | 'lorry' | 'fire' | 'magpie' | 'sheep' | 'spud' | 'plane' | 'boat' | 'pope' | 'digger';
@@ -15,7 +16,7 @@ export const SPECS: Record<Kind, Spec> = {
   van: { name: 'Delivery Van', len: 4.9, wid: 2, hgt: 2.2, base: 3, rad: 0.36, top: 32, acc: 10.5, grip: 6.5, off: 0.6, mass: 1.8, seat: [0.45, 0.6, 1], colours: ['#e6e5df', '#d0d2d2', '#274a72'], note: 70 },
   tractor: { name: 'Vintage Tractor', len: 3.7, wid: 2.1, hgt: 2.6, base: 2.15, rad: 0.45, rear: 0.85, wide: 1.95, top: 23, acc: 12, grip: 9, off: 1, mass: 3, seat: [0, 1.05, -0.65], colours: ['#a32320', '#2b6b33', '#24518a'], note: 48 },
   bus: { name: 'The Sligo Bus', len: 9.2, wid: 2.5, hgt: 3.1, base: 5.2, rad: 0.5, top: 30, acc: 8.5, grip: 6.5, off: 0.45, mass: 5, seat: [0.7, 0.75, 3.2], colours: ['#d8392f', '#1f8a5b'], note: 44 },
-  icecream: { name: 'Ice Cream Van', len: 4.9, wid: 2, hgt: 2.35, base: 3, rad: 0.36, top: 31, acc: 11, grip: 7, off: 0.6, mass: 1.8, seat: [0.45, 0.6, 1], colours: ['#efece2'], note: 74 },
+  icecream: { name: 'Ice Cream Van', len: 4.9, wid: 2, hgt: 2.35, base: 3, rad: 0.36, top: 31, acc: 11, grip: 7, off: 0.6, mass: 1.8, seat: [0.45, 0.6, 1], colours: ['#2f8fa6', '#c5476b'], note: 74 },
   garda: { name: 'Garda Car', len: 4.6, wid: 1.85, hgt: 1.5, base: 2.75, rad: 0.35, top: 41, acc: 15.5, grip: 8, off: 0.65, mass: 1.4, seat: [0.4, 0.28, 0.1], colours: ['#f4f5f4'], note: 88 },
   quad: { name: 'Farm Quad', len: 2.1, wid: 1.25, hgt: 1.05, base: 1.35, rad: 0.34, top: 30, acc: 17, grip: 7.5, off: 1, mass: 0.5, seat: [0, 0.12, -0.2], open: true, colours: ['#d8542a', '#2f8a4c', '#3067b0'], note: 110 },
   lorry: { name: 'Milk Lorry', len: 8.4, wid: 2.4, hgt: 3, base: 5, rad: 0.5, top: 29, acc: 8, grip: 6.5, off: 0.5, mass: 5, seat: [0.6, 1.1, 3], colours: ['#2a6fb0', '#3a9a5a'], note: 42 },
@@ -28,6 +29,8 @@ export const SPECS: Record<Kind, Spec> = {
   digger: { name: 'The Digger', len: 4.4, wid: 2.5, hgt: 2.9, base: 2.9, rad: 0.33, wide: 1.95, top: 8, acc: 6, grip: 12, off: 1, mass: 8, seat: [0.62, 0.98, 0.42], colours: ['#c98f16'], note: 38 },
   boat: { name: 'Speedboat', len: 5.2, wid: 2, hgt: 1.3, base: 2.6, rad: 0.01, top: 34, acc: 13, grip: 2.6, off: 0, mass: 1.4, seat: [0.1, 0.1, -0.4], open: true, colours: ['#f4f2ec', '#e8543c', '#2b7fb8'], note: 84 } };
 
+/** The modelled bodies say how long, wide and high they really are. */
+export function measure() { for (const k in WEARS) { const S = SPECS[k as Kind], f = FLEET[WEARS[k]]; if (!f) continue; S.len = f.len; S.wid = Math.min(f.wid, k === 'plane' ? 1.4 : k === 'bus' || k === 'lorry' ? 2.55 : k === 'tractor' ? 2.2 : 2); S.hgt = f.hgt; S.base = f.base; S.rad = f.front; S.rear = f.rear; } }
 const GLASS = '#0a0f12', BLACK = col('#17181b'), CHROME = col('#b9bec2'), WHITE = col('#ecebe6'), RED = col('#b01d18'), AMBER = col('#d8791a'), TIMBER = col('#8a6238'), BLUE = col('#1747c8');
 /** A shape seen from the side, [z, y] going round, given width. The width may narrow with height. */
 function hull(B: Build, pr: number[][], w: (y: number) => number, c: THREE.Color) {
@@ -137,10 +140,10 @@ export class Car {
   id = ids++; g = new THREE.Group(); tip = new THREE.Group(); front: THREE.Mesh; rear: THREE.Mesh; spin: THREE.Mesh = null; rig: Rig = null; S: Spec;
   x = 0; y = 0; z = 0; yaw = 0; vx = 0; vz = 0; vy = 0; v = 0; side = 0; steer = 0; pitch = 0; roll = 0; air = 0; airTop = 0; wheelTurn = 0; boost = 0; hit = 0; hitX = 0; hitZ = 0; landed = 0; wet = false; drift = 0; flying = false; climb = 0; squash = 0;
   private dip = 0; private dp = 0; private lean = 0; private lp = 0; private v0 = 0;
-  ai: any = null; driver: any = null; siren = false; wreck = 0; keep = false; parked = false; bump = 0; horn = 0; /** out of 100 */ hp = 100; fuse = 0; burnt = 0; /** a job wants this one destroyed */ prey = false; /** the player hit it with a weapon */ shot = false; scorch() { this.g.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; if (m.material === pane) m.visible = false; else m.material = soot; }); this.ai = null; this.siren = false; }
+  ai: any = null; driver: any = null; siren = false; wreck = 0; keep = false; parked = false; bump = 0; horn = 0; /** out of 100 */ hp = 100; fuse = 0; burnt = 0; /** a job wants this one destroyed */ prey = false; /** the player hit it with a weapon */ shot = false; scorch() { this.g.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; if (m.material === pane || m.material === fleetGlass) m.visible = false; else m.material = soot; }); this.ai = null; this.siren = false; }
   constructor(public w: World, public kind: Kind, public colour?: string) {
-    this.S = SPECS[kind]; this.colour ||= this.S.colours[(Math.random() * this.S.colours.length) | 0]; const m = model(kind, this.colour); for (const [g, t] of [[m.body, m.coat], [m.trim, solid], [m.glass, pane]] as [THREE.BufferGeometry, THREE.Material][]) if (g) { const b = new THREE.Mesh(g, t); b.castShadow = t !== pane; b.receiveShadow = t !== pane; this.tip.add(b); } this.front = new THREE.Mesh(m.front, solid); this.rear = new THREE.Mesh(m.rear, solid); this.front.castShadow = this.rear.castShadow = true;
-    if (kind !== 'boat') { this.g.add(this.front, this.rear); this.front.position.set(0, this.S.rad, this.S.base / 2 + (kind === 'plane' ? 0.1 : 0)); this.rear.position.set(0, kind === 'plane' ? 0.3 : this.S.rear ?? this.S.rad, kind === 'plane' ? -2.8 : -this.S.base / 2); this.front.rotation.order = 'YXZ'; } if (kind === 'digger') { this.rig = new Rig(this.colour); this.tip.add(this.rig.g); this.front.visible = this.rear.visible = false; } if (kind === 'plane') { this.spin = new THREE.Mesh(propGeo, propMat); this.spin.position.set(0, 0.96, this.S.len / 2 + 0.42); this.tip.add(this.spin); } this.g.add(this.tip); this.g.rotation.order = 'YXZ';
+    this.S = SPECS[kind]; this.colour ||= this.S.colours[(Math.random() * this.S.colours.length) | 0]; const d = dressed(kind, this.colour, PLATES[kind]), m = d ? null : model(kind, this.colour); if (d) { this.tip.add(...d.out); this.front = d.front; this.rear = d.rear; } else { for (const [g, t] of [[m.body, m.coat], [m.trim, solid], [m.glass, pane]] as [THREE.BufferGeometry, THREE.Material][]) if (g) { const b = new THREE.Mesh(g, t); b.castShadow = t !== pane; b.receiveShadow = t !== pane; this.tip.add(b); } this.front = new THREE.Mesh(m.front, solid); this.rear = new THREE.Mesh(m.rear, solid); this.front.castShadow = this.rear.castShadow = true; }
+    if (kind !== 'boat') { this.g.add(this.front, this.rear); this.front.position.set(0, this.S.rad, this.S.base / 2 + (kind === 'plane' ? 0.1 : 0)); this.rear.position.set(0, kind === 'plane' ? 0.3 : this.S.rear ?? this.S.rad, kind === 'plane' ? -2.8 : -this.S.base / 2); this.front.rotation.order = 'YXZ'; } if (kind === 'digger') { this.rig = new Rig(this.colour); this.tip.add(this.rig.g); this.front.visible = this.rear.visible = false; } if (kind === 'plane') { this.spin = new THREE.Mesh(propGeo, propMat); this.spin.position.set(0, d ? 1.2 : 0.96, this.S.len / 2 + (d ? -0.1 : 0.42)); this.tip.add(this.spin); } this.g.add(this.tip); this.g.rotation.order = 'YXZ';
   }
   at(x: number, z: number, yaw: number) { this.x = x; this.z = z; this.yaw = yaw; this.y = this.kind === 'boat' ? 0 : this.w.floor(x, z); this.vx = this.vz = this.vy = this.v = this.side = 0; this.air = 0; this.flying = false; this.pitch = this.roll = 0; this.place(0); return this; }
   get speed() { return Math.hypot(this.vx, this.vz); }

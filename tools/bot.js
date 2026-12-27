@@ -19,7 +19,7 @@
       if (/cattle/.test(s.text) && !G.car) { const pen = M.marks().find((q) => q.t === '⌂'), sh = M.marks().filter((q) => q.c === '#ffffff'); if (!pen || !sh.length) return; const q = sh.reduce((a, b) => (d2(a.x, a.z, pen.x, pen.z) > d2(b.x, b.z, pen.x, pen.z) ? a : b)); const L = d2(q.x, q.z, pen.x, pen.z) || 1, ux = (q.x - pen.x) / L, uz = (q.z - pen.z) / L, al = ((x - q.x) * ux + (z - q.z) * uz) / (d2(x, z, q.x, q.z) || 1); if (al < 0.6) { const sd = Math.sign((x - q.x) * uz - (z - q.z) * ux) || 1; this.walk(q.x + ux * 7 + uz * sd * 7, q.z + uz * 7 - ux * sd * 7, 1); } else this.walk(q.x, q.z, 0.8); return; }
       if (!G.car) {
         if (tg.length && !/beak|bump/i.test(s.text)) { const c = tg.reduce((a, b) => (d2(a.x, a.z, x, z) < d2(b.x, b.z, x, z) ? a : b)); if (d2(c.x, c.z, x, z) < 24) { const e = wrap(Math.atan2(c.x - x, c.z - z) - G.me.yaw); if (Math.abs(e) > 0.2) this.walk(c.x, c.z, 0.3); else if (this.frames % 25 === 0) press('horn'); return; } g = c; }
-        if (!g) return; const near = G.near && /Hop in/.test(G.near.text); const want = M.made.find((c) => d2(c.x, c.z, g.x, g.z) < 2); if (near && want && d2(want.x, want.z, x, z) < 7) { press('act'); return; }
+        if (!g) return; const near = G.near && /Hop in/.test(G.near.text); const want = M.made.find((c) => c.kind !== 'magpie' && d2(c.x, c.z, g.x, g.z) < 2); if (near && want && d2(want.x, want.z, x, z) < 7) { press('act'); return; }
         if (!want && !/Hop out|after them|Catch|Grab|hurley/.test(s.text) && !/hen|feather/i.test(s.text) && d2(g.x, g.z, x, z) > 40) { G.call('hatch'); return; } this.walk(g.x, g.z, 1); return;
       }
       if (/Hop out/.test(s.text)) { if (G.car.speed > 3) { I.sy = -Math.sign(G.car.v); } else press('act'); return; } if (!g) return;

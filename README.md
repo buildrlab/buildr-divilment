@@ -48,6 +48,19 @@ Playwright). `ROUNDS.md` is the log of improvements.
 - Bodies and clothes: [MakeHuman](http://www.makehumancommunity.org) (CC0).
 - Movement: the [100STYLE](https://www.ianxmason.com/100style/) data set by Ian Mason and others (CC BY 4.0, cut and
   resampled), and data from mocap.cs.cmu.edu, created with funding from NSF EIA-0196217.
+- Vehicles, all [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) from Sketchfab, simplified and
+  recoloured by `tools/fleet.py`:
+  - saloon: [Gourami - Luxury Saloon](https://sketchfab.com/3d-models/bf29aca039c447ab913608e3f6818875) by ministephen
+  - hatchback: [Volvo 240 styled sedan car](https://sketchfab.com/3d-models/66697669831b47cea7874fc8c4544e74) by robinmikart
+  - sports car: [Concept Car 039](https://sketchfab.com/3d-models/f17b9d37e0e34f15b4c2e417a98f5ed6) by unityfan777
+  - jeep: [reDESIGN Land Rover Defender 1966](https://sketchfab.com/3d-models/02f808ab848841e8b590d637ecb91e54) by unityfan777
+  - tractor: [Tractor](https://sketchfab.com/3d-models/e9e844f2f9364044a181ce8f38a83dc3) by sheldon.bean
+  - quad: [Quad Bike 3d](https://sketchfab.com/3d-models/aa9d465112c8419a832f204e0d97fa52) by Deepu.Dra
+  - van: [Chevrolet Damas](https://sketchfab.com/3d-models/70f8556e4b3840e7b975f0e000b54757) by own.guest
+  - ice cream van: [Ice Cream Van](https://sketchfab.com/3d-models/7fd81f080cc348bebb40df06c627b26c) by polynoids
+  - bus: [indonesian bus Ecoline](https://sketchfab.com/3d-models/fda12812ab1147b79c1a6c7aa3adc5f8) by agungkuncoro13021986
+  - lorry: [Japanese Box Truck (Fictional)](https://sketchfab.com/3d-models/656908d5ba1d4754850437966f8f0a14) by Calne
+  - plane: [Plane](https://sketchfab.com/3d-models/cedc8a07370747f7b0d14400cdf2faf9) by osmosikum
 - Surfaces: [ambientCG](https://ambientcg.com) (CC0).
 - Music: traditional tunes, played by `tools/band.py` with Nicholaus Brosowsky's
   [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments) recordings (CC BY 3.0).

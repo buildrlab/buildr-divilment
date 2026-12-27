@@ -47,3 +47,7 @@ Each line is one pass that fixed or added something a player would notice.
 43. Smoke and dust look like smoke, not white balls.
 44. No traffic runs you over on the way to your first job. The tractor race and the hens are fairer.
 45. A new version no longer removes the files of the one somebody is still playing.
+46. The car, saloon, sports car, jeep, tractor and quad are real modelled vehicles, with glass, wheels and lights.
+47. So are the van, bus, milk lorry, ice cream van and light plane.
+48. Number plates like the ones on Irish roads, and a lit destination board on the bus.
+49. A picture that went soft during a slow spell is sharp again after about twenty seconds, and isn't soft on the next visit.
