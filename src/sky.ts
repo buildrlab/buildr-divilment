@@ -9,7 +9,7 @@ const DAY: [number, THREE.Color, THREE.Color, THREE.Color, number, number][] = [
 export class Sky {
   sun = new SunLight(0xffffff, 3); soft = new THREE.HemisphereLight(0xffffff, 0x6f7a48, 1.6); dome: THREE.Mesh; hour = 10.5; rain = 0; cloud = 0.35; m: THREE.ShaderMaterial; drops: THREE.LineSegments; flash = 0;
   constructor(public scene: THREE.Scene, shadow: number) {
-    scene.fog = new THREE.Fog('#cfe6f2', 200, 2600); scene.add(this.sun, this.soft); const s = this.sun.shadow; this.sun.castShadow = shadow > 0; s.mapSize.set(shadow || 512, shadow || 512); const c = s.camera; c.near = 1; c.far = shadow > 1024 ? 210 : 150; s.bias = -0.00025; s.normalBias = 0.06; s.radius = 1.4;
+    scene.fog = new THREE.Fog('#cfe6f2', 200, 2600); scene.add(this.sun, this.soft); const s = this.sun.shadow; this.sun.castShadow = shadow > 0; s.mapSize.set(shadow || 512, shadow || 512); const c = s.camera; c.near = 1; c.far = shadow > 1024 ? 210 : 150; s.bias = -0.00025; s.normalBias = 0.03; s.radius = 1.4;
     this.m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { hi: { value: C('#3a88d8') }, lo: { value: C('#cbe5f3') }, sun: { value: new THREE.Vector3() }, sc: { value: C('#fff') }, time: shared.time, cloud: { value: 0.4 }, night: shared.night, lit: { value: 1 } },
       vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}',
       fragmentShader: `varying vec3 d;uniform vec3 hi,lo,sun,sc;uniform float time,cloud,night,lit;
