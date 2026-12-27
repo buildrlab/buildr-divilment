@@ -104,3 +104,4 @@ Each line is one pass that fixed or added something a player would notice.
 101. A black glowing blob round the digger's bucket is gone.
 102. The digger has worn, dusty paint, a seat, levers, handrails, lights, mirrors and an exhaust.
 103. The gardaí tire sooner in a long chase, and are slower to catch you late on in a job.
+104. Standing in a gap between houses, the camera looks over the shoulder that is clear of the wall.
