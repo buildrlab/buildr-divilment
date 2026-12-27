@@ -1,0 +1,28 @@
+import * as THREE from 'three';
+import { hash } from './util';
+import { shared, tex } from './surface';
+import type { World } from './data';
+
+/** Blades of grass standing round the player: a patch of tufts that is re-laid a row at a time as they move. */
+export class Grass {
+  mesh: THREE.Mesh; private at: Float32Array; private tone: Float32Array; private a: THREE.InstancedBufferAttribute; private b: THREE.InstancedBufferAttribute; private ci = 1e9; private cj = 1e9; private n: number; private eye = { value: new THREE.Vector3() };
+  constructor(private w: World, scene: THREE.Scene, private reach: number, private gap: number, private look: (x: number, z: number, c: THREE.Color) => number, tint: string) {
+    const n = (this.n = Math.ceil((reach * 2) / gap)), N = n * n, g = new THREE.InstancedBufferGeometry(), P: number[] = [], U: number[] = [], ix: number[] = []; this.at = new Float32Array(N * 4); this.tone = new Float32Array(N * 4);
+    for (let k = 0; k < 3; k++) { const a = (k * Math.PI) / 3, c = Math.cos(a) * 0.5, s = Math.sin(a) * 0.5, o = k * 4; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { P.push((u - 0.5) * 2 * c, v, (u - 0.5) * 2 * s); U.push((u + k) / 3, v); } ix.push(o, o + 1, o + 2, o, o + 2, o + 3); }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(ix); g.setAttribute('iAt', (this.a = new THREE.InstancedBufferAttribute(this.at, 4))); g.setAttribute('iTone', (this.b = new THREE.InstancedBufferAttribute(this.tone, 4))); g.instanceCount = N;
+    const m = new THREE.MeshLambertMaterial({ map: tex.blades, alphaTest: 0.4, side: THREE.DoubleSide });
+    m.onBeforeCompile = (s) => { s.uniforms.time = shared.time; s.uniforms.eye = this.eye; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iAt,iTone;uniform float time;uniform vec3 eye;varying vec3 vTone;varying float vUp;float hG(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*91.7);}').replace('#include <begin_vertex>', `float yw=fract(iAt.w)*40.,cy=cos(yw),sy=sin(yw),far=1.-smoothstep(${(reach * 0.62).toFixed(1)},${(reach * 0.98).toFixed(1)},distance(iAt.xz,eye.xz));float sz=iTone.w*far;vec3 transformed=vec3(position.x*cy+position.z*sy,0.,position.z*cy-position.x*sy)*(.62+.3*sz)*step(.02,sz);transformed.y=position.y*sz*.33-.02;vUp=position.y;vec2 gust=vec2(sin(time*1.7+iAt.x*.35+iAt.z*.2),cos(time*1.3+iAt.z*.4))+.5*sin(time*4.+iAt.zx*2.3);transformed.xz+=gust*.045*position.y*sz;transformed+=iAt.xyz;vTone=iTone.rgb;{vec3 vW=iAt.xyz;float vF=step(1.,iAt.w);${tint}vTone*=tint;}`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTone;varying float vUp;').replace('#include <map_fragment>', 'vec4 T=texture2D(map,vMapUv);diffuseColor=vec4(mix(vec3(1.),T.rgb/vec3(.064,.094,.0143),.55)*vTone*(.72+.62*vUp),T.a);').replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
+    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; scene.add(this.mesh);
+  }
+  private lay(i: number, j: number) {
+    const n = this.n, o = ((((j % n) + n) % n) * n + (((i % n) + n) % n)) * 4, x = (i + hash(i, j)) * this.gap, z = (j + hash(j, i + 9)) * this.gap, w = this.w, y = w.land(x, z); let k = 0, fld = 0;
+    if (y > 2.2 && !w.onRoad(x, z, 0.75) && !w.push(x, z, 0.15)) { let g = this.look(x, z, _c); if (g < 0) { g = -g; } else fld = 1; k = g * (0.55 + hash(i, j + 3) * 0.75) * (hash(i >> 3, j >> 3) < 0.25 ? 1.35 : 1); }
+    this.at[o] = x; this.at[o + 1] = y; this.at[o + 2] = z; this.at[o + 3] = hash(i + 5, j) * 0.98 + fld; this.tone[o] = _c.r; this.tone[o + 1] = _c.g; this.tone[o + 2] = _c.b; this.tone[o + 3] = k;
+  }
+  update(x: number, z: number) {
+    if (!this.mesh.visible) return; this.eye.value.set(x, 0, z); const n = this.n, ci = Math.round(x / this.gap - n / 2), cj = Math.round(z / this.gap - n / 2); if (ci === this.ci && cj === this.cj) return; const oi = this.ci, oj = this.cj; this.ci = ci; this.cj = cj;
+    for (let j = cj; j < cj + n; j++) { const row = j >= oj && j < oj + n; for (let i = ci; i < ci + n; i++) { if (row && i >= oi && i < oi + n) { i = oi + n - 1; continue; } this.lay(i, j); } } this.a.needsUpdate = this.b.needsUpdate = true;
+  }
+}
+const _c = new THREE.Color();

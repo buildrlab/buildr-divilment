@@ -1,5 +1,7 @@
 import './style.css';
 import { loadWorld } from './data';
+import { loadFolk } from './people';
+import { loadSurfaces } from './surface';
 import { Input } from './input';
 import { Game, JERSEYS, HAIR, SKIN } from './game';
 import { STATIONS } from './audio';
@@ -14,7 +16,7 @@ let G: Game; const ICON: Partial<Record<Kind, string>> = { hatch: '🚗', saloon
 const ORDER: Kind[] = ['hatch', 'saloon', 'van', 'jeep', 'tractor', 'quad', 'sport', 'bus', 'icecream', 'lorry', 'fire', 'sheep', 'plane', 'boat', 'spud'];
 
 async function boot() {
-  const bar = $('load').querySelector('u') as HTMLElement, w = await loadWorld((f) => (bar.style.width = 10 + f * 50 + '%')); bar.style.width = '75%'; await new Promise((r) => setTimeout(r, 30));
+  const bar = $('load').querySelector('u') as HTMLElement, [w] = await Promise.all([loadWorld((f) => (bar.style.width = 10 + f * 50 + '%')), loadFolk(), loadSurfaces((new URLSearchParams(location.search).get('q') || save.quality) === 'low')]); bar.style.width = '75%'; await new Promise((r) => setTimeout(r, 30));
   const input = new Input($('game'), $('ring'), $('knob')); input.touch = touch; let q = Q.get('q') || save.quality; G = new Game(w, $('c') as HTMLCanvasElement, input, q); (window as any).D = G;
   { const p = G.missions.kerb(14, -30); G.land.spud.position.set(p.x, w.land(p.x, p.z), p.z); w.posts.add(p.x - 3, p.z - 3, p.x + 3, p.z + 3, { x: p.x, z: p.z, r: 1.8 }); }
   input.onFirst = () => G.sound.wake(); input.on = (b) => { if (b === 'pause') { if (G.paused) back(); else menu(); } if (b === 'map' && !G.paused) map(); };

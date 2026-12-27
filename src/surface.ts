@@ -1,0 +1,101 @@
+import * as THREE from 'three';
+import colourUrl from './surf/colour.webp?url';
+import slopeUrl from './surf/slope.webp?url';
+import leafUrl from './surf/leaf.webp?url';
+import bladesUrl from './surf/blades.webp?url';
+
+/** Photographed materials, in the order they are stacked in the two sheets. */
+export const L = { render: 0, dash: 1, brick: 2, stone: 3, slate: 4, steel: 5, tar: 6, lane: 7, path: 8, grass: 9, rough: 10, sand: 11, rock: 12, wall: 13, hedge: 14, gravel: 15, slab: 16, bark: 17 };
+/** What a stretch of wall or road has on it. */
+export const ON = { none: 0, window: 1, house: 2, shop: 3, church: 4, shed: 5, office: 6, paint: 7, ribs: 8, eaves: 9 };
+/** How many metres one photograph covers, layer by layer. */
+const SPAN = [3.2, 1.3, 1.9, 2.4, 2.9, 2.6, 5, 3, 2.2, 2.4, 3.6, 3, 5, 1.7, 1.9, 1.0, 4, 1.1], COUNT = SPAN.length, S = 512;
+export const shared = { night: { value: 0 }, time: { value: 0 }, wet: { value: 0 } };
+export const tex = {} as { colour: THREE.DataArrayTexture; slope: THREE.DataArrayTexture; leaf: THREE.Texture; blades: THREE.Texture };
+
+async function stack(url: string, size: number, srgb: boolean) {
+  const im = new Image(); im.src = url; await im.decode(); const c = document.createElement('canvas'); c.width = size; c.height = size * 6; const g = c.getContext('2d', { willReadFrequently: true }), data = new Uint8Array(size * size * 4 * COUNT);
+  for (let i = 0; i < COUNT; i += 6) { const n = Math.min(6, COUNT - i); g.drawImage(im, 0, i * S, S, n * S, 0, 0, size, n * size); data.set(g.getImageData(0, 0, size, n * size).data, i * size * size * 4); }
+  const t = new THREE.DataArrayTexture(data, size, size, COUNT); t.format = THREE.RGBAFormat; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
+}
+export async function loadSurfaces(small = false) {
+  const L2 = new THREE.TextureLoader(), one = (u: string) => L2.loadAsync(u).then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; });
+  [tex.colour, tex.slope, tex.leaf, tex.blades] = await Promise.all([stack(colourUrl, small ? 256 : 512, true), stack(slopeUrl, 256, false), one(leafUrl), one(bladesUrl)]);
+}
+
+const HEAD = `uniform mediump sampler2DArray cols,slps;uniform float night,wet,time;varying vec3 vW,vWN;varying vec2 vM;flat varying vec4 vF;
+const float SPAN[${COUNT}]=float[${COUNT}](${SPAN.map((s) => s.toFixed(2)).join(',')});
+vec3 G_n;float G_r,G_e,G_ao;vec3 G_em;
+float h1(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
+`;
+/** Windows, doors and shop fronts are worked out for each dot on the wall, set back into it and seen in depth, so a whole street costs no more than bare walls. */
+const FACADE = `
+vec3 facade(vec3 base,vec3 dye){
+ int st=int(vF.y+.5);vec2 P=vM;float bw=max(vF.z/24.,.5),sd=vF.w/255.;vec3 N=normalize(vWN),T=normalize(vec3(N.z,0.,-N.x)),V=normalize(vW-cameraPosition);vec3 r=vec3(dot(V,T),V.y,max(-dot(V,N),.06));
+ float bay=floor(P.x/bw),x=P.x-(bay+.5)*bw,y=P.y,aa=clamp(max(fwidth(P.x),fwidth(P.y))*.8,.002,.25);float hb=h1(vec2(bay+sd*71.,sd*313.+floor(vW.y/2.9)));
+ float hw=.48,y0=.85,y1=2.25,D=.13;bool door=false,shop=st==${ON.shop},church=st==${ON.church};
+ if(st==${ON.window}){hw=sd<.5?.44:.56;y0=.75;y1=sd<.5?2.2:2.05;}
+ if(st==${ON.house}){hw=sd<.5?.5:.72;y0=.85;y1=2.2;door=mod(bay+floor(sd*7.),3.)==1.;if(door){hw=.52;y0=0.;y1=2.45;D=.2;}}
+ if(st==${ON.office}){hw=bw*.5-.22;y0=.9;y1=2.45;}
+ if(shop){D=.22;hw=bw*.5-.14;y0=.52;y1=2.32;door=mod(bay+floor(sd*5.),3.)==1.;if(door){hw=.55;y0=.02;D=.55;}}
+ if(church){hw=.42;y0=1.7;y1=4.9;D=.24;}
+ if(st==${ON.shed}){door=mod(bay+floor(sd*9.),4.)==1.;if(!door||y>3.7||bw<3.)return base;hw=min(bw*.5-.3,1.9);y0=0.;y1=3.4;D=.12;}
+ float top=y1;if(church)top=y1-1.1*pow(abs(x)/hw,1.7);
+ vec2 e=vec2(abs(x)-hw,max(y0-y,y-top));float out_=max(e.x,e.y);
+ if(out_>0.){ // the wall round an opening
+  if(shop){vec3 c=dye*.9;G_r=.45;G_n=N;float pil=abs(P.x-floor(P.x/bw+.5)*bw);if(pil<.14){float g=abs(pil-.07);c*=1.05-.25*(1.-smoothstep(.006,.012+aa,g));}if(y<y0&&!door){float b=max(abs(x)-hw+.16,abs(y-.27)-.14);c*=.92-.22*(1.-smoothstep(.0,.012+aa,abs(b)));}if(y>2.34&&y<2.4)c*=.6;c*=.75+.25*smoothstep(0.,.25,y);return c;}
+  if(e.y<.15&&e.x<.14&&!church&&st!=${ON.shed}&&st!=${ON.office}&&sd<.62){float k=1.-smoothstep(.12-aa,.12+aa,out_);vec3 tr=sd<.3?vec3(.62,.6,.55):dye*.45+.02;base=mix(base,tr*(.92+.16*vn(P*9.)),k*step(y0-.1,y));G_ao*=1.-.35*(1.-smoothstep(0.,.03+aa,abs(out_-.125)))*step(y0,y);}
+  if(church&&out_<.2){base*=1.15;G_ao*=1.-.4*(1.-smoothstep(0.,.03+aa,abs(out_-.19)));}
+  if(!door&&y<y0&&y>y0-.11&&abs(x)<hw+.12){G_n=normalize(N*.8+vec3(0,.55,0));return vec3(.44,.43,.4)*(.85+.25*vn(P*14.));}
+  if(!door&&y<y0-.11&&abs(x)<hw+.12){float s=smoothstep(y0-.11,y0-.24,y);base*=.62+.38*s;base*=1.-.16*(1.-smoothstep(y0-1.3,y0-.1,y)*0.)*vn(vec2(P.x*11.,P.y*.6))*smoothstep(y0-1.4,y0-.2,y);}
+  if(door&&y<.12&&abs(x)<hw+.3){G_r=.8;return vec3(.3);}
+  return base;}
+ float t=D/r.z;vec2 q=vec2(x,y)+r.xy*t;float qt=y1;if(church)qt=y1-1.1*pow(min(abs(q.x)/hw,1.),1.7);
+ if(abs(q.x)>hw||q.y<y0||q.y>qt){ // the side of the opening
+  float side=abs(q.x)>hw?(q.y>qt?.4:.62):q.y>qt?.34:.95;if(q.y<y0&&!(abs(q.x)>hw)){G_n=vec3(0,1,0);return vec3(.42,.41,.38)*side;}G_n=normalize(N*.4+T*-sign(x)*(abs(q.x)>hw?1.:0.)+vec3(0,q.y>qt?-1.:0.,0));G_ao*=side;return (shop?dye:st==${ON.house}||st==${ON.window}?mix(base,vec3(.55),.5):base)*.9;}
+ G_ao*=.55+.45*smoothstep(0.,.35,qt-q.y);G_n=N;
+ float ed=min(hw-abs(q.x),min(q.y-y0,qt-q.y));vec3 white=sd<.62?vec3(.68,.67,.64):vec3(.72);vec3 dc=vec3(.02,.035,.06);float dk=fract(sd*37.3+bay*.31);dc=dk<.2?vec3(.02,.06,.04):dk<.4?vec3(.22,.02,.018):dk<.55?vec3(.015):dk<.7?vec3(.03,.07,.13):dk<.85?vec3(.24,.17,.05):vec3(.28,.27,.25);
+ if(st==${ON.shed}){float s=abs(fract(q.y/.14)-.5);G_r=.5;G_n=normalize(N+vec3(0,(fract(q.y/.14)-.5)*1.2,0));return vec3(.27,.29,.3)*(.75+.5*s);}
+ if(door&&!shop){if(q.y>y1-.36){if(ed>.05&&abs(q.y-(y1-.36))>.04)G_e=1.;else return white;}
+  else{float fx=abs(q.x);if(fx>hw-.07)return white;G_r=.32;float pn=1e3;for(int i=0;i<2;i++){vec2 c=vec2(.22,i==0?.52:1.42),h=vec2(.13,i==0?.32:.42);pn=min(pn,abs(max(abs(fx-c.x)-h.x,abs(q.y-c.y)-h.y)));}vec3 c=dc*(1.-.55*(1.-smoothstep(.004,.016+aa,pn)));if(length(q-vec2(-.36,1.02))<.035){G_r=.25;return vec3(.5,.36,.12);}if(abs(q.x)<.13&&abs(q.y-.98)<.022){G_r=.3;return vec3(.45,.33,.12);}return c;}}
+ float fw=shop?.05:church?.05:.062;float f=1.-smoothstep(fw-aa,fw+aa,ed);
+ if(!shop&&!church){float mid=mix(y0,y1,sd<.5?.5:.68);if(st!=${ON.office})f=max(f,1.-smoothstep(.026,.026+aa,abs(q.y-mid)));if(sd<.3)f=max(f,1.-smoothstep(.011,.011+aa,abs(q.x)));if(st==${ON.office}||(sd>.75&&hw>.5))f=max(f,1.-smoothstep(.03,.03+aa,abs(abs(q.x)-hw*.34)));}
+ if(shop&&door)f=max(f,1.-smoothstep(.05,.05+aa,abs(q.y-1.95)));
+ if(church){float a=min(abs(fract((q.x+q.y*.6)/.22)-.5),abs(fract((q.x-q.y*.6)/.22)-.5))*.22;f=max(f*.6,.75*(1.-smoothstep(.005,.008+aa,a)));f=max(f,1.-smoothstep(.04,.04+aa,abs(q.x)));}
+ // the room behind the glass
+ vec3 room;float dp=shop?2.6:1.6;vec3 o=vec3(q,0.),b=vec3(shop?bw*.5:bw*.46,0.,dp);float tz=dp/r.z,tx=(sign(r.x)*b.x-o.x)/(abs(r.x)<1e-3?1e-3:r.x),ty=((r.y>0.?2.7:0.)-o.y)/(abs(r.y)<1e-3?1e-3:r.y);float tm=min(tz,min(tx,ty));vec3 h=o+r*tm;vec3 wall=mix(vec3(.30,.27,.22),vec3(.2,.24,.25),hb);
+ if(tm==tz){room=wall*.5;if(shop){vec2 c=floor(vec2(h.x/.24,h.y/.42));float k=h1(c+sd*91.);vec2 u=fract(vec2(h.x/.24,h.y/.42));room=h.y<2.1?(u.y<.1?vec3(.12,.08,.05):u.y<.35+k*.5&&abs(u.x-.5)<.42?mix(vec3(.45,.08,.05),vec3(.06,.22,.3),fract(k*7.))*(.5+fract(k*13.)):vec3(.05)):wall*.8;}}
+ else if(tm==ty)room=r.y>0.?vec3(.34):vec3(.09,.07,.05);else room=wall*.35;
+ room*=exp(-h.z*(shop?.35:.9))*(shop?.85:.5);
+ if(!shop&&!church){float cw=hw*(.35+.45*hb);vec2 k=q+r.xy*.12/r.z;if(abs(k.x)>cw&&hb<.72)room=mix(vec3(.42,.4,.36),vec3(.3,.12,.1),step(.6,fract(hb*9.)))*(.45+.25*sin(k.x*60.));else if(hb>.72&&k.y>mix(y0,y1,.45))room=vec3(.4,.39,.35)*(.8+.1*sin(k.y*70.));}
+ if(church)room=mix(vec3(.02,.03,.07),vec3(.12,.02,.02),h1(floor(q*vec2(4.,3.))))*1.3;
+ float li=step(shop?.25:.5,fract(hb*5.7+sd*3.))*night;G_em=(f<.5?1.:0.)*(room*(shop?6.:4.5)*vec3(1.,.72,.42)+vec3(.12,.07,.03))*li*(1.-f);
+ G_r=mix(.05,.5,f);G_e=1.-f;return mix(room,shop?dye*.6:church?vec3(.03):white,f);}
+`;
+export type Kind = 'wall' | 'road' | 'nature';
+/** A material that takes its look from the stack. uv is in metres; `fa` says which layer, what is on it, how wide a bay is, and a number of its own. */
+export function surface(kind: Kind, opts: { flat?: boolean } = {}) {
+  const std = kind !== 'nature', m: THREE.Material = std ? new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 1, polygonOffset: kind === 'road', polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) : new THREE.MeshLambertMaterial({ vertexColors: true });
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { cols: { value: tex.colour }, slps: { value: tex.slope }, night: shared.night, wet: shared.wet, time: shared.time });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 fa;varying vec3 vW,vWN;varying vec2 vM;flat varying vec4 vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;vWN=mat3(modelMatrix)*normal;vM=uv;vF=fa;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + HEAD + (kind === 'wall' ? FACADE : '')).replace('#include <map_fragment>', '').replace('#include <color_fragment>', `
+int ly=int(vF.x+.5),on=int(vF.y+.5);vec2 mm=vM/SPAN[ly];mm.y=-mm.y;vec3 tx=texture(cols,vec3(mm,float(ly))).rgb;vec4 sl=texture(slps,vec3(mm,float(ly)));vec3 dye=vColor.rgb;
+vec3 A=tx*dye*2.;float macro=vn(vW.xz*.09+vW.y*.21)*.6+vn(vW.xz*.6+vW.y*.7)*.4;A*=.84+.32*macro;G_n=normalize(vWN);G_r=sl.b*.9+.08;G_e=0.;G_ao=1.;G_em=vec3(0.);
+{vec3 N=G_n,T=abs(N.y)>.95?vec3(1,0,0):normalize(vec3(N.z,0.,-N.x));T=normalize(T-N*dot(T,N));vec3 B=cross(N,T);if(abs(N.y)>.95)B=-B;vec2 k=(sl.xy*2.-1.)*${kind === 'road' ? '.7' : kind === 'nature' ? '1.' : '.9'};G_n=normalize(N+T*k.x+B*k.y);}
+${kind === 'wall' ? `if(ly==${L.render}||ly==${L.dash}){float str=vn(vec2(vM.x*5.,vM.y*.35+vW.y*.1));A*=1.-.13*smoothstep(.45,1.,str);}
+if(on==${ON.ribs}||on==${ON.shed}){float w=cos(vM.x*31.4);G_n=normalize(normalize(vWN)+normalize(vec3(vWN.z,0.,-vWN.x)+1e-4)*w*.55);A*=.82+.18*sin(vM.x*31.4);G_r=.55;}
+if(on>0&&on<${ON.paint})A=facade(A,dye);` : ''}
+${kind === 'road' ? `if(on==${ON.paint}){float k=smoothstep(.25,.6,vn(vW.xz*5.)*.6+vn(vW.xz*21.)*.55);A=mix(texture(cols,vec3(vM/5.,${L.tar}.)).rgb,dye,.35+.6*k);G_r=.7;}
+{float pat=smoothstep(.60,.66,vn(floor(vW.xz*.21)*3.1+7.))*float(ly==${L.tar});A*=1.-.16*pat;float tr=vn(vW.xz*vec2(.35,.35));A*=.88+.24*tr;float pud=smoothstep(.62,.8,vn(vW.xz*.23)*.7+vn(vW.xz*1.1)*.3)*wet;A*=1.-.38*wet;G_r=mix(G_r,mix(.42,.05,pud),wet);G_n=normalize(mix(G_n,vec3(0,1,0),max(pud,wet*.4)));}` : 'A*=1.-.2*wet;'}
+diffuseColor.rgb=A*G_ao;`).replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(G_n,0.)).xyz);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=G_em;');
+    if (std) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor=G_r;');
+  }; m.customProgramCacheKey = () => 'surface-' + kind; void opts; return m;
+}
+/** Leaves: cut-out pictures that let the light through and stir in the wind. */
+export function leafMaterial() {
+  const m = new THREE.MeshLambertMaterial({ map: tex.leaf, vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide });
+  m.onBeforeCompile = (s) => { s.uniforms.time = shared.time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float time;attribute vec4 fa;').replace('#include <begin_vertex>', '#include <begin_vertex>\n{float k=fa.w/255.;vec2 o=(modelMatrix*vec4(position,1.)).xz;transformed.xz+=k*vec2(sin(time*1.2+o.x*.21+o.y*.13)+.4*sin(time*3.1+o.x*1.7),cos(time*1.05+o.y*.2)+.4*sin(time*2.7+o.y*1.9))*.13;}');
+    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb*=2.;').replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); }; return m;
+}
