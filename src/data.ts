@@ -30,6 +30,7 @@ export class World {
   edges: Edge[] = []; buildings: Building[] = []; towns: Town[] = [];
   roads = new Hash<Piece>(); bricks = new Hash<Building>(); decks = new Hash<Piece>(); ramps: Ramp[] = [];
   /** Extra solid circles: trees, statues, parked things. */
+  /** land with a farm on it, where nothing grows by itself */ keep: { x0: number; z0: number; x1: number; z1: number } = null; kept(x: number, z: number) { const k = this.keep; return !!k && x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1; }
   posts = new Hash<{ x: number; z: number; r: number; gone?: boolean; soft?: number; tree?: boolean }>(); smashed: { x: number; z: number; soft: number }[] = [];
 
   constructor(hb: Uint8Array, wb: Uint8Array) {
