@@ -135,4 +135,12 @@ Each line is one pass that fixed or added something a player would notice.
 132. People and vehicles take the light of the street lamps, and lose it again out the country.
 133. Shop fronts are lit by their own lights at night, so dark green or navy paint shows as paint and not as a black hole.
 134. Rain scatters the light of the street lamps, so the wet stretches between them are not pitch dark.
-135. The shine of lamps on a wet road skips lamps that can't be seen in it, which is less work for a phone in the rain.
+135. The shine of lamps on a wet road skips lamps that can't be seen in it. Measured afterwards on a simulated iPhone, this made no difference to speed.
+136. St James's Church in Charlestown looks like itself: no spire, low aisles along both sides, small round windows above them, a red door in the south porch and a bell over the west gable.
+137. Charlestown has shop fronts only where a shop, pub or restaurant is listed. Every other door on its streets is a house.
+138. Signs in Charlestown say what a place is (pharmacy, hardware, bar) instead of a made-up shop name.
+139. The terraces in Charlestown are two storeys, painted mostly white, cream and pale grey, with coloured corners and bands. Fronts seen in photographs have their own colours.
+140. Roofs in Charlestown run along the street with a chimney at each party wall, where many had turned a gable to the footpath.
+141. Market Square is paved from wall to wall and the footpath reaches the doors, where there was grass.
+142. No flags across Charlestown's streets and no double yellow lines along them.
+143. Charlestown's town hall and the doctor's house beside it follow their photographs: rows of windows, a hipped roof, two white chimneys and a white wall with a blue top.
