@@ -29,3 +29,4 @@ Each line is one pass that fixed or added something a player would notice.
 25. One hard crash no longer wrecks your car.
 26. A chip customer and a fire moved out of corners where the fire engine and the car got stuck.
 27. Hens get easier to catch the longer they lead you a dance.
+28. The gardaí tire of a long chase, and your own car blowing up no longer counts as a crime.
