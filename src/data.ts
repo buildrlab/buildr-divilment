@@ -1,6 +1,8 @@
 import { settle } from './charlestown';
 import heightUrl from './map/height.bin?url';
 import worldUrl from './map/world.bin?url';
+import groundsUrl from './map/grounds.bin?url';
+import { Grounds } from './grounds';
 import { gunzipSync, strFromU8 } from 'fflate';
 import { clamp, lerp, smooth } from './util';
 
@@ -33,10 +35,12 @@ export class World {
   /** Extra solid circles: trees, statues, parked things. */
   /** land with a farm on it, where nothing grows by itself */ keep: { x0: number; z0: number; x1: number; z1: number } = null; /** open ground for a job, as x, z, reach */ greens: [number, number, number][] = [[5135, -9345, 52]];
   /** Ground where nothing may grow: the farm, the open ground of a job, and the way on to a ramp and down off it. */
-  kept(x: number, z: number) { const k = this.keep; if (k && x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1) return true; if (this.greens.some((g) => Math.hypot(g[0] - x, g[1] - z) < g[2])) return true; return this.ramps.some((r) => { const X = x - r.x, Z = z - r.z, u = X * r.dx + Z * r.dz; return u > -14 && u < 52 && Math.abs(Z * r.dx - X * r.dz) < 8; }); }
+  kept(x: number, z: number, bare = false) { if (!bare && this.grounds.covers(x, z)) return true; const k = this.keep; if (k && x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1) return true; if (this.greens.some((g) => Math.hypot(g[0] - x, g[1] - z) < g[2])) return true; return this.ramps.some((r) => { const X = x - r.x, Z = z - r.z, u = X * r.dx + Z * r.dz; return u > -14 && u < 52 && Math.abs(Z * r.dx - X * r.dz) < 8; }); }
   posts = new Hash<{ x: number; z: number; r: number; gone?: boolean; soft?: number; tree?: boolean }>(); smashed: { x: number; z: number; soft: number }[] = [];
 
-  constructor(hb: Uint8Array, wb: Uint8Array) {
+  /** car parks, pitches, graveyards and walls */ grounds: Grounds;
+  constructor(hb: Uint8Array, wb: Uint8Array, gb: Uint8Array) {
+    this.grounds = new Grounds(JSON.parse(strFromU8(open(gb))), 200);
     const W = JSON.parse(strFromU8(open(wb))); const raw = open(hb);
     this.x0 = W.x0; this.z0 = W.z0; this.c = W.c; this.nx = W.nx; this.nz = W.nz;
     const n = W.nx * W.nz, H = (this.H = new Int16Array(n));
@@ -110,7 +114,7 @@ export class World {
     const near = this.roads.at(x, z); if (near) { let m = 9, on = false; for (const p of near) { const dx = p.bx - p.ax, dz = p.bz - p.az, t = clamp(((x - p.ax) * dx + (z - p.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1), d = Math.hypot(p.ax + dx * t - x, p.az + dz * t - z) - p.e.w / 2; if (d < m) m = d; if (p.e.walk && d < p.e.walk) on = true; } y += on && m > 0 ? 0.15 + 0.11 * smooth(0, 0.14, m) : 0.15 * (1 - smooth(0.1, 0.7, m)); }
     return y;
   }
-  paved(x: number, z: number) { const l = this.laid.at(x, z); if (l) for (const p of l) { const dx = p.bx - p.ax, dz = p.bz - p.az, t = clamp(((x - p.ax) * dx + (z - p.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1); if (Math.hypot(p.ax + dx * t - x, p.az + dz * t - z) < p.r) return true; } return false; }
+  paved(x: number, z: number) { if (this.grounds.covers(x, z)) return true; const l = this.laid.at(x, z); if (l) for (const p of l) { const dx = p.bx - p.ax, dz = p.bz - p.az, t = clamp(((x - p.ax) * dx + (z - p.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1); if (Math.hypot(p.ax + dx * t - x, p.az + dz * t - z) < p.r) return true; } return false; }
   wet(x: number, z: number) { return this.floor(x, z) < -0.35; }
 
   /** The nearest road within reach, with the point on it. */
@@ -171,6 +175,6 @@ export class World {
 /** Some servers unpack .bin files on the way, so only unpack what is still packed. */
 const open = (b: Uint8Array) => (b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b) : b);
 export async function loadWorld(progress: (f: number) => void) {
-  const got = [0, 0]; const get = async (u: string, i: number) => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); const b = new Uint8Array(await r.arrayBuffer()); got[i] = 1; progress((got[0] + got[1]) / 2); return b; };
-  const [h, w] = await Promise.all([get(heightUrl, 0), get(worldUrl, 1)]); return new World(h, w);
+  const got = [0, 0, 0]; const get = async (u: string, i: number) => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); const b = new Uint8Array(await r.arrayBuffer()); got[i] = 1; progress((got[0] + got[1] + got[2]) / 3); return b; };
+  const [h, w, g] = await Promise.all([get(heightUrl, 0), get(worldUrl, 1), get(groundsUrl, 2)]); return new World(h, w, g);
 }

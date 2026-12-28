@@ -144,3 +144,11 @@ Each line is one pass that fixed or added something a player would notice.
 141. Market Square is paved from wall to wall and the footpath reaches the doors, where there was grass.
 142. No flags across Charlestown's streets and no double yellow lines along them.
 143. Charlestown's town hall and the doctor's house beside it follow their photographs: rows of windows, a hipped roof, two white chimneys and a white wall with a blue top.
+144. In the other towns the roofs of terraces run along the street too, and the footpath reaches their doors where a strip of grass had been.
+145. A house that is nearly square turns its long roof to the road, so estates no longer show a row of pointed gables.
+146. Houses built together on one road are mostly the same colour and the same finish.
+147. A building on a street corner has a roof that slopes on every side, where one of its walls had been a great blank triangle.
+148. Real car parks are where the map has them, with tarmac and painted bays, and cars park in them.
+149. Real playing fields are marked out with white lines and goals, and small ball courts have a hard green surface.
+150. Graveyards, Charlestown's cemetery among them, have rows of headstones and crosses.
+151. Garden and field walls, woods and single trees that are on the map stand where they really are in the towns.

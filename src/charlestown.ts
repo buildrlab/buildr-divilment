@@ -52,7 +52,7 @@ const FRONTS: [number, number, Front, 'seen' | 'listed'][] = [
 ];
 /** Most of the town is white, cream or pale grey, with a coloured house here and there. */
 const PALE = ['#e8e6df', '#e6dfca', '#dfd9c8', '#e9e8e4', '#d9dad6', '#e4dcc3', '#ddd6cb', '#ebe7dc'].map(col), TINT = ['#b9cdd6', '#c3cdb2', '#e2cf9c', '#dcc0b4', '#b8bfc9', '#d3c39d'].map(col), EDGES = ['#8d7e76', '#2a3350', '#4a4d52', '#6d5b52', '#d9d7cf', '#3e5a48', '#7f8a90'].map(col);
-export type Look = Front & { street: boolean };
+export type Look = Front & { street: boolean; /** a house in a row in one of the other towns: the shape of a terrace, but its own paint */ kin?: boolean };
 const LOOKS = new Map<number, Look>();
 
 /** Market Square, inside the ring of terraces: paved from wall to wall, with the roads crossing it. */
@@ -72,6 +72,11 @@ export function settle(w: World) {
     if (b.kind > 1 || used.has(b.i)) continue; const main = Math.abs(b.cx + 20) < 45 && b.cz < -40 && b.cz > -260; b.kind = 0; if (b.area < 45 || Math.hypot(b.cx, b.cz) > 420) continue; let gap = 99, big = false;
     for (let i = 0; i < b.p.length; i += 2) for (const h of [0, 0.5]) { const j = (i + 2) % b.p.length, r = w.nearest(b.p[i] + (b.p[j] - b.p[i]) * h, b.p[i + 1] + (b.p[j + 1] - b.p[i + 1]) * h, 30, (e) => e.cls < 8); if (r && r.d - r.e.w / 2 < gap) { gap = r.d - r.e.w / 2; big = r.e.cls <= 3; } }
     if (gap > (main ? 12 : big ? 11 : 6)) continue; b.floors = 2; LOOKS.set(b.i, { street: true });
+  }
+  for (const b of w.buildings) {
+    if (b.kind > 1 || b.area < 45 || LOOKS.has(b.i) || Math.hypot(b.cx, b.cz) < 620) continue; const t = w.town(b.cx, b.cz); if (t.d > 0 || t.t.name === 'Knock Airport') continue; let gap = 99;
+    for (let i = 0; i < b.p.length && gap > 5; i += 2) { const j = (i + 2) % b.p.length, r = w.nearest((b.p[i] + b.p[j]) / 2, (b.p[i + 1] + b.p[j + 1]) / 2, 24, (e) => e.cls < 8); if (r) gap = Math.min(gap, r.d - r.e.w / 2); }
+    if (gap <= 5) LOOKS.set(b.i, { street: true, kin: true });
   }
 }
 export const lookOf = (b: Building) => LOOKS.get(b.i);
