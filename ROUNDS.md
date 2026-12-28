@@ -152,3 +152,7 @@ Each line is one pass that fixed or added something a player would notice.
 149. Real playing fields are marked out with white lines and goals, and small ball courts have a hard green surface.
 150. Graveyards, Charlestown's cemetery among them, have rows of headstones and crosses.
 151. Garden and field walls, woods and single trees that are on the map stand where they really are in the towns.
+152. No grass shows through the paving of Market Square, along the footpaths by the houses or in the gravel round the churches.
+153. What can be seen through a shop window in Charlestown suits the sign over it: a bar in a bar, tables in the bistro, shelves and a counter in the shops.
+154. The big shed on Charlestown's Main Street has a food store's sign, not a made-up name, and the bistro and barber signs can be read from across the road.
+155. The side of a long house is one colour, where it could look like two houses stuck together.

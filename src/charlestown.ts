@@ -86,3 +86,9 @@ export function paintOf(b: Building, l: Look, k = 0) {
   return { wall, edge };
 }
 export const signOf = (l: Look) => TRADES.findIndex((t) => t[0] === l.sign);
+/** Which of the photographed rooms suits a trade: 0 a bar, 1 a cafe, 2 shelves and a counter, 3 a dining room. Gives the building's own number for the wall shader. */
+const ROOM: Record<string, number> = { BAR: 0, 'BAR & LOUNGE': 0, 'BAR & OFF LICENCE': 0, BISTRO: 1, CAKES: 1, BARBER: 1, 'HAIR STUDIO': 1, RESTAURANT: 3, 'TAKE AWAY': 3, 'CHIPS & PIZZA': 3 };
+export function roomSeed(sign: string, from: number) { const want = ROOM[sign] ?? 2; for (let i = 0; i < 255; i++) { const k = 1 + ((from + i) % 254), f = ((k / 255) * 17.3 % 1) * 4; if (Math.floor(f) === want && f % 1 > 0.12 && f % 1 < 0.88) return k / 255; } return 0.5; }
+/** The big sheds of the town that are shops: what the sign over the glass says. Other sheds have none. */
+const SHEDS: [number, number, Trade][] = [[-51, -155, 'FOOD STORE'], [87, 379, 'TAKE AWAY']];
+export function shedSign(b: Building) { if (Math.hypot(b.cx, b.cz) > 620) return undefined; const q = SHEDS.find((t) => Math.hypot(t[0] - b.cx, t[1] - b.cz) < 4); return q ? TRADES.findIndex((t) => t[0] === q[2]) : -1; }
