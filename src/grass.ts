@@ -20,6 +20,8 @@ export class Grass {
     if (y > (z < -8800 ? (this.far ? 1.5 : 1.9) : this.far ? 0.12 : 1.15) && !w.paved(x, z) && w.floor(x, z) - y < 0.02 && !w.push(x, z, 0.15)) { let g = this.look(x, z, _c); if (g < 0) { g = -g; } else fld = 1; k = g * (0.6 + hash(i, j + 3) * 0.6) * (0.72 + 0.62 * soft(x * 0.32, z * 0.32)); }
     this.at[o] = x; this.at[o + 1] = y; this.at[o + 2] = z; this.at[o + 3] = hash(i + 5, j) * 0.98 + fld; this.tone[o] = _c.r; this.tone[o + 1] = _c.g; this.tone[o + 2] = _c.b; this.tone[o + 3] = k;
   }
+  /** Lays the whole patch again, after something was built on it. */
+  again() { this.ci = this.cj = 1e9; }
   update(x: number, z: number) {
     if (!this.mesh.visible) return; this.eye.value.set(x, 0, z); const n = this.n, ci = Math.round(x / this.gap - n / 2), cj = Math.round(z / this.gap - n / 2); if (ci === this.ci && cj === this.cj) return; const oi = this.ci, oj = this.cj; this.ci = ci; this.cj = cj;
     for (let j = cj; j < cj + n; j++) { const row = j >= oj && j < oj + n; for (let i = ci; i < ci + n; i++) { if (row && i >= oi && i < oi + n) { i = oi + n - 1; continue; } this.lay(i, j); } } this.a.needsUpdate = this.b.needsUpdate = true;

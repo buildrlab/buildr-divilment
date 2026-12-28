@@ -156,3 +156,11 @@ Each line is one pass that fixed or added something a player would notice.
 153. What can be seen through a shop window in Charlestown suits the sign over it: a bar in a bar, tables in the bistro, shelves and a counter in the shops.
 154. The big shed on Charlestown's Main Street has a food store's sign, not a made-up name, and the bistro and barber signs can be read from across the road.
 155. The side of a long house is one colour, where it could look like two houses stuck together.
+156. With your back against a house, no slice of its wall stands in the view.
+157. The river and harbour in Sligo have stone walls along them, where the water had been a flat patch on a lawn.
+158. A building on a hill stands on a lower storey with windows, or on a stone base, where there had been a tall blank wall under the shopfront.
+159. Car parks have kerbed beds with trees, arrows on the lanes and more parked cars.
+160. Graves have kerbs, stone chips and flowers, and are of many shapes and stones, with gravel paths between them and a wall round the graveyard.
+161. Goals have nets, and the lines on the pitches are a little wider.
+162. The broad end wall of a big church has tall windows and buttresses, and the end wall of a house has no front door on to the grass.
+163. No grass grows through the corners of a church's gravel yard.

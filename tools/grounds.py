@@ -4,7 +4,7 @@ Usage: python3 grounds.py <folder with landuse.json, infra.json, land.json> <fol
 import gzip, json, math, random, sys, shapely
 from shapely import affinity
 from shapely.geometry import LineString, Point, Polygon, box, shape
-from shapely.ops import split, transform, unary_union
+from shapely.ops import nearest_points, split, transform, unary_union
 from shapely.strtree import STRtree
 SRC, OUT = sys.argv[1], sys.argv[2]
 LON0, LAT0 = -8.795, 53.963
@@ -91,6 +91,14 @@ for name, (lo, la, wx, wz, rad) in TOWNS.items():
             if 'Polygon' in g.geom_type: g = g.boundary
             for q in parts(clear(g, 0.3).simplify(0.2), 'LineString'):
                 if q.length > 1.5: out['walls'].append([('wall', 'hedge', 'fence').index(k)] + [round(v*10) for c in q.coords for v in c])
+    # a graveyard has a wall round it, unless the map has one there already, with a gap on the side of the nearest road
+    built = unary_union([g for k in ('wall', 'hedge', 'fence') for g, _ in got.get(k, [])])
+    for g in parts(graves, 'Polygon'):
+        if g.area < 300: continue
+        near = [roads[i] for i in RT.query(g.buffer(40))]; edge = clear(g.exterior, 0.6).difference(built.buffer(4)).difference(g.buffer(9).boundary.buffer(0.01))
+        if near: edge = edge.difference(nearest_points(g.exterior, unary_union(near))[0].buffer(2.4))
+        for q in parts(edge.simplify(0.2), 'LineString'):
+            if q.length > 1.5: out['walls'].append([3] + [round(v*10) for c in q.coords for v in c])
     for ks, each, lo_, hi_ in (({'wood', 'forest'}, 80, 60, 105), ({'scrub'}, 230, 32, 55)):
         rnd = random.Random(9)
         for q in parts(clear(un(ks), 3).difference(unary_union([tar, stones, fields, graves])), 'Polygon'):

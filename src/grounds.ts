@@ -8,7 +8,7 @@ import { L, ON } from './surface';
 export type Raw = { tar: number[][]; stones: number[][]; bays: [number, number, number][]; pitches: [number, number, number, number, number][]; graves: [number, number, number][]; walls: number[][]; trees: [number, number, number][] };
 export type Yard = { p: number[]; tar: boolean };
 export type Pitch = { x: number; z: number; dx: number; dz: number; l: number; w: number };
-type Plot = { yards: Yard[]; bays: number[][]; pitches: Pitch[]; graves: number[][]; walls: number[][]; trees: number[][] };
+type Plot = { yards: Yard[]; bays: number[][]; pitches: Pitch[]; graves: number[][]; walls: number[][]; trees: number[][]; /** the graves have been looked over, and those on a road or a yard left out */ dug?: boolean };
 
 /** Everything on the ground in one place, sorted by the square of country it stands in. */
 export class Grounds {
@@ -34,7 +34,17 @@ export class Grounds {
 }
 
 const TAR = new THREE.Color(0.46, 0.46, 0.46), STONE = new THREE.Color(0.52, 0.5, 0.47), COURT = new THREE.Color(0.2, 0.36, 0.25), LINE = col('#c9c7bd'), WHITE = col('#dfe0dc'), PLAIN = ['#cfc6b2', '#b9b6ab', '#d9d4c7'].map(col);
-type Site = { w: World; R: Build; N: Build; ox: number; oz: number; solid: number[][]; hedge: (a: number[], b: number[], stone: boolean, id: number) => void; tree: (x: number, z: number, s: number) => void };
+const BLOOM = ['#c2202c', '#e8d23c', '#efeeea', '#d9689a', '#7a4fa8'].map(col), CORD = col('#e9ebe7');
+/** The net of a goal: cords crossing over the back, the sides and the top, held up by two bent poles. at(u, v) is u metres behind the goal line and v along it. */
+function net(N: Build, at: (u: number, v: number) => number[], y: number, half: number) {
+  const cord = (a: number[], b: number[], r: number) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(d[0], d[1], d[2]), s = Math.hypot(d[0], d[2]) > l * 0.1 ? [-d[2], 0, d[0]] : [1, 0, 0], m = Math.hypot(s[0], s[2]) || 1, S = [(s[0] / m) * r, 0, (s[2] / m) * r], t = [d[1] * S[2] - d[2] * S[1], d[2] * S[0] - d[0] * S[2], d[0] * S[1] - d[1] * S[0]].map((v) => v / l); for (const [e, f] of [[S, t], [t, S]]) for (const k of [-1, 1]) { const P = (c: number[], j: number) => [0, 1, 2].map((i) => c[i] + e[i] * k + f[i] * j); const o = e === t ? k : -k; N.quad(P(a, -o), P(b, -o), P(b, o), P(a, o), CORD); } };
+  const P = (u: number, v: number, h: number) => { const [x, z] = at(u, v); return [x, y + h, z]; }, back = 1.9, top = 0.9, tall = 2.4;
+  N.of(L.render); for (const s of [-1, 1]) { cord(P(0, s * half, tall), P(top, s * half, tall), 0.03); cord(P(top, s * half, tall), P(back, s * half, 0), 0.03); } cord(P(top, -half, tall), P(top, half, tall), 0.02); N.fine = true;
+  const n = Math.round((half * 2) / 0.42); for (let i = 0; i <= n; i++) { const v = -half + (i / n) * half * 2; cord(P(0, v, tall), P(top, v, tall), 0.012); cord(P(top, v, tall), P(back, v, 0), 0.012); }
+  for (let i = 1; i < 7; i++) { const f = i / 7, u = back + (top - back) * f, h = tall * f; cord(P(u, -half, h), P(u, half, h), 0.012); for (const s of [-1, 1]) cord(P(0, s * half, h), P(u, s * half, h), 0.012); }
+  for (const s of [-1, 1]) for (const u of [0.45, 0.9, 1.4]) cord(P(u, s * half, 0), P(u, s * half, u <= top ? tall : (tall * (back - u)) / (back - top)), 0.012); N.fine = false;
+}
+type Site = { w: World; R: Build; N: Build; ox: number; oz: number; solid: number[][]; hedge: (a: number[], b: number[], stone: boolean, id: number) => void; tree: (x: number, z: number, s: number) => void; /** a tree set where nothing else may grow */ young: (x: number, z: number, s: number) => void };
 
 /** Lays out one square: tarmac, painted bays, pitches with their goals, headstones, walls and trees. */
 export function layOut(g: Grounds, key: string, s: Site) {
@@ -47,23 +57,38 @@ export function layOut(g: Grounds, key: string, s: Site) {
   for (const y of q.yards) { const p: number[][] = []; for (let i = 0; i < y.p.length; i += 2) p.push([y.p[i], y.p[i + 1]]); R.of(y.tar ? L.tar : L.gravel); lay(p, 0.04, y.tar ? TAR : STONE); }
   R.of(L.tar, ON.paint);
   for (const [x, z, yaw] of q.bays) {
-    const nx = Math.sin(yaw), nz = Math.cos(yaw), at = (a: number, o: number) => [x + nz * a + nx * o, z - nx * a + nz * o]; for (const a of [-1.25, 1.25]) lay([at(a - 0.05, -2.4), at(a + 0.05, -2.4), at(a + 0.05, 2.4), at(a - 0.05, 2.4)], 0.07, LINE);
-    const t = hash(x * 10 | 0, z * 10 | 0); if (t < 0.4) w.bays.set('p' + (x * 10 | 0) + ':' + (z * 10 | 0), [x, z, t < 0.3 ? yaw : yaw + Math.PI]);
+    const pick = hash(x * 10 | 0, (z * 10 | 0) + 77); if (pick < 0.055 && !w.onRoad(x, z, 3) && !w.built(x, z, 3)) { // a kerbed bed with a young tree in place of a parking space
+      const T = yaw, y = w.land(x, z), X = x - ox, Z = z - oz; N.of(L.slab).block(X, y - 0.25, Z, 2.5, 0.4, 4.7, new THREE.Color(0.42, 0.42, 0.41), T); N.of(L.grass).block(X, y - 0.2, Z, 2.2, 0.39, 4.4, new THREE.Color(0.3, 0.42, 0.2), T); s.young(x, z, 0.62 + pick * 3); w.posts.add(x - 3, z - 3, x + 3, z + 3, { x, z, r: 0.3, tree: true }); continue;
+    }
+    const nx = Math.sin(yaw), nz = Math.cos(yaw), at = (a: number, o: number) => [x + nz * a + nx * o, z - nx * a + nz * o]; for (const a of [-1.25, 1.25]) lay([at(a - 0.06, -2.4), at(a + 0.06, -2.4), at(a + 0.06, 2.4), at(a - 0.06, 2.4)], 0.07, LINE);
+    const t = hash(x * 10 | 0, z * 10 | 0); { // now and then an arrow on the lane that the space opens on to
+      const [cx, cz] = at(0, 5.4); if (pick > 0.9 && g.covers(cx, cz) && !w.onRoad(cx, cz, 2)) { const A = (a: number, o: number) => { const e = pick > 0.95 ? 1 : -1; return [cx + nz * a * e + nx * o, cz - nx * a * e + nz * o]; }; lay([A(-1.5, -0.09), A(0.4, -0.09), A(0.4, 0.09), A(-1.5, 0.09)], 0.07, LINE); lay([A(0.4, -0.42), A(1.5, 0), A(0.4, 0.42)], 0.07, LINE); } }
+    if (t < 0.55) w.bays.set('p' + (x * 10 | 0) + ':' + (z * 10 | 0), [x, z, t < 0.42 ? yaw : yaw + Math.PI]);
   }
   for (const p of q.pitches) {
     const at = (u: number, v: number) => [p.x + p.dx * u - p.dz * v, p.z + p.dz * u + p.dx * v], U = p.l / 2, V = p.w / 2, hard = p.l < 40;
     if (hard) { R.of(L.tar); for (let u = -U; u < U - 0.1; u += p.l / 6) for (let v = -V; v < V - 0.1; v += p.w / 4) lay([at(u, v), at(u + p.l / 6, v), at(u + p.l / 6, v + p.w / 4), at(u, v + p.w / 4)], 0.045, COURT); }
-    R.of(L.tar, ON.paint); const line = (u0: number, v0: number, u1: number, v1: number) => { const l = Math.hypot(u1 - u0, v1 - v0), n = Math.max(1, Math.ceil(l / 3)), a = ((v1 - v0) / l) * 0.06, b = ((u1 - u0) / l) * 0.06; for (let k = 0; k < n; k++) { const f = (t: number, d: number) => at(u0 + (u1 - u0) * t + a * d, v0 + (v1 - v0) * t - b * d); lay([f(k / n, -1), f((k + 1) / n, -1), f((k + 1) / n, 1), f(k / n, 1)], 0.075, WHITE); } }, e = hard ? 0.4 : 1.5, A = U - e, B = V - e;
+    R.of(L.tar, ON.paint); const line = (u0: number, v0: number, u1: number, v1: number) => { const l = Math.hypot(u1 - u0, v1 - v0), n = Math.max(1, Math.ceil(l / 3)), a = ((v1 - v0) / l) * 0.075, b = ((u1 - u0) / l) * 0.075; for (let k = 0; k < n; k++) { const f = (t: number, d: number) => at(u0 + (u1 - u0) * t + a * d, v0 + (v1 - v0) * t - b * d); lay([f(k / n, -1), f((k + 1) / n, -1), f((k + 1) / n, 1), f(k / n, 1)], 0.075, WHITE); } }, e = hard ? 0.4 : 1.5, A = U - e, B = V - e;
     for (const k of [-1, 1]) { line(-A, k * B, A, k * B); line(k * A, -B, k * A, B); } line(0, -B, 0, B); const r = Math.min(9.15, B * 0.32); for (let k = 0; k < 20; k++) { const a = (k / 20) * 6.2832, c = ((k + 1) / 20) * 6.2832; line(Math.cos(a) * r, Math.sin(a) * r, Math.cos(c) * r, Math.sin(c) * r); }
     if (p.l < 40) continue; const wide = Math.min(20, B * 0.62), deep = Math.min(16.5, A * 0.3), goal = Math.min(3.66, B * 0.16), gaelic = p.l > 118;
-    for (const k of [-1, 1]) { line(k * A, -wide, k * (A - deep), -wide); line(k * (A - deep), -wide, k * (A - deep), wide); line(k * (A - deep), wide, k * A, wide); N.of(L.render); const post = (v: number, tall: number) => { const [x, z] = at(k * A, v); N.block(x - ox, w.land(x, z) - 0.1, z - oz, 0.11, tall + 0.1, 0.11, WHITE); w.posts.add(x - 1, z - 1, x + 1, z + 1, { x, z, r: 0.12 }); }; post(-goal, gaelic ? 7 : 2.44); post(goal, gaelic ? 7 : 2.44); const [x, z] = at(k * A, 0); N.block(x - ox, w.land(x, z) + 2.39, z - oz, goal * 2, 0.1, 0.1, WHITE, -Math.atan2(p.dx, -p.dz)); }
+    for (const k of [-1, 1]) { line(k * A, -wide, k * (A - deep), -wide); line(k * (A - deep), -wide, k * (A - deep), wide); line(k * (A - deep), wide, k * A, wide); N.of(L.render); const post = (v: number, tall: number) => { const [x, z] = at(k * A, v); N.block(x - ox, w.land(x, z) - 0.1, z - oz, 0.11, tall + 0.1, 0.11, WHITE); w.posts.add(x - 1, z - 1, x + 1, z + 1, { x, z, r: 0.12 }); }; post(-goal, gaelic ? 7 : 2.44); post(goal, gaelic ? 7 : 2.44); const [x, z] = at(k * A, 0); N.block(x - ox, w.land(x, z) + 2.39, z - oz, goal * 2, 0.1, 0.1, WHITE, -Math.atan2(p.dx, -p.dz)); net(N, (u, v) => { const [X, Z] = at(k * (A + u), v); return [X - ox, Z - oz]; }, w.land(x, z), goal); }
   }
+  if (!q.dug) { q.dug = true; q.graves = q.graves.filter(([x, z]) => !w.onRoad(x, z, 1.2) && !w.paved(x, z)); }
+  const trod = new Set<string>();
   for (const [x, z, a] of q.graves) {
-    if (w.onRoad(x, z, 1.2) || w.paved(x, z)) continue; const r = hash(x * 10 | 0, z * 10 | 0), y = w.land(x, z), X = x - ox, Z = z - oz, dark = r > 0.62, c = dark ? new THREE.Color(0.16, 0.16, 0.17) : new THREE.Color(0.42 + r * 0.2, 0.42 + r * 0.2, 0.41 + r * 0.18), T = a - Math.PI / 2, tall = 0.75 + ((r * 7) % 1) * 0.45;
-    N.of(L.slab); if (r < 0.16) { N.block(X, y - 0.1, Z, 0.55, 0.38, 0.4, c, T, 0.8); N.block(X, y + 0.25, Z, 0.15, 1.05, 0.12, c, T); N.block(X, y + 0.85, Z, 0.6, 0.14, 0.11, c, T); } else { N.block(X, y - 0.1, Z, 0.95, 0.22, 0.34, c, T); N.block(X, y + 0.1, Z, 0.78, tall, 0.11, c, T, r < 0.4 ? 0.86 : 1); }
+    const r = hash(x * 10 | 0, z * 10 | 0), r2 = hash(z * 10 | 0, (x * 10 | 0) + 5), dx = Math.sin(a), dz = -Math.cos(a), u = x * dx + z * dz, v = z * dx - x * dz, seat = (((u % 25.3) + 25.3) % 25.3), P = (U: number, V: number) => [U * dx - V * dz, U * dz + V * dx];
+    // a gravel path runs through the rows every eleven graves
+    if (seat < 4.7) { const c = u - seat + 1.2, k = Math.round(c) + ',' + Math.round(v / 3.9); if (!trod.has(k)) { trod.add(k); R.of(L.gravel); lay([P(c - 1, v - 2), P(c + 1, v - 2), P(c + 1, v + 2), P(c - 1, v + 2)], 0.05, STONE); w.laid.add(x - 7, z - 7, x + 7, z + 7, { ax: P(c, v - 2)[0], az: P(c, v - 2)[1], bx: P(c, v + 2)[0], bz: P(c, v + 2)[1], r: 1.15 }); } if (seat < 2.5) continue; }
+    const y = w.land(x, z), X = x - ox, Z = z - oz, T = a - Math.PI / 2, lean = T + (r2 - 0.5) * 0.09, c = r > 0.72 ? new THREE.Color(0.1, 0.1, 0.11) : r > 0.6 ? new THREE.Color(0.3, 0.17, 0.15) : new THREE.Color(0.36 + r * 0.26, 0.36 + r * 0.26, 0.35 + r * 0.23), tall = 0.7 + ((r * 7) % 1) * 0.5, wide = 0.62 + r2 * 0.3;
+    N.of(L.slab); if (r < 0.2) { const h = 0.7 + r2 * 0.6; N.block(X, y - 0.1, Z, 0.62, 0.36, 0.46, c, lean, 0.8); N.block(X, y + 0.25, Z, 0.16, h + 0.3, 0.13, c, lean); N.block(X, y + 0.05 + h, Z, 0.58, 0.14, 0.12, c, lean); }
+    else if (r > 0.9) { N.block(X, y - 0.1, Z, 1.5, 0.24, 0.36, c, lean); for (const e of [-0.36, 0.36]) N.block(X + dx * e, y + 0.13, Z + dz * e, 0.66, tall, 0.11, c, lean, 0.94); }
+    else { N.block(X, y - 0.1, Z, wide + 0.18, 0.22, 0.34, c, lean); N.block(X, y + 0.1, Z, wide, tall, 0.11, c, lean); if (r2 < 0.6) N.block(X, y + 0.1 + tall, Z, wide, 0.16, 0.11, c, lean, 0.45); }
+    // most have a kerb round the plot, with stone chips inside and something left in front of the stone
+    const m = P(u, v + 1.2), my = w.land(m[0], m[1]); if (r2 > 0.26) { N.of(L.slab).block(m[0] - ox, my - 0.12, m[1] - oz, Math.max(0.95, wide + 0.2), 0.26, 1.95, c.clone().multiplyScalar(r > 0.6 ? 1.6 : 0.9), T); N.of(L.gravel).block(m[0] - ox, my - 0.12, m[1] - oz, Math.max(0.78, wide), 0.275, 1.78, [new THREE.Color(0.95, 0.95, 0.93), new THREE.Color(0.5, 0.5, 0.48), new THREE.Color(0.36, 0.48, 0.38)][(r * 31 | 0) % 3], T); w.laid.add(x - 3, z - 3, x + 3, z + 3, { ax: P(u, v + 0.4)[0], az: P(u, v + 0.4)[1], bx: P(u, v + 2)[0], bz: P(u, v + 2)[1], r: 0.55 }); }
+    if (r2 > 0.55) { const f = P(u + (r2 - 0.75) * 0.8, v + 0.45), fx = f[0] - ox, fz = f[1] - oz, h = my + (r2 > 0.26 ? 0.14 : 0); N.of(L.slab).block(fx, h, fz, 0.17, 0.16, 0.17, new THREE.Color(0.3, 0.29, 0.27), T, 1.2); N.fine = true; N.of(L.render).block(fx, h + 0.15, fz, 0.2, 0.13, 0.2, new THREE.Color(0.05, 0.13, 0.03), T + 0.4, 1.3); for (let k = 0; k < 5; k++) N.block(fx + Math.cos(k * 2.4) * 0.1, h + 0.25 + (k % 3) * 0.03, fz + Math.sin(k * 2.4) * 0.1, 0.075, 0.07, 0.075, BLOOM[((r * 97 | 0) + (k % 2)) % BLOOM.length], k); N.fine = false; }
   }
   for (const [k, ax, az, bx, bz] of q.walls) {
-    if (k > 0 || hash(ax | 0, 3) < 0.45) { s.hedge([ax, az], [bx, bz], k !== 1, (ax * 7 + az) | 0); continue; }
+    if (k !== 3 && (k > 0 || hash(ax | 0, 3) < 0.45)) { s.hedge([ax, az], [bx, bz], k !== 1, (ax * 7 + az) | 0); continue; }
     const l = Math.hypot(bx - ax, bz - az), x = (ax + bx) / 2, z = (az + bz) / 2, y = Math.min(w.land(ax, az), w.land(bx, bz)), top = Math.max(w.land(ax, az), w.land(bx, bz)) + 1 - y, T = -Math.atan2(bz - az, bx - ax);
     N.of(L.render).block(x - ox, y - 0.2, z - oz, l + 0.02, top + 0.2, 0.2, PLAIN[Math.abs((ax / 40) | 0) % 3], T); N.of(L.slab).block(x - ox, y + top, z - oz, l + 0.03, 0.07, 0.3, new THREE.Color(0.4, 0.4, 0.39), T); s.solid.push([x, z, l / 2, ax, az, bx, bz, 1]);
   }
