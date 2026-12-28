@@ -185,3 +185,8 @@ Each line is one pass that fixed or added something a player would notice.
 182. More of the houses outside Charlestown have plain or pebbled plaster and fewer have stone or brick, which is how most Irish streets look, and bricks are smaller.
 183. The river walls in Sligo are dark weathered stone.
 184. The shapes and shaders that used to be worked out just after Play are worked out while the title is up.
+185. When a phone falls a little behind, the picture gets slightly softer instead of slowing. On a simulated iPhone Charlestown's Main Street went from about 45 to between 54 and 59 frames a second. The Sligo car park hardly changed.
+186. Parked cars have round wheels, and the ones within 26 metres have four times the detail they had.
+187. Rivers and lakes after dark catch the light of the sky and long shaking streaks from the lamps.
+188. The place where you start is built while the title is up, so there is less waiting after Play.
+189. Two passers-by with the same face and clothes no longer turn up side by side.

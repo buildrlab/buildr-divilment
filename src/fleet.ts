@@ -60,18 +60,24 @@ export const MAKERS = [
   ['Plane', 'osmosikum', 'cedc8a07370747f7b0d14400cdf2faf9'],
 ];
 /** The same vehicle in far fewer pieces, with its wheels, its windows and the shade beneath it in one. The corners that are kept are the real ones, so the shape and the shine stay the same. */
-/** How many pieces a car in a car park has: near, then far. */
-export const ROWS = [1500, 420];
+/** How many pieces a car in a car park has: close by, further off, then far. */
+export const ROWS = [6000, 1800, 600];
 const made = new Map<string, THREE.BufferGeometry>();
 export function rough(kind: string, rad: number, base: number, goal: number, back = rad) { const key = [kind, rad, base, goal, back].join(); if (!made.has(key)) { const g = simpler(kind, rad, base, goal, back); if (!g) return null; made.set(key, g); } return made.get(key); }
 function simpler(kind: string, rad: number, base: number, goal: number, back: number) {
   const k = WEARS[kind], p = k && geos[k]; if (!p) return null; const I = FLEET[k], P: number[] = [], N: number[] = [], D: number[] = [], X: number[] = [];
-  for (const [g, dy, dz, dark, part] of [[p.far || p.body, 0, 0, 0, 0.68], [p.front, rad, base / 2, 0, 0.1], [p.rear, back, -base / 2, 0, 0.1], [p.glass, 0, 0, 1, 0.12]] as [THREE.BufferGeometry, number, number, number, number][]) {
+  for (const [g, dy, dz, dark, part] of [[goal > 3000 ? p.body : p.far || p.body, 0, 0, 0, 0.86], [p.glass, 0, 0, 1, 0.14]] as [THREE.BufferGeometry, number, number, number, number][]) {
     if (!g) continue; const a = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal, d = g.attributes.dye, look = new Float32Array(a.count * 7); for (let i = 0; i < a.count; i++) look.set([n.getX(i), n.getY(i), n.getZ(i), d.getW(i) / 4, d.getX(i) / 255, d.getY(i) / 255, d.getZ(i) / 255], i * 7);
     const all = Uint32Array.from(g.index.array), [ix] = MeshoptSimplifier.simplifyWithAttributes(all, a.array as Float32Array, 3, look, 7, [0.25, 0.25, 0.25, 0.6, 0.3, 0.3, 0.3], null, Math.min(all.length, Math.round(goal * part) * 3), 1, ['Prune', 'Permissive']), to = new Map<number, number>();
     for (const i of ix) { let q = to.get(i); if (q === undefined) { to.set(i, (q = P.length / 3)); P.push(a.getX(i), a.getY(i) + dy, a.getZ(i) + dz); N.push(n.getX(i), n.getY(i), n.getZ(i)); if (dark) D.push(24, 30, 35, 2); else D.push(d.getX(i), d.getY(i), d.getZ(i), d.getW(i)); } X.push(q); }
   }
-  { const o = P.length / 3, w = I.wid / 2 + 0.05, l = I.len / 2 + 0.05; for (const [x, z] of [[-w, -l], [w, -l], [w, l], [-w, l]]) { P.push(x, 0.035, z); N.push(0, 1, 0); D.push(9, 9, 10, 1); } X.push(o, o + 2, o + 1, o, o + 3, o + 2); }
+  // wheels are drawn afresh, since a round thing loses its shape first: a tyre, and a plate as bright as the real one
+  for (const [g, dy, dz] of [[p.front, rad, base / 2], [p.rear, back, -base / 2]] as [THREE.BufferGeometry, number, number][]) { if (!g) continue; const a = g.attributes.position; let x1 = 0, x0 = 9, R = 0; const hub = [104, 107, 110, 1]; for (let i = 0; i < a.count; i++) { const x = Math.abs(a.getX(i)), q = Math.hypot(a.getY(i), a.getZ(i)); x1 = Math.max(x1, x); if (q > R) R = q; } for (let i = 0; i < a.count; i++) { const q = Math.hypot(a.getY(i), a.getZ(i)); if (q > R * 0.9) x0 = Math.min(x0, Math.abs(a.getX(i))); }
+    const n = goal > 3000 ? 18 : goal > 1000 ? 12 : 8, v = (x: number, y: number, z: number, N0: number[], c: number[]) => { P.push(x, y + dy, z + dz); N.push(...N0); D.push(...c); return P.length / 3 - 1; }, T = [15, 15, 16, 1]; for (const e of [-1, 1]) for (let k = 0; k < n; k++) { const [A, B] = [k, k + 1].map((i) => [Math.cos((i / n) * 6.28319), Math.sin((i / n) * 6.28319)]), face = (q: number[]) => (e > 0 ? X.push(q[0], q[1], q[2]) : X.push(q[0], q[2], q[1])), at = (x: number, r: number, c: number[], C: number[], f: number[]) => v(e * x, C[0] * r, C[1] * r, f, c), S = [e, 0, 0];
+      { const q = [at(x1 - 0.02, R, T, A, [0, A[0], A[1]]), at(x1 - 0.02, R, T, B, [0, B[0], B[1]]), at(x0, R, T, B, [0, B[0], B[1]]), at(x0, R, T, A, [0, A[0], A[1]])]; face([q[0], q[2], q[1]]); face([q[0], q[3], q[2]]); }
+      { const q = [at(x1, R * 0.68, T, A, S), at(x1 - 0.02, R, T, A, S), at(x1 - 0.02, R, T, B, S), at(x1, R * 0.68, T, B, S)]; face([q[0], q[1], q[2]]); face([q[0], q[2], q[3]]); }
+      { const q = [at(x1 - 0.05, 0, hub, A, S), at(x1 - 0.015, R * 0.68, hub, A, S), at(x1 - 0.015, R * 0.68, hub, B, S)]; face(q); } } }
+  { const o = P.length / 3, w = I.wid / 2 - 0.08, l = I.len / 2 - 0.1; for (const [x, z] of [[-w, -l], [w, -l], [w, l], [-w, l]]) { P.push(x, 0.035, z); N.push(0, 1, 0); D.push(9, 9, 10, 1); } X.push(o, o + 2, o + 1, o, o + 3, o + 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('dye', new THREE.Float32BufferAttribute(D, 4)); g.setIndex(X); return g;
 }
 export const roughMat = metal('#ffffff', 2);
@@ -80,7 +86,7 @@ export function lights(tip: THREE.Object3D, colour: string, on: boolean) { const
 /** Makes the plain shapes one at a time while the title is up, so that nothing waits for them after Play. */
 export async function prepare(rows: () => (() => void)[]) { for (const f of [...Object.keys(WEARS).filter((k) => k !== 'plane' && geos[WEARS[k]]?.front).map((k) => () => void plain(k, WEARS[k])), ...rows()]) { await new Promise((r) => setTimeout(r, 30)); f(); } }
 /** One of each surface, so that they are ready to draw before the vehicles themselves arrive. */
-export function samples() { const g = new THREE.Group(); for (const m of [coat('#ffffff', 0), glass]) { const q = new THREE.Mesh(nothing, m); q.castShadow = q.receiveShadow = m !== glass; q.frustumCulled = false; g.add(q); } { const q = new THREE.InstancedMesh(nothing, roughMat, 1); q.setColorAt(0, new THREE.Color('#fff')); q.receiveShadow = true; q.frustumCulled = false; g.add(q); } return g; }
+export function samples() { const g = new THREE.Group(); for (const m of [coat('#ffffff', 0), glass, unseen]) { const q = new THREE.Mesh(nothing, m); q.castShadow = q.receiveShadow = m !== glass; q.frustumCulled = false; g.add(q); } { const q = new THREE.InstancedMesh(nothing, roughMat, 1); q.setColorAt(0, new THREE.Color('#fff')); q.receiveShadow = true; q.frustumCulled = false; g.add(q); } return g; }
 const signGeo = new THREE.PlaneGeometry(1.5, 0.22);
 /** The lit board over a bus driver's window. */
 function sign(t: string) { const k = 'sign' + t; if (!plates.has(k)) { const c = document.createElement('canvas'); c.width = 512; c.height = 76; const q = c.getContext('2d'); q.fillStyle = '#08090a'; q.fillRect(0, 0, 512, 76); q.fillStyle = '#ffb13c'; q.font = '600 52px "Barlow Condensed",sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(t, 256, 41); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; plates.set(k, new THREE.MeshStandardMaterial({ map: x, emissive: '#ffffff', emissiveMap: x, emissiveIntensity: 0.7, roughness: 0.3 })); } return plates.get(k); }
@@ -91,7 +97,7 @@ export const WEARS: Record<string, string> = { hatch: 'hatch', saloon: 'saloon',
 /** How far out the bodywork comes in the middle, at one height. */
 const found = new Map<string, number>(); function ends(k: string, y: number, e: number, on = 'body') { const key = k + y + e + on; if (!found.has(key)) { const a = geos[k][on].attributes.position.array; let z = 0; for (let i = 0; i < a.length; i += 3) if (Math.abs(a[i]) < (on === 'body' ? 0.3 : 0.8) && Math.abs(a[i + 1] - y) < (on === 'body' ? 0.09 : 0.3) && a[i + 2] * e > z) z = a[i + 2] * e; found.set(key, z * e); } return found.get(key); }
 const plainer = new Map<string, THREE.BufferGeometry>();
-function plain(kind: string, k: string) { if (!plainer.has(k)) plainer.set(k, rough(kind, FLEET[k].front, FLEET[k].base, 2200, FLEET[k].rear)); return plainer.get(k); }
+function plain(kind: string, k: string) { if (!plainer.has(k)) plainer.set(k, rough(kind, FLEET[k].front, FLEET[k].base, 2600, FLEET[k].rear)); return plainer.get(k); }
 /** A shape that is never seen itself and only throws a shadow: the plain vehicle does that as well as the detailed one. */
 const unseen = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 export function dressed(kind: string, colour: string, reg = '') {

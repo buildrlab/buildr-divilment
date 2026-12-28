@@ -106,6 +106,7 @@ vec3 above(vec3 r){float y=max(r.y,.004);vec2 p=vec2(.5+(atan(r.z,r.x)-atan(sun.
 void main(){vec2 p=vW.xz;float d=distance(cameraPosition,vW);open=smoothstep(-8800.,-9600.,p.y)*(1.-smoothstep(3300.,4200.,p.x))*.8;gust=.55+.9*smoothstep(.3,.75,ns(p*.035+time*.05));float e=.05+d*.0045,k=1./(1.+d*.012);float a=wv(p);vec3 n=normalize(vec3((a-wv(p+vec2(e,0)))/e*k,1.,(a-wv(p+vec2(0,e)))/e*k));
 vec3 v=normalize(cameraPosition-vW);float nv=max(dot(n,v),0.),fr=.025+.975*pow(1.-nv,5.);fr=mix(fr,.6*fr+.1,smoothstep(80.,900.,d)*.6);vec3 r=reflect(-v,n);r.y=abs(r.y);
 vec3 up=above(r);float bank=(1.-open)*(1.-smoothstep(.02,.1+.05*ns(vec2(atan(r.x,r.z)*14.,1.)),r.y));up=mix(up,vec3(.035,.05,.018)*bright*1.5,bank*.75*(1.-smoothstep(150.,600.,d)));
+/* after dark: the last light of the sky, and the lamps of the street drawn out in long shaking streaks */float dark=1.-smoothstep(.3,.8,bright);up+=dark*(vec3(.022,.03,.05)+vec3(1.,.7,.36)*(1.-open*.8)*.5*exp(-r.y*9.)*smoothstep(.66,.9,ns(vec2(atan(r.x,r.z)*13.,3.))));
 vec3 bed=mix(vec3(.042,.034,.016),vec3(.012,.05,.056),open)*bright*(.8+.5*ns(p*.05));vec3 c=mix(bed,up,fr);
 float sp=pow(max(dot(r,normalize(sun)),0.),420.);c+=vec3(1.,.93,.8)*sp*3.*bright*mixd.x;float cr=open*smoothstep(1.28,1.5,a)*smoothstep(.45,.7,ns(p*1.7+time*.3))*(1.-smoothstep(60.,500.,d));c=mix(c,vec3(.85)*bright,cr*.6);
 gl_FragColor=vec4(c,mix(.86,1.,fr));
@@ -446,7 +447,17 @@ gl_FragColor=vec4(c,mix(.86,1.,fr));
   }
   private make(i: number, j: number): Chunk { const m = this.making(i, j); for (;;) { const q = m.next(); if (q.done === true) return q.value; } }
   /** The square being built now, and the parts of it that still have to be shown: one a frame, because each has to be sent to the graphics chip. */
-  private job: { k: string; m: Generator<void, Chunk>; c: Chunk; show: THREE.Object3D[]; last: THREE.Object3D } = null;
+  private job: { k: string; m: Generator<void, Chunk>; c: Chunk; show: THREE.Object3D[]; last: THREE.Object3D; spare?: boolean } = null;
+  /** Squares built ahead of time, for a place the player is about to be. */
+  private spare = new Map<string, Chunk>(); private take(i: number, j: number) { const k = i + ',' + j, c = this.spare.get(k); if (!c) return this.make(i, j); this.spare.delete(k); this.root.add(c.g); return c; }
+  /** Builds the country round a place a little at a time while nothing else is being built. True once it is all there. */
+  stock(x: number, z: number) {
+    const R = this.radius, ci = Math.floor(x / CH), cj = Math.floor(z / CH), has = (i: number, j: number) => this.chunks.has(i + ',' + j) || this.spare.has(i + ',' + j); if (this.job && !this.job.spare) return false;
+    if (!this.job) for (let r = 0; r <= R && !this.job; r++) for (let i = ci - r; i <= ci + r && !this.job; i++) for (let j = cj - r; j <= cj + r; j++) if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) === r && !has(i, j)) { this.job = { k: i + ',' + j, m: this.making(i, j), c: null, show: [], last: null, spare: true }; break; } if (!this.job) return true;
+    const q = this.job, t = performance.now(); while (performance.now() - t < 4) { const n = q.m.next(); if (n.done === true) { this.root.remove(n.value.g); this.spare.set(q.k, n.value); this.job = null; break; } } return false;
+  }
+  /** Lets go of what was built ahead and not used. */
+  tidy() { for (const c of this.spare.values()) for (const m of c.g.children) (m as THREE.Mesh).geometry.dispose(); this.spare.clear(); }
   private drop() { const q = this.job; this.job = null; if (q?.c) { this.root.remove(q.c.g); for (const m of q.c.g.children) (m as THREE.Mesh).geometry.dispose(); } }
   private work(ms: number) {
     const q = this.job, t = performance.now(); if (q.last) { q.last.frustumCulled = true; q.last = null; }
@@ -458,8 +469,8 @@ gl_FragColor=vec4(c,mix(.86,1.,fr));
     const R = this.radius, ci = Math.floor((x + ahead.x) / CH), cj = Math.floor((z + ahead.z) / CH);
     for (const [k, c] of this.chunks) if (Math.max(Math.abs(c.i - ci), Math.abs(c.j - cj)) > R + 1) { this.root.remove(c.g); for (const m of c.g.children) (m as THREE.Mesh).geometry.dispose(); this.chunks.delete(k); this.onChunk(c, false); }
     if (all && this.job) this.drop(); let best: [number, number] = null, bd = 1e9; const px = x / CH - 0.5, pz = z / CH - 0.5;
-    for (let i = ci - R; i <= ci + R; i++) for (let j = cj - R; j <= cj + R; j++) { if (this.chunks.has(i + ',' + j)) continue; if (all) { const c = this.make(i, j); this.chunks.set(i + ',' + j, c); this.onChunk(c, true); } else { const d = Math.hypot(i - px, j - pz); if (d < bd) { bd = d; best = [i, j]; } } }
-    if (best && bd < 1) { this.drop(); const c = this.make(...best); this.chunks.set(best.join(','), c); this.onChunk(c, true); } else if (best) { const q = this.job && this.job.k.split(',').map(Number); if (q && Math.max(Math.abs(q[0] - ci), Math.abs(q[1] - cj)) > R + 1) this.drop(); this.job ||= { k: best.join(','), m: this.making(...best), c: null, show: [], last: null }; this.work(bd < 1.6 ? 8 : 2.5); }
+    for (let i = ci - R; i <= ci + R; i++) for (let j = cj - R; j <= cj + R; j++) { if (this.chunks.has(i + ',' + j)) continue; if (all || this.spare.has(i + ',' + j)) { const c = this.take(i, j); this.chunks.set(i + ',' + j, c); this.onChunk(c, true); } else { const d = Math.hypot(i - px, j - pz); if (d < bd) { bd = d; best = [i, j]; } } }
+    if (best && bd < 1) { this.drop(); const c = this.take(...best); this.chunks.set(best.join(','), c); this.onChunk(c, true); } else if (best) { if (this.job?.spare) this.drop(); const q = this.job && this.job.k.split(',').map(Number); if (q && Math.max(Math.abs(q[0] - ci), Math.abs(q[1] - cj)) > R + 1) this.drop(); this.job ||= { k: best.join(','), m: this.making(...best), c: null, show: [], last: null }; this.work(bd < 1.6 ? 8 : 2.5); }
     // hedges and trees further off are drawn with fewer leaves
     for (const c of this.chunks.values()) for (const o of c.g.children) { const m = o as THREE.Mesh, g = m.geometry, b = g.boundingSphere; if (!g.userData.core) continue; const d = Math.hypot(c.i * CH + b.center.x - x, c.j * CH + b.center.z - z) - b.radius; g.drawRange.count = d > (m.material === this.mats.leaves ? 40 : 110) ? g.userData.core : Infinity; m.castShadow = d < 80; }
     // the far land shows only where the near land isn't built yet
