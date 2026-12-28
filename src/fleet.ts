@@ -25,7 +25,11 @@ function metal(colour: string, livery = 0) {
   m.onBeforeCompile = (q) => {
     q.uniforms.night = shared.night; q.uniforms.glow = shared.glow; q.uniforms.livery = { value: livery };
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD_V).replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 sc=dye.rgb/255.;vDye=mix(sc/12.92,pow((sc+.055)/1.055,vec3(2.4)),step(.04045,sc));vKind=dye.a;vP=position;vPN=normal;');
-    q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\n' + HEAD_F).replace('#include <color_fragment>', `float kd=floor(vKind+.5);if(kd>6.5)kd=vKind>7.5?8.:7.;vec3 base=kd<.5?diffuse:kd>7.5?diffuse*(.25+1.1*vDye.g):vDye;
+    q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\n' + HEAD_F).replace('#include <color_fragment>', `float kd=floor(vKind+.5);if(kd>6.5)kd=vKind>7.5?8.:7.;vec3 paint=diffuse;
+#ifdef USE_COLOR
+paint*=vColor.rgb;
+#endif
+vec3 base=kd<.5?paint:kd>7.5?paint*(.25+1.1*vDye.g):vDye;
 if(livery>.5&&kd<.5&&abs(vPN.x)>.55&&vP.y>.5&&vP.y<.79){vec2 c=floor(vec2(vP.z/.38,(vP.y-.5)/.145));base=mod(c.x+c.y,2.)<.5?vec3(.011,.05,.33):vec3(.77,.78,.02);}
 diffuseColor.rgb=base;diffuseColor.rgb*=mix(.5,1.,smoothstep(.12,.5,vP.y+(livery<-.5?1.:0.)));`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=kd<.5?.2:kd<1.5?.86:kd<2.5?.22:kd<3.5?.2:kd<6.5?.1:.62;')
@@ -54,8 +58,21 @@ export const MAKERS = [
   ['Generic Japan pickup', 'DanielZhabotinsky', 'ca1962844c344c048d5dd90d5750a610'],
   ['Plane', 'osmosikum', 'cedc8a07370747f7b0d14400cdf2faf9'],
 ];
+/** The same vehicle in a few hundred pieces, wheels, windows and the shade beneath it in one, for rows of parked cars seen from across a car park. */
+export function rough(kind: string, rad: number, base: number, cell = 0.15, back = rad) {
+  const k = WEARS[kind], p = k && geos[k]; if (!p) return null; const I = FLEET[k], P: number[] = [], N: number[] = [], D: number[] = [], W: number[] = [], X: number[] = [], at = new Map<string, number>(), done = new Set<string>();
+  for (const [g, dy, dz, dark] of [[p.far || p.body, 0, 0, 0], [p.front, rad, base / 2, 0], [p.rear, back, -base / 2, 0], [p.glass, 0, 0, 1]] as [THREE.BufferGeometry, number, number, number][]) {
+    if (!g) continue; const a = g.attributes.position, n = g.attributes.normal, d = g.attributes.dye, to: number[] = [];
+    for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i) + dy, z = a.getZ(i) + dz, kd = dark ? 2 : Math.floor(d.getW(i) + 0.5), key = [Math.round(x / cell), Math.round(y / cell), Math.round(z / cell), kd].join(); let q = at.get(key); if (q === undefined) { q = W.length; at.set(key, q); P.push(0, 0, 0); N.push(0, 0, 0); W.push(0); if (dark) D.push(24, 30, 35, 2); else D.push(d.getX(i), d.getY(i), d.getZ(i), d.getW(i)); } P[q * 3] += x; P[q * 3 + 1] += y; P[q * 3 + 2] += z; N[q * 3] += n.getX(i); N[q * 3 + 1] += n.getY(i); N[q * 3 + 2] += n.getZ(i); W[q]++; to.push(q); }
+    const ix = g.index; for (let i = 0; i < ix.count; i += 3) { const u = to[ix.getX(i)], v = to[ix.getX(i + 1)], w = to[ix.getX(i + 2)]; if (u === v || v === w || u === w) continue; const key = [u, v, w].sort((q, r) => q - r).join(); if (done.has(key)) continue; done.add(key); X.push(u, v, w); }
+  }
+  for (let i = 0; i < W.length; i++) { for (let c = 0; c < 3; c++) P[i * 3 + c] /= W[i]; const l = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1; for (let c = 0; c < 3; c++) N[i * 3 + c] /= l; }
+  { const o = W.length, w = I.wid / 2 + 0.05, l = I.len / 2 + 0.05; for (const [x, z] of [[-w, -l], [w, -l], [w, l], [-w, l]]) { P.push(x, 0.035, z); N.push(0, 1, 0); D.push(9, 9, 10, 1); } X.push(o, o + 2, o + 1, o, o + 3, o + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('dye', new THREE.Float32BufferAttribute(D, 4)); g.setIndex(X); return g;
+}
+export const roughMat = metal('#ffffff', 0);
 /** One of each surface, so that they are ready to draw before the vehicles themselves arrive. */
-export function samples() { const g = new THREE.Group(); for (const m of [coat('#ffffff', 0), glass]) { const q = new THREE.Mesh(nothing, m); q.castShadow = q.receiveShadow = m !== glass; q.frustumCulled = false; g.add(q); } return g; }
+export function samples() { const g = new THREE.Group(); for (const m of [coat('#ffffff', 0), glass]) { const q = new THREE.Mesh(nothing, m); q.castShadow = q.receiveShadow = m !== glass; q.frustumCulled = false; g.add(q); } { const q = new THREE.InstancedMesh(nothing, roughMat, 1); q.setColorAt(0, new THREE.Color('#fff')); q.receiveShadow = true; q.frustumCulled = false; g.add(q); } return g; }
 const signGeo = new THREE.PlaneGeometry(1.5, 0.22);
 /** The lit board over a bus driver's window. */
 function sign(t: string) { const k = 'sign' + t; if (!plates.has(k)) { const c = document.createElement('canvas'); c.width = 512; c.height = 76; const q = c.getContext('2d'); q.fillStyle = '#08090a'; q.fillRect(0, 0, 512, 76); q.fillStyle = '#ffb13c'; q.font = '600 52px "Barlow Condensed",sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(t, 256, 41); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; plates.set(k, new THREE.MeshStandardMaterial({ map: x, emissive: '#ffffff', emissiveMap: x, emissiveIntensity: 0.7, roughness: 0.3 })); } return plates.get(k); }
@@ -65,8 +82,9 @@ const AT: Record<string, [number, number]> = { hatch: [0.4, 0.62], saloon: [0.27
 export const WEARS: Record<string, string> = { hatch: 'hatch', saloon: 'saloon', garda: 'saloon', sport: 'sport', spud: 'sport', jeep: 'jeep', tractor: 'tractor', quad: 'quad', van: 'van', magpie: 'van', icecream: 'icecream', bus: 'bus', lorry: 'lorry', plane: 'plane', sheep: 'pickup', pope: 'pickup', fire: 'fire' };
 /** How far out the bodywork comes in the middle, at one height. */
 const found = new Map<string, number>(); function ends(k: string, y: number, e: number, on = 'body') { const key = k + y + e + on; if (!found.has(key)) { const a = geos[k][on].attributes.position.array; let z = 0; for (let i = 0; i < a.length; i += 3) if (Math.abs(a[i]) < (on === 'body' ? 0.3 : 0.8) && Math.abs(a[i + 1] - y) < (on === 'body' ? 0.09 : 0.3) && a[i + 2] * e > z) z = a[i + 2] * e; found.set(key, z * e); } return found.get(key); }
+const plainer = new Map<string, THREE.BufferGeometry>();
 export function dressed(kind: string, colour: string, reg = '') {
-  const k = WEARS[kind], p = k && geos[k]; if (!p) return null; const paint = coat(colour, kind === 'garda' ? 1 : 0); const body = new THREE.LOD(), near = new THREE.Mesh(p.body, paint), far = new THREE.Mesh(p.far, paint); near.castShadow = near.receiveShadow = far.castShadow = far.receiveShadow = true; body.addLevel(near, 0, 0.05); body.addLevel(far, 26, 0.05);
+  const k = WEARS[kind], p = k && geos[k]; if (!p) return null; const paint = coat(colour, kind === 'garda' ? 1 : 0); const body = new THREE.LOD(), near = new THREE.Mesh(p.body, paint), far = new THREE.Mesh(p.far, paint); near.castShadow = near.receiveShadow = far.castShadow = far.receiveShadow = true; body.addLevel(near, 0, 0.05); body.addLevel(far, 26, 0.05); if (kind !== 'plane' && p.front) { /* beyond this the wheels are part of the shape: Car.fine takes the turning ones away */ const g = plainer.get(k) || rough(kind, FLEET[k].front, FLEET[k].base, 0.13, FLEET[k].rear); plainer.set(k, g); body.addLevel(new THREE.Mesh(g, paint), 56, 0); body.userData.plain = true; }
   const out: THREE.Object3D[] = [body]; if (p.glass) out.push(new THREE.Mesh(p.glass, glass)); if (kind === 'garda') { const y = FLEET[k].hgt + 0.04, z = -0.25; const a = new THREE.Mesh(bar.g, bar.dark); a.position.set(0, y, z); out.push(a); for (const s of [-1, 1]) { const b = new THREE.Mesh(bar.h, bar.blue); b.position.set(s * 0.34, y + 0.004, z); out.push(b); } }
   const pl = AT[k]; if (pl && reg) for (const e of [1, -1]) { const m = new THREE.Mesh(plateGeo, plate(reg)), y = pl[e > 0 ? 0 : 1]; m.position.set(0, y, ends(k, y, e) + e * 0.012); if (e < 0) m.rotation.y = Math.PI; m.name = 'fine'; out.push(m); }
   if (kind === 'bus') { const m = new THREE.Mesh(signGeo, sign('SLIGEACH  SLIGO')); m.position.set(0, 2.62, ends('bus', 2.62, 1, 'glass') + 0.03); m.rotation.x = -0.1; out.push(m); }

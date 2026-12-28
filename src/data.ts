@@ -3,6 +3,7 @@ import heightUrl from './map/height.bin?url';
 import worldUrl from './map/world.bin?url';
 import groundsUrl from './map/grounds.bin?url';
 import { Grounds } from './grounds';
+import { airportGround, airportHomes } from './airport';
 import { gunzipSync, strFromU8 } from 'fflate';
 import { clamp, lerp, smooth } from './util';
 
@@ -40,7 +41,7 @@ export class World {
 
   /** car parks, pitches, graveyards and walls */ grounds: Grounds;
   constructor(hb: Uint8Array, wb: Uint8Array, gb: Uint8Array) {
-    this.grounds = new Grounds(JSON.parse(strFromU8(open(gb))), 200);
+    const land = JSON.parse(strFromU8(open(gb))); airportGround(land); this.grounds = new Grounds(land, 200);
     const W = JSON.parse(strFromU8(open(wb))); const raw = open(hb);
     this.x0 = W.x0; this.z0 = W.z0; this.c = W.c; this.nx = W.nx; this.nz = W.nz;
     const n = W.nx * W.nz, H = (this.H = new Int16Array(n));
@@ -67,7 +68,7 @@ export class World {
       const b = { i, kind: q[0], h: q[1], floors: q[2], name: q[3], p, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2, area: Math.abs(a) / 2 };
       this.buildings.push(b); this.bricks.add(x0 - 3, z0 - 3, x1 + 3, z1 + 3, b);
     });
-    settle(this);
+    settle(this); airportHomes(this);
   }
 
   /** The runway and the aprons at Knock are roads as far as wheels are concerned, but not for finding the way. */

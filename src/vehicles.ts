@@ -195,7 +195,7 @@ export class Car {
   /** Number plates are too small to see from far away, so they aren't drawn there. */
   /** Cars far off throw no shadow: nobody can see it, and it costs as much to draw as the car. */
   shade(on: boolean) { if (on === this.casts) return; this.casts = on; this.g.traverse((o) => { if (on ? o.userData.cast : o.castShadow) { o.userData.cast = true; o.castShadow = on; } }); } private casts = true;
-  fine(on: boolean) { if (on === this.near) return; this.near = on; for (const o of this.tip.children) if (o.name === 'fine') o.visible = on; } private near = true;
+  fine(on: boolean) { if (on === this.near) return; this.near = on; for (const o of this.tip.children) { if (o.name === 'fine') o.visible = on; if (o.userData.plain) this.front.visible = this.rear.visible = on; } } private near = true;
   at(x: number, z: number, yaw: number) { this.x = x; this.z = z; this.yaw = yaw; this.y = this.kind === 'boat' ? 0 : this.w.floor(x, z); this.vx = this.vz = this.vy = this.v = this.side = 0; this.air = 0; this.flying = false; this.pitch = this.roll = 0; this.place(0); return this; }
   get speed() { return Math.hypot(this.vx, this.vz); }
   /** One step of driving. gas and turn go from -1 to 1. Turn is positive to the right. */

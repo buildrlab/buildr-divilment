@@ -164,3 +164,10 @@ Each line is one pass that fixed or added something a player would notice.
 161. Goals have nets, and the lines on the pitches are a little wider.
 162. The broad end wall of a big church has tall windows and buttresses, and the end wall of a house has no front door on to the grass.
 163. No grass grows through the corners of a church's gravel yard.
+164. With your back to a wall, the whole building behind you is left out of the picture, where bits of wall, gutter or a neighbour's house had been left hanging.
+165. Knock airport has a terminal with a glass front, a canopy and its name over the doors, where there had been a plain shed.
+166. The airport has a car park with lamps and trees, a covered way to the doors and a sign at the road, where there had been an empty field.
+167. Car parks have rows of parked cars. The ones near you are real and can be driven away.
+168. In the towns outside Charlestown, open ground along a street has a low wall or a hedge at the back of the footpath.
+169. Bricks and stones in the walls are nearer their real size.
+170. Shops beside each other with the same kind of trade have different windows.
