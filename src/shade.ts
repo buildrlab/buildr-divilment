@@ -30,6 +30,9 @@ export function byHand() {
 export function smoothEdges() {
   const C = THREE.ShaderChunk as Record<string, string>, i = C.shadowmap_pars_fragment.indexOf('vec2 texelSize = vec2( 1.0 ) / shadowMapSize;'), end = ') * 0.2;', j = C.shadowmap_pars_fragment.indexOf(end, i) + end.length; if (i < 0 || j < i) return;
   C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.slice(0, i) + `vec2 tx = 1.0 / vec2( textureSize( shadowMap, 0 ) ), uv = shadowCoord.xy / tx, bs = floor( uv + 0.5 ); float s = uv.x + 0.5 - bs.x, t = uv.y + 0.5 - bs.y; bs = ( bs - 0.5 ) * tx;
-  vec3 U = vec3( 4.0 - 3.0 * s, 7.0, 1.0 + 3.0 * s ), V = vec3( 4.0 - 3.0 * t, 7.0, 1.0 + 3.0 * t ), a = vec3( ( 3.0 - 2.0 * s ) / U.x - 2.0, ( 3.0 + s ) / U.y, s / U.z + 2.0 ) * tx.x, b = vec3( ( 3.0 - 2.0 * t ) / V.x - 2.0, ( 3.0 + t ) / V.y, t / V.z + 2.0 ) * tx.y; shadow = 0.0;
-  for ( int y = 0; y < 3; y ++ ) for ( int x = 0; x < 3; x ++ ) shadow += U[ x ] * V[ y ] * texture( shadowMap, vec3( bs + vec2( a[ x ], b[ y ] ), shadowCoord.z ) ); shadow /= 144.0;` + C.shadowmap_pars_fragment.slice(j);
+  vec3 U = vec3( 4.0 - 3.0 * s, 7.0, 1.0 + 3.0 * s ), V = vec3( 4.0 - 3.0 * t, 7.0, 1.0 + 3.0 * t ), a = vec3( ( 3.0 - 2.0 * s ) / U.x - 2.0, ( 3.0 + s ) / U.y, s / U.z + 2.0 ) * tx.x, b = vec3( ( 3.0 - 2.0 * t ) / V.x - 2.0, ( 3.0 + t ) / V.y, t / V.z + 2.0 ) * tx.y; 
+  /* most of the picture is well inside the light or the shade: the corners and the middle tell, and only an edge needs all nine */
+  #define AT( x, y ) texture( shadowMap, vec3( bs + vec2( a[ x ], b[ y ] ), shadowCoord.z ) )
+  vec4 far = vec4( AT( 0, 0 ), AT( 2, 0 ), AT( 0, 2 ), AT( 2, 2 ) ); float mid = AT( 1, 1 ), all = dot( far, vec4( 1.0 ) ) + mid;
+  if ( all < 0.001 ) shadow = 0.0; else if ( all > 4.999 ) shadow = 1.0; else shadow = ( far.x * U.x * V.x + far.y * U.z * V.x + far.z * U.x * V.z + far.w * U.z * V.z + mid * 49.0 + 7.0 * ( AT( 1, 0 ) * V.x + AT( 1, 2 ) * V.z + AT( 0, 1 ) * U.x + AT( 2, 1 ) * U.z ) ) / 144.0;` + C.shadowmap_pars_fragment.slice(j);
 }
