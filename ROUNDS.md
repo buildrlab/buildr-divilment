@@ -192,3 +192,9 @@ Each line is one pass that fixed or added something a player would notice.
 189. Two passers-by with the same face and clothes no longer turn up side by side.
 190. The shops and pubs of Charlestown carry their real names, from business listings. Two that could not be identified don't, and the doors are matched from map positions, so some may be a door out.
 191. Shop names with pale letters are painted straight on the front, in the colour of the shop, instead of on a board of another colour.
+192. Vehicles dent where they are hit. The metal bends in, the paint scrapes off to bare steel, and that side's lights go out.
+193. Windows crack outwards from a blow, then fall out. Glass and bits of trim stay on the road.
+194. A badly hurt engine steams, then smokes, and pulls less.
+195. A wrecked vehicle catches fire under the bonnet. The fire spreads through the car for about nine seconds, with real-looking flames and a column of black smoke, before the tank goes.
+196. An explosion throws panels and tyres about, and leaves a burnt shell on its rims that smoulders for a minute or more.
+197. Fire hurts anybody beside it and can spread to a car parked close by. Stop a fire engine next to a burning car to put it out.

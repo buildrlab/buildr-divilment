@@ -20,11 +20,18 @@ export async function loadFleet() {
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('dye', new THREE.BufferAttribute(C, 4, false)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere(); geos[k][n] = g; } }
 }
 const HEAD_V = 'attribute vec4 dye;varying vec3 vDye;varying float vKind;varying vec3 vP,vPN;', HEAD_F = 'varying vec3 vDye;varying float vKind;varying vec3 vP,vPN;uniform float night,glow,livery;';
-/** One material for a whole vehicle: every corner says what it is made of. */
-function metal(colour: string, livery = 0) {
-  const m = new THREE.MeshStandardMaterial({ color: colour, roughness: 0.4, envMapIntensity: 1.15, side: THREE.DoubleSide, shadowSide: THREE.BackSide });
+/** What has happened to one vehicle: where it is dented (middle, reach), how it was pushed in (direction, depth), how burnt it is and how hot. */
+export type Wounds = { at: { value: THREE.Vector4[] }; push: { value: THREE.Vector4[] }; char: { value: number }; heat: { value: number }; n: number };
+const DENT_V = `uniform vec4 dAt[8],dPush[8];varying float vHurt;
+float dentIn(vec3 p,inout vec3 o){float h=0.;for(int i=0;i<8;i++){vec4 a=dAt[i];vec3 d=p-a.xyz;d.y*=.72;float f=1.-length(d)/a.w;if(f>0.){f=f*f*(3.-2.*f);float c=sin(p.x*11.+p.y*15.+a.x*5.)*sin(p.z*13.-p.y*9.+a.z*7.);o+=dPush[i].xyz*dPush[i].w*f*(1.+.38*c);h+=f*min(1.,dPush[i].w*4.5);}}return min(h,1.);}`;
+const DENT_F = `uniform float charred,ember;varying float vHurt;float hs(vec3 p){p=fract(p*.3183+vec3(.71,.113,.419));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+1.),f.x),f.y),f.z);}`;
+const wound = (q: any, w: Wounds) => { q.uniforms.dAt = w.at; q.uniforms.dPush = w.push; q.uniforms.charred = w.char; q.uniforms.ember = w.heat; };
+/** One material for a whole vehicle: every corner says what it is made of. With `wounds` it can be bent, scraped and burnt. */
+function metal(colour: string, livery = 0, wounds: Wounds = null) {
+  const m = new THREE.MeshStandardMaterial({ color: colour, roughness: 0.4, envMapIntensity: 1.15, side: THREE.DoubleSide, shadowSide: THREE.BackSide }), lit = { value: livery }; m.userData = { colour, livery: lit, hurt: !!wounds };
   m.onBeforeCompile = (q) => {
-    q.uniforms.night = shared.night; q.uniforms.glow = shared.glow; q.uniforms.livery = { value: livery };
+    q.uniforms.night = shared.night; q.uniforms.glow = shared.glow; q.uniforms.livery = lit; if (wounds) wound(q, wounds);
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD_V).replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 sc=dye.rgb/255.;vDye=mix(sc/12.92,pow((sc+.055)/1.055,vec3(2.4)),step(.04045,sc));vKind=dye.a;vP=position;vPN=normal;');
     q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\n' + HEAD_F).replace('#include <color_fragment>', `float kd=floor(vKind+.5);if(kd>6.5)kd=vKind>7.5?8.:7.;vec3 paint=diffuse;
 #ifdef USE_COLOR
@@ -34,12 +41,39 @@ vec3 base=kd<.5?paint:kd>7.5?paint*(.25+1.1*vDye.g):vDye;
 if(livery>.5&&livery<1.5&&kd<.5&&abs(vPN.x)>.55&&vP.y>.5&&vP.y<.79){vec2 c=floor(vec2(vP.z/.38,(vP.y-.5)/.145));base=mod(c.x+c.y,2.)<.5?vec3(.011,.05,.33):vec3(.77,.78,.02);}
 diffuseColor.rgb=base;diffuseColor.rgb*=mix(.5,1.,smoothstep(.12,.5,vP.y+(livery<-.5?1.:0.)));`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=kd<.5?.2:kd<1.5?.86:kd<2.5?.22:kd<3.5?.2:kd<6.5?.1:.62;')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=(kd>2.5&&kd<3.5)?.95:(kd>3.5&&kd<4.5)?.7:0.;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=((kd>2.5&&kd<3.5)?.95:(kd>3.5&&kd<4.5)?.7:0.);')
       .replace('#include <emissivemap_fragment>', 'if(livery<1.5){if(kd>3.5&&kd<4.5)totalEmissiveRadiance+=vec3(1.,.93,.78)*(night*2.6);if(kd>4.5&&kd<5.5)totalEmissiveRadiance+=vec3(.9,.03,.015)*(.06+night*1.3);}' + GLOW);
   };
-  m.customProgramCacheKey = () => 'fleet'; return m;
+  if (wounds) { const was = m.onBeforeCompile; m.onBeforeCompile = (q, r) => { was.call(m, q, r);
+    q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\n' + DENT_V).replace('vP=position;', 'vP=position;vHurt=dentIn(position,transformed);');
+    q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\n' + DENT_F)
+      .replace('float kd=floor(', 'float grain_=ns(vP*vec3(9.,34.,9.)),blot=ns(vP*5.)*.6+ns(vP*19.)*.4,raw=0.,burn=0.;float kd=floor(')
+      .replace('diffuseColor.rgb=base;', `if(kd>3.5&&kd<5.5&&vHurt>.16)base=vec3(.02)+.05*step(.72,ns(vP*60.));
+raw=(kd<.5||kd>7.5)?smoothstep(.55,.8,vHurt*.75+(grain_-.5)*1.1):0.;base=mix(base,mix(vec3(.2,.2,.205),vec3(.34,.34,.35),grain_),raw);base*=1.-.35*vHurt*blot;
+burn=smoothstep(0.,1.,charred*1.9-.9*blot*(1.-charred)-.25*smoothstep(.2,1.6,vP.y)*(1.-charred));base=mix(base,mix(vec3(.013,.012,.011),mix(vec3(.07,.034,.02),vec3(.13,.125,.12),smoothstep(.62,.8,ns(vP*3.1))),smoothstep(.42,.72,blot)),burn);
+diffuseColor.rgb=base;`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+if(vHurt>.01){vec3 fn=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));fn*=sign(dot(fn,normal)+1e-5);vec3 wob=vec3(ns(vP*8.),ns(vP*8.+7.),ns(vP*8.+13.))-.5;normal=normalize(mix(normal,fn,min(.75,vHurt*1.5))+wob*.55*vHurt);}`)
+      .replace('float metalnessFactor=', 'roughnessFactor=mix(mix(roughnessFactor,.48,raw),.96,burn);float metalnessFactor=(1.-burn)*(raw>.5?.55:0.)+(1.-burn)*(1.-raw)*')
+      .replace('if(livery<1.5){', 'totalEmissiveRadiance+=vec3(2.,.3,.02)*ember*burn*smoothstep(.7,.95,ns(vP*6.)*.45+ns(vP*31.)*.55);if(livery<1.5&&vHurt<.16&&burn<.5){'); }; }
+  m.customProgramCacheKey = () => (wounds ? 'fleet-hurt' : 'fleet'); return m;
 }
+/** Is this the painted surface of a vehicle that has no marks on it yet? */
+export const isCoat = (m: THREE.Material) => m.userData.livery !== undefined && !m.userData.hurt && m.userData.livery.value >= 0;
+export const hurtCoat = (m: THREE.Material, w: Wounds) => metal(m.userData.colour, m.userData.livery.value, w);
 const glass = new THREE.MeshStandardMaterial({ color: '#10161a', transparent: true, opacity: 0.66, roughness: 0.04, metalness: 0, envMapIntensity: 1.7, side: THREE.DoubleSide, depthWrite: false }); export { glass as fleetGlass };
+/** A window that has been hit: cracks running out from the blow, then holes with a jagged edge, then nothing. */
+export function hurtGlass(w: Wounds) {
+  const m = glass.clone(); m.onBeforeCompile = (q) => { wound(q, w);
+    q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;varying float vNear;' + DENT_V).replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;vHurt=dentIn(position,transformed);vNear=0.;for(int i=0;i<8;i++){vec3 d=position-dAt[i].xyz;vNear=max(vNear,dPush[i].w*5.*(1.-length(d)/(dAt[i].w*2.1)));}');
+    q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 dAt[8],dPush[8];varying vec3 vP;varying float vNear;' + DENT_F).replace('#include <color_fragment>', `#include <color_fragment>
+{float hit=max(vNear,vHurt);if(charred>.35)discard;if(hit>.02){float line=0.;for(int i=0;i<8;i++){vec4 a=dAt[i];if(dPush[i].w<=0.)continue;vec3 d=vP-a.xyz-vec3(0.,.28,0.);bool side=abs(dPush[i].x)>abs(dPush[i].z);vec2 q=vec2(side?d.z:d.x,d.y*1.3+(side?0.:d.z*.5));float l=length(q),an=atan(q.y,q.x);
+float u=an*3.4+a.x*3.+(ns(vP*6.)-.5)*.9,v=l*6.5+(ns(vP*5.)-.5)*1.6+floor(u)*.37;float du=abs(fract(u)-.5),dv=abs(fract(v)-.5),wu=max(fwidth(q.x)+fwidth(q.y),.0015)*4.4/max(l,.08),wv=max(fwidth(l),.0015)*8.;float reach=1.-smoothstep(.35,1.,l/(a.w*1.9));
+line=max(line,reach*max(smoothstep(wu*1.5,0.,.5-du)*min(1.,.008/wu*4.+.35),smoothstep(wv*1.4,0.,.5-dv)*step(l,a.w*1.1)*step(.35,hs(vec3(floor(u),floor(v),a.z)))*.7));}
+if(hit>.5+.5*ns(vP*5.))discard;float k=line*.8;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.5,.56,.56),max(k,smoothstep(.2,.6,hit)*.16));diffuseColor.a=mix(diffuseColor.a,.9,max(k,smoothstep(.2,.6,hit)*.4));}}`); };
+  m.customProgramCacheKey = () => 'glass-hurt'; return m;
+}
+const none: Wounds = { at: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -99, 0, 0.01)) }, push: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, char: { value: 0 }, heat: { value: 0 }, n: 0 }; let hurtOnes: THREE.Material[] = null;
 const nothing = new THREE.BufferGeometry(); for (const [n, k] of [['position', 3], ['normal', 3], ['dye', 4]] as [string, number][]) nothing.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * k), k)); const wheelMat = metal('#ffffff', -1), coats = new Map<string, THREE.Material>(); const coat = (c: string, l: number) => { const k = c + l; if (!coats.has(k)) coats.set(k, metal(c, l)); return coats.get(k); };
 const bar = (() => { const g = new THREE.BoxGeometry(1.05, 0.1, 0.26), h = new THREE.BoxGeometry(0.4, 0.105, 0.27); return { g, h, dark: new THREE.MeshStandardMaterial({ color: '#c9ced2', roughness: 0.3 }), blue: new THREE.MeshStandardMaterial({ color: '#0d2f9c', emissive: '#0b37ff', emissiveIntensity: 0.5, roughness: 0.15 }) }; })();
 const plates = new Map<string, THREE.Material>(), plateGeo = new THREE.PlaneGeometry(0.52, 0.115);
@@ -82,11 +116,11 @@ function simpler(kind: string, rad: number, base: number, goal: number, back: nu
 }
 export const roughMat = metal('#ffffff', 2);
 /** Puts the lights of a vehicle on, or off when it is parked. */
-export function lights(tip: THREE.Object3D, colour: string, on: boolean) { const a = coats.get(colour + 0), b = coat(colour, 2); if (a) tip.traverse((o) => { const m = o as THREE.Mesh; if (m.material === (on ? b : a)) m.material = on ? a : b; }); }
+export function lights(tip: THREE.Object3D, colour: string, on: boolean) { const a = coats.get(colour + 0), b = coat(colour, 2); tip.traverse((o) => { const m = o as THREE.Mesh, d = (m.material as THREE.Material)?.userData; if (d?.hurt) d.livery.value = on ? 0 : 2; else if (a && m.material === (on ? b : a)) m.material = on ? a : b; }); }
 /** Makes the plain shapes one at a time while the title is up, so that nothing waits for them after Play. */
 export async function prepare(rows: () => (() => void)[]) { for (const f of [...Object.keys(WEARS).filter((k) => k !== 'plane' && geos[WEARS[k]]?.front).map((k) => () => void plain(k, WEARS[k])), ...rows()]) { await new Promise((r) => setTimeout(r, 30)); f(); } }
 /** One of each surface, so that they are ready to draw before the vehicles themselves arrive. */
-export function samples() { const g = new THREE.Group(); for (const m of [coat('#ffffff', 0), glass, unseen]) { const q = new THREE.Mesh(nothing, m); q.castShadow = q.receiveShadow = m !== glass; q.frustumCulled = false; g.add(q); } { const q = new THREE.InstancedMesh(nothing, roughMat, 1); q.setColorAt(0, new THREE.Color('#fff')); q.receiveShadow = true; q.frustumCulled = false; g.add(q); } return g; }
+export function samples() { const g = new THREE.Group(); hurtOnes ||= [metal('#ffffff', 0, none), hurtGlass(none)]; for (const m of [coat('#ffffff', 0), glass, unseen, ...hurtOnes]) { const q = new THREE.Mesh(nothing, m); q.receiveShadow = m !== glass && m !== hurtOnes[1]; q.castShadow = q.receiveShadow && !m.userData.hurt; q.frustumCulled = false; g.add(q); } { const q = new THREE.InstancedMesh(nothing, roughMat, 1); q.setColorAt(0, new THREE.Color('#fff')); q.receiveShadow = true; q.frustumCulled = false; g.add(q); } return g; }
 const signGeo = new THREE.PlaneGeometry(1.5, 0.22);
 /** The lit board over a bus driver's window. */
 function sign(t: string) { const k = 'sign' + t; if (!plates.has(k)) { const c = document.createElement('canvas'); c.width = 512; c.height = 76; const q = c.getContext('2d'); q.fillStyle = '#08090a'; q.fillRect(0, 0, 512, 76); q.fillStyle = '#ffb13c'; q.font = '600 52px "Barlow Condensed",sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(t, 256, 41); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; plates.set(k, new THREE.MeshStandardMaterial({ map: x, emissive: '#ffffff', emissiveMap: x, emissiveIntensity: 0.7, roughness: 0.3 })); } return plates.get(k); }
