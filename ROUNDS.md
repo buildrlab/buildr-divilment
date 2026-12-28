@@ -190,3 +190,5 @@ Each line is one pass that fixed or added something a player would notice.
 187. Rivers and lakes after dark catch the light of the sky and long shaking streaks from the lamps.
 188. The place where you start is built while the title is up, so there is less waiting after Play.
 189. Two passers-by with the same face and clothes no longer turn up side by side.
+190. The shops and pubs of Charlestown carry their real names, from business listings. Two that could not be identified don't, and the doors are matched from map positions, so some may be a door out.
+191. Shop names with pale letters are painted straight on the front, in the colour of the shop, instead of on a board of another colour.

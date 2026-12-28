@@ -3,7 +3,7 @@ import { World, Building, Edge } from './data';
 import { church } from './church';
 import { layOut } from './grounds';
 import { airportBits, airportLamps } from './airport';
-import { inSquare, lookOf, paintOf, roomSeed, shedSign, signOf } from './charlestown';
+import { inSquare, lookOf, paintOf, roomSeed, shedSign, signOf, SIGNS } from './charlestown';
 import { Build, col } from './build';
 import { clamp, hash, lerp, rng, smooth } from './util';
 import { signTexture, grain, SHOPS, board, SIGN_ROWS, signAt } from './paint';
@@ -41,7 +41,7 @@ export class Scenery {
   trees: { wood: Build; leaf: Build }[]; taken = new Set<number>();
   constructor(public w: World, scene: THREE.Scene) {
     scene.add(this.root); const gr = grain(256), so = grain(256, true); const ground = this.groundMat(gr, so, false), farm = this.groundMat(gr, so, true);
-    this.mats = { walls: surface('wall'), road: surface('road'), ground, farm, sign: new THREE.MeshStandardMaterial({ map: signTexture(), roughness: 0.6, emissive: '#ffffff', emissiveIntensity: 0.04 }), nature: surface('nature'), leaves: leafMaterial() };
+    this.mats = { walls: surface('wall'), road: surface('road'), ground, farm, sign: new THREE.MeshStandardMaterial({ map: signTexture(SIGNS), roughness: 0.6, emissive: '#ffffff', emissiveIntensity: 0.04 }), nature: surface('nature'), leaves: leafMaterial() };
     (this.mats.sign as THREE.MeshStandardMaterial).emissiveMap = (this.mats.sign as THREE.MeshStandardMaterial).map;
     this.trees = this.makeTrees(); this.index(); this.far = this.makeFar(); this.root.add(this.far); this.water = this.makeWater(); this.root.add(this.water); this.signs(scene); { /* never seen: it has the shader built while the game loads */ const b = new Build().of(0); b.box(0, 0, 0, 0.01, 0.01, 0.01, as(1)); const m = new THREE.Mesh(b.geo(), this.cutWalls); m.receiveShadow = m.castShadow = true; m.visible = false; this.root.add(m); }
   }
