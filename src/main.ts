@@ -12,7 +12,7 @@ import { Game, JERSEYS, FACES } from './game';
 import { STATIONS } from './audio';
 import * as THREE from 'three';
 import { Car, SPECS, Kind, measure, fleet } from './vehicles';
-import { loadFleet, MAKERS, samples } from './fleet';
+import { loadFleet, MAKERS, prepare, rough, ROWS, samples } from './fleet';
 import { CLS } from './hud';
 import { save, keep, wipe } from './save';
 import { clamp, dist } from './util';
@@ -34,7 +34,7 @@ async function warm(G: Game, on: (f: number) => void) {
   };
   G.scene.updateMatrixWorld(true); build(false); (window as any).warmed = list().length; if (!ext) { build(true); return; }
   const first = [...list()], t0 = performance.now(); while (performance.now() - t0 < 45000) { const n = first.filter((p) => x.getProgramParameter(p.program, ext.COMPLETION_STATUS_KHR)).length; on(n / first.length); if (n >= first.length) break; await new Promise((r) => setTimeout(r, 50)); }
-  setTimeout(() => build(true), 900);
+  setTimeout(async () => { build(true); /* reading what a finished shader wants takes a while the first time, so that is done now, one at a time */ for (const p of [...list()] as any[]) { for (let k = 0; k < 400 && !x.getProgramParameter(p.program, ext.COMPLETION_STATUS_KHR); k++) await new Promise((r) => setTimeout(r, 50)); try { p.getUniforms(); p.getAttributes(); } catch { /* thrown away meanwhile */ } await new Promise((r) => setTimeout(r, 0)); } }, 900);
 }
 async function boot() {
   const bar = $('load').querySelector('u') as HTMLElement, [w] = await Promise.all([loadWorld((f) => (bar.style.width = 10 + f * 50 + '%')), loadFolk(), loadSurfaces((new URLSearchParams(location.search).get('q') || save.quality) === 'low'), loadSkies()]); bar.style.width = '70%'; await new Promise((r) => setTimeout(r, 60));
@@ -45,7 +45,7 @@ async function boot() {
   new MutationObserver(() => document.body.classList.toggle('touch', input.touch)).observe(document.body, { attributes: true }); addEventListener('touchstart', () => document.body.classList.add('touch'), { passive: true }); addEventListener('keydown', () => { if (!input.touch) document.body.classList.remove('touch'); });
   await warm(G, (f) => (bar.style.width = 75 + f * 25 + '%')); $('menub').innerHTML = icon('menu'); bar.style.width = '100%'; title(); requestAnimationFrame(loop); setTimeout(() => $('load').classList.add('gone'), 120); setTimeout(() => $('load').remove(), 700); if (Q.has('probe')) import('./probe').then((m) => m.probe(G)); (window as any).ready = true; (window as any).fleet = fleet;
   // the vehicles come after the first picture; without them the plainer ones drive
-  loadFleet().then(measure).catch((e) => console.error(e)).then(() => (fleet.ready = true));
+  loadFleet().then(measure).catch((e) => console.error(e)).then(() => { fleet.ready = true; void prepare(() => (['hatch', 'saloon', 'van', 'jeep'] as Kind[]).flatMap((k) => ROWS.map((n) => () => void rough(k, SPECS[k].rad, SPECS[k].base, n)))); });
 }
 let last = 0, slow = 0, count = 0, hold = false; (window as any).hold = (v: boolean) => (hold = v);
 let sized = false, rest = 0, wait = 14, since = 99;

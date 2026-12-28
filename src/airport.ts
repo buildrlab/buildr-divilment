@@ -3,7 +3,7 @@ import type { World } from './data';
 import type { Raw } from './grounds';
 import { Build, col } from './build';
 import { board } from './paint';
-import { L, ON } from './surface';
+import { L, ON, shared } from './surface';
 
 /** The land side of Knock airport, where the game starts: the car park, the front of the terminal and the way in. The map has only the buildings and the roads. */
 const SIZE = 9, LANES = [1364, 1380.2, 1396.4, 1412.6, 1428.8, 1445], WAY = [-288, -270], EAST = -207, WEST = -369;
@@ -22,7 +22,7 @@ export function airportHomes(w: World) {
     b.kind = b.area > 100 ? 2 : 4; b.floors = 1; }
 }
 /** Street lamps between the rows of the car park. */
-export const airportLamps = () => { const l: [number, number, number][] = []; for (const z of [1364, 1396.4, 1428.8]) for (let x = WEST + 20; x < EAST; x += 32) if (x < WAY[0] - 3 || x > WAY[1] + 3) l.push([x, z - 2.7, 0]); return l; };
+export const airportLamps = () => { const l: [number, number, number][] = []; for (const z of [1364, 1396.4, 1428.8]) for (let x = WEST + 20; x < EAST; x += 32) if (x < WAY[0] - 3 || x > WAY[1] + 3) l.push([x, z - 2.7, 0]); /* and by the doors */ l.push([-389, 1433, 1.77], [-383, 1472, 1.77]); return l; };
 
 type Put = (x: number, z: number, f: (b: Build, s: Build) => void, fat?: number) => void;
 type Sign = (x: number, y: number, z: number, w: number, h: number, t: THREE.Texture, yaw: number) => THREE.Mesh;
@@ -40,7 +40,13 @@ export function airport(w: World, put: Put, sign: Sign, paint: (x: number, z: nu
     t.of(L.steel, ON.trim); box(0, 2.6, 3.5, l + 1, 0.28, 5, FRAME); box(0, 5.05, 3.42, l + 1.1, 0.44, 0.16, col(NAVY)); t.of(L.steel); for (let u = -half + 1; u < half; u += 6.1) { const q = at(u, 4.6); t.block(q[0], 0, q[1], 0.18, 3.5, 0.18, DARK, turn); } t.of(L.slab); box(0, 2.4, -0.06, l + 2, 0.14, 4.6, new THREE.Color(0.42, 0.42, 0.41));
   });
   for (let u = -l / 2 + 2; u < l / 2; u += 6.1) { const q = at(u, 4.6); w.posts.add(mx + q[0] - 1, mz + q[1] - 1, mx + q[0] + 1, mz + q[1] + 1, { x: mx + q[0], z: mz + q[1], r: 0.2 }); }
-  const name = board([{ t: 'Aerfort Chnoc Mhuire', s: 40, c: '#e8ecee', f: 'italic' }, { t: 'Ireland West Airport  Knock', s: 58, c: '#ffffff' }], 1024, 128, NAVY), y = w.land(mx, mz), q = at(0, 0.62); sign(mx + q[0], y + Math.min(tall - 0.2, 6.6), mz + q[1], 17, 2.1, name, Math.atan2(nx, nz));
+  const name = board([{ t: 'Aerfort Chnoc Mhuire', s: 40, c: '#e8ecee', f: 'italic' }, { t: 'Ireland West Airport  Knock', s: 58, c: '#ffffff' }], 1024, 128, NAVY), y = w.land(mx, mz), q = at(0, 0.62); { const m = sign(mx + q[0], y + Math.min(tall - 0.2, 6.6), mz + q[1], 17, 2.1, name, Math.atan2(nx, nz)), k = m.material as THREE.MeshStandardMaterial; k.emissive.set('#ffffff'); k.emissiveMap = name; m.onBeforeRender = () => { k.emissiveIntensity = 0.12 + shared.night.value * 0.8; }; }
+  // the hall inside, seen through the glass: lamps under the ceiling, the desks and people waiting. It and the name are lit after dark
+  { const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const g = c.getContext('2d'), sky = g.createLinearGradient(0, 0, 0, 128); sky.addColorStop(0, '#5d6a6c'); sky.addColorStop(0.3, '#8d9490'); sky.addColorStop(0.68, '#a39d8c'); sky.addColorStop(0.7, '#6d675c'); sky.addColorStop(1, '#4b4740'); g.fillStyle = sky; g.fillRect(0, 0, 1024, 128); let q = 7; const r = () => ((q = (q * 16807) % 2147483647) / 2147483647);
+    g.fillStyle = '#fff6dd'; for (let x = 6; x < 1024; x += 34) { g.fillRect(x, 14 + (x % 3), 20, 3); g.fillRect(x + 9, 27, 13, 2); } g.fillStyle = '#6a7376'; for (let x = 60; x < 1024; x += 190) g.fillRect(x, 20, 9, 74);
+    for (let x = 90; x < 1000; x += 118) { g.fillStyle = '#1f4e6e'; g.fillRect(x, 40, 74, 11); g.fillStyle = '#dfe9ec'; g.fillRect(x + 6, 44, 38, 3); g.fillStyle = '#c9c2b0'; g.fillRect(x + 4, 74, 66, 18); g.fillStyle = '#7f7a6d'; g.fillRect(x + 4, 90, 66, 4); }
+    for (let k = 0; k < 46; k++) { const x = r() * 1016, y = 70 + r() * 9, h = 32 + r() * 9; g.fillStyle = ['#2b3038', '#3a2f2c', '#48545e', '#6b3b34', '#33463c', '#7a7263'][(r() * 6) | 0]; g.fillRect(x, y + 6, 8, h * 0.45); g.fillRect(x + 1, y + 6 + h * 0.42, 2.6, h * 0.52); g.fillRect(x + 4.6, y + 6 + h * 0.42, 2.6, h * 0.52); g.fillStyle = '#b08a70'; g.beginPath(); g.arc(x + 4, y + 2, 3.1, 0, 7); g.fill(); if (r() < 0.4) { g.fillStyle = '#23272e'; g.fillRect(x + 11, y + h - 9, 7, 12); } }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const up = Math.min(tall - 1.5, 5.6), o = at(0, 0.235), m = sign(mx + o[0], w.land(mx, mz) + up / 2, mz + o[1], l - 2.6, up, t, Math.atan2(nx, nz)), glow = m.material as THREE.MeshStandardMaterial; glow.roughness = 0.12; glow.color.set('#5b666b'); glow.emissive.set('#ffffff'); glow.emissiveMap = t; m.onBeforeRender = () => { glow.emissiveIntensity = 0.1 + shared.night.value * 0.75; }; }
   // the sign by the road, and a covered way over from the car park
   put(-262, 1350, (b, t) => { t.of(L.stone).block(0, 0, 0, 7.4, 0.7, 0.9, new THREE.Color(0.5, 0.5, 0.48)); b.box(0, 0.7, 0, 7, 1.9, 0.3, col(NAVY)); }, 2.6); for (const s of [1, -1]) sign(-262, w.land(-262, 1350) + 1.65, 1350 + s * 0.17, 6.8, 0.85, name, s > 0 ? 0 : Math.PI);
   put(-383, 1454, (_, t) => { t.of(L.steel, ON.trim).block(0, 2.7, 0, 30, 0.16, 3.4, FRAME); t.of(L.steel); for (let x = -14; x <= 14; x += 4) for (const z of [-1.5, 1.5]) t.block(x, 0, z, 0.1, 2.7, 0.1, DARK); t.of(L.slab).block(0, -0.05, 0, 30, 0.21, 3.2, new THREE.Color(0.42, 0.42, 0.41)); });

@@ -13,7 +13,7 @@ type Plot = { yards: Yard[]; bays: number[][]; pitches: Pitch[]; graves: number[
 /** Everything on the ground in one place, sorted by the square of country it stands in. */
 export class Grounds {
   plots = new Map<string, Plot>(); yards = new Map<number, Yard[]>(); pitches: Pitch[] = [];
-  constructor(raw: Raw, size: number) {
+  constructor(raw: Raw, private size: number) {
     const at = (x: number, z: number) => { const k = Math.floor(x / size) + ',' + Math.floor(z / size); let q = this.plots.get(k); if (!q) this.plots.set(k, (q = { yards: [], bays: [], pitches: [], graves: [], walls: [], trees: [] })); return q; };
     const m = (l: number[]) => l.map((v) => v / 10);
     for (const [l, tar] of [[raw.tar, true], [raw.stones, false]] as const) for (const q of l) { const p = m(q), y = { p, tar }; let x = 0, z = 0; for (let i = 0; i < p.length; i += 2) { x += p[i]; z += p[i + 1]; } x /= p.length / 2; z /= p.length / 2; at(x, z).yards.push(y); const k = this.cell(x, z), c = this.yards.get(k); if (c) c.push(y); else this.yards.set(k, [y]); }
@@ -23,6 +23,17 @@ export class Grounds {
     for (const q of raw.walls) for (let i = 1; i + 3 < q.length; i += 2) { const [ax, az, bx, bz] = m(q.slice(i, i + 4)), l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(l / 2.6)); for (let k = 0; k < n; k++) { const s = k / n, t = (k + 1) / n; at(ax + (bx - ax) * s, az + (bz - az) * s).walls.push([q[0], ax + (bx - ax) * s, az + (bz - az) * s, ax + (bx - ax) * t, az + (bz - az) * t]); } }
     for (const t of raw.trees) at(t[0] / 10, t[1] / 10).trees.push([t[0] / 10, t[1] / 10, t[2] / 100]);
   }
+  /** A big empty stretch of tarmac beside a road is a car park, though the map does not say where its spaces are painted: rows are laid out square to its edges, wherever they fit. */
+  fill(clear: (x: number, z: number) => boolean) {
+    const G = 9, key = (x: number, z: number) => Math.floor(x / G) + ',' + Math.floor(z / G), tar = new Map<string, Yard[]>(); for (const l of this.yards.values()) for (const y of l) if (y.tar) { const k = key((y.p[0] + y.p[2] + y.p[4]) / 3, (y.p[1] + y.p[3] + y.p[5]) / 3), q = tar.get(k); if (q) q.push(y); else tar.set(k, [y]); }
+    const bays = new Set<string>(); for (const p of this.plots.values()) for (const b of p.bays) bays.add(key(b[0], b[1])); const done = new Set<string>();
+    for (const k0 of tar.keys()) { if (done.has(k0)) continue; const lot = [k0]; done.add(k0); let had = false; for (let i = 0; i < lot.length; i++) { const [a, b] = lot[i].split(',').map(Number); if (bays.has(lot[i])) had = true; for (let c = -1; c < 2; c++) for (let d = -1; d < 2; d++) { const k = a + c + ',' + (b + d); if (tar.has(k) && !done.has(k)) { done.add(k); lot.push(k); } } }
+      if (had || lot.length < 9) continue; const turns = new Array(18).fill(0); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const k of lot) for (const { p } of tar.get(k)) for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length, dx = p[j] - p[i], dz = p[j + 1] - p[i + 1], l = Math.hypot(dx, dz); x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); /* edges along the grid come from the cutting, not from the ground */ if (Math.min(Math.abs(dx), Math.abs(dz)) > 0.15) turns[Math.floor((((Math.atan2(dz, dx) * 180) / Math.PI + 360) % 90) / 5)] += l; }
+      const best = turns.indexOf(Math.max(...turns)), a = ((turns[best] ? best * 5 + 2.5 : 0) * Math.PI) / 180, C = Math.cos(a), S = Math.sin(a), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, R = Math.min(130, Math.hypot(x1 - x0, z1 - z0) / 2), on = (x: number, z: number) => this.covers(x, z) && clear(x, z);
+      let most: number[][] = []; for (const [c, s] of [[C, S], [-S, C]]) for (const off of [0, 5.4, 10.8]) { const got: number[][] = [], yaw = Math.atan2(-s, c); for (let v = -R + off; v < R; v += 16.2) for (const e of [0, 11.2]) { let run: number[][] = []; const end = () => { if (run.length > 3) got.push(...run); run = []; }; for (let u = -R; u < R; u += 2.5) { const at = (du: number, dv: number) => [mx + (u + du) * c - (v + e + dv) * s, mz + (u + du) * s + (v + e + dv) * c], o = e ? -5.4 : 5.4; if ([[0, 0], [-1.5, -2.9], [1.5, -2.9], [1.5, 2.9], [-1.5, 2.9], [0, o]].every(([x, z]) => { const q = at(x, z); return on(q[0], q[1]); })) { const q = at(0, 0); run.push([q[0], q[1], e ? yaw + Math.PI : yaw]); } else end(); } end(); } if (got.length > most.length) most = got; }
+      for (const b of most) { const k = Math.floor(b[0] / this.size) + ',' + Math.floor(b[1] / this.size); let q = this.plots.get(k); if (!q) this.plots.set(k, (q = { yards: [], bays: [], pitches: [], graves: [], walls: [], trees: [] })); q.bays.push(b); this.filled++; } }
+  }
+  /** how many spaces were laid out this way */ filled = 0;
   /** The pieces were cut on squares of nine metres, so a piece is always filed under the square it lies in. */
   private cell(x: number, z: number) { return Math.floor(x / 9) * 8192 + Math.floor(z / 9); }
   /** Is this tarmac, broken stone or a playing field? */

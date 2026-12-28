@@ -68,7 +68,7 @@ export class World {
       const b = { i, kind: q[0], h: q[1], floors: q[2], name: q[3], p, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2, area: Math.abs(a) / 2 };
       this.buildings.push(b); this.bricks.add(x0 - 3, z0 - 3, x1 + 3, z1 + 3, b);
     });
-    settle(this); airportHomes(this);
+    settle(this); airportHomes(this); this.grounds.fill((x, z) => Math.hypot(x, z) > 640 && !this.onRoad(x, z, 0.8) && !this.built(x, z, 1.2));
   }
 
   /** The runway and the aprons at Knock are roads as far as wheels are concerned, but not for finding the way. */

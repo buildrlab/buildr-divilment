@@ -60,7 +60,11 @@ export const MAKERS = [
   ['Plane', 'osmosikum', 'cedc8a07370747f7b0d14400cdf2faf9'],
 ];
 /** The same vehicle in far fewer pieces, with its wheels, its windows and the shade beneath it in one. The corners that are kept are the real ones, so the shape and the shine stay the same. */
-export function rough(kind: string, rad: number, base: number, goal: number, back = rad) {
+/** How many pieces a car in a car park has: near, then far. */
+export const ROWS = [1500, 420];
+const made = new Map<string, THREE.BufferGeometry>();
+export function rough(kind: string, rad: number, base: number, goal: number, back = rad) { const key = [kind, rad, base, goal, back].join(); if (!made.has(key)) { const g = simpler(kind, rad, base, goal, back); if (!g) return null; made.set(key, g); } return made.get(key); }
+function simpler(kind: string, rad: number, base: number, goal: number, back: number) {
   const k = WEARS[kind], p = k && geos[k]; if (!p) return null; const I = FLEET[k], P: number[] = [], N: number[] = [], D: number[] = [], X: number[] = [];
   for (const [g, dy, dz, dark, part] of [[p.far || p.body, 0, 0, 0, 0.68], [p.front, rad, base / 2, 0, 0.1], [p.rear, back, -base / 2, 0, 0.1], [p.glass, 0, 0, 1, 0.12]] as [THREE.BufferGeometry, number, number, number, number][]) {
     if (!g) continue; const a = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal, d = g.attributes.dye, look = new Float32Array(a.count * 7); for (let i = 0; i < a.count; i++) look.set([n.getX(i), n.getY(i), n.getZ(i), d.getW(i) / 4, d.getX(i) / 255, d.getY(i) / 255, d.getZ(i) / 255], i * 7);
@@ -73,6 +77,8 @@ export function rough(kind: string, rad: number, base: number, goal: number, bac
 export const roughMat = metal('#ffffff', 2);
 /** Puts the lights of a vehicle on, or off when it is parked. */
 export function lights(tip: THREE.Object3D, colour: string, on: boolean) { const a = coats.get(colour + 0), b = coat(colour, 2); if (a) tip.traverse((o) => { const m = o as THREE.Mesh; if (m.material === (on ? b : a)) m.material = on ? a : b; }); }
+/** Makes the plain shapes one at a time while the title is up, so that nothing waits for them after Play. */
+export async function prepare(rows: () => (() => void)[]) { for (const f of [...Object.keys(WEARS).filter((k) => k !== 'plane' && geos[WEARS[k]]?.front).map((k) => () => void plain(k, WEARS[k])), ...rows()]) { await new Promise((r) => setTimeout(r, 30)); f(); } }
 /** One of each surface, so that they are ready to draw before the vehicles themselves arrive. */
 export function samples() { const g = new THREE.Group(); for (const m of [coat('#ffffff', 0), glass]) { const q = new THREE.Mesh(nothing, m); q.castShadow = q.receiveShadow = m !== glass; q.frustumCulled = false; g.add(q); } { const q = new THREE.InstancedMesh(nothing, roughMat, 1); q.setColorAt(0, new THREE.Color('#fff')); q.receiveShadow = true; q.frustumCulled = false; g.add(q); } return g; }
 const signGeo = new THREE.PlaneGeometry(1.5, 0.22);

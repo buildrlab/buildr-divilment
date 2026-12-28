@@ -180,3 +180,8 @@ Each line is one pass that fixed or added something a player would notice.
 177. Branches no longer hide you when the camera is among the trees.
 178. Hedges are full of leaves on top and along their length, where a flat green box used to show.
 179. The gravel round a church has a smooth, rounded edge instead of a zigzag.
+180. You can see into the hall at the airport, with desks and people waiting, and it and the name over the doors are lit at night.
+181. Big stretches of bare tarmac in the towns outside Charlestown have painted spaces, parked cars and lamps. The map doesn't say where the spaces are, so their places are a guess.
+182. More of the houses outside Charlestown have plain or pebbled plaster and fewer have stone or brick, which is how most Irish streets look, and bricks are smaller.
+183. The river walls in Sligo are dark weathered stone.
+184. The shapes and shaders that used to be worked out just after Play are worked out while the title is up.

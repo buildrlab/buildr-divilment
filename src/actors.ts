@@ -1,6 +1,6 @@
 import { save } from './save';
 import * as THREE from 'three';
-import { rough, roughMat } from './fleet';
+import { rough, roughMat, ROWS } from './fleet';
 import { World, Edge } from './data';
 import { Build, col } from './build';
 import { Car, Kind, SPECS, collide, fleet } from './vehicles';
@@ -82,7 +82,7 @@ export class Traffic {
   /** Rows of cars in the car parks. Those near the player are real ones that can be driven away; the rest are one simple shape for each kind, drawn all at once. */
   private rows = new Map<string, THREE.InstancedMesh>(); private rowT = 0; /** a car park is in view: fewer cars stand along the streets then */ private full = false; private stood = new Map<string, Car>();
   private bays() {
-    const G = this.G, T = G.time, l: [number, string, number[], number][] = []; if (!this.rows.size) for (const k of ['hatch', 'saloon', 'van', 'jeep'] as Kind[]) for (const far of [0, 1]) { const g = rough(k, SPECS[k].rad, SPECS[k].base, far ? 420 : 1500); if (!g) return; const m = new THREE.InstancedMesh(g, roughMat, 60); m.setColorAt(0, _c.set('#ffffff')); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; G.scene.add(m); this.rows.set(k + far, m); }
+    const G = this.G, T = G.time, l: [number, string, number[], number][] = []; if (!this.rows.size) for (const k of ['hatch', 'saloon', 'van', 'jeep'] as Kind[]) for (const far of [0, 1]) { const g = rough(k, SPECS[k].rad, SPECS[k].base, ROWS[far]); if (!g) return; const m = new THREE.InstancedMesh(g, roughMat, 60); m.setColorAt(0, _c.set('#ffffff')); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; G.scene.add(m); this.rows.set(k + far, m); }
     for (const [k, c] of this.stood) { const b = G.w.bays.get(k); if (!b || !this.cars.includes(c)) { this.stood.delete(k); continue; } if (c === G.car || c.hp < 100 || c.shot || !c.parked || dist(c.x, c.z, b[0], b[1]) > 2) { this.stood.delete(k); this.spots.set(k, T + 500); } else if (dist(b[0], b[1], G.px, G.pz) > (G.phone ? 30 : 46)) { this.stood.delete(k); this.drop(c); } }
     const fx = Math.sin(G.camYaw), fz = Math.cos(G.camYaw); for (const [k, b] of G.w.bays) { const d = dist(b[0], b[1], G.px, G.pz), h = hash(b[0] * 3 | 0, b[1] * 3 | 0); if (d > (G.phone ? 130 : 180) || (d > 40 && (b[0] - G.px) * fx + (b[1] - G.pz) * fz < 0) || h > 0.55 || (this.spots.get(k) || 0) > T || this.stood.has(k)) continue; l.push([d, k, b, h]); }
     l.sort((a, b) => a[0] - b[0]); let made = 0; for (const m of this.rows.values()) m.count = 0; 

@@ -12,7 +12,7 @@ export const UPPER = 32;
 /** What a stretch of wall or road has on it. */
 export const ON = { none: 0, window: 1, house: 2, shop: 3, church: 4, shed: 5, office: 6, paint: 7, ribs: 8, eaves: 9, trim: 10, great: 11, porch: 12 };
 /** How many metres one photograph covers, layer by layer. */
-const SPAN = [3.2, 1.3, 1.25, 1.8, 2.9, 2.6, 5, 3, 2.2, 2.4, 3.6, 3, 5, 1.7, 1.9, 1.0, 4, 1.1], COUNT = SPAN.length, S = 512;
+const SPAN = [3.2, 1.3, 0.92, 1.8, 2.9, 2.6, 5, 3, 2.2, 2.4, 3.6, 3, 5, 1.7, 1.9, 1.0, 4, 1.1], COUNT = SPAN.length, S = 512;
 export const shared = { night: { value: 0 }, time: { value: 0 }, wet: { value: 0 }, /** the player's head: leaves between it and the camera thin out */ eyes: { value: new THREE.Vector3() }, /** the wall at the player's back, which the camera looks out through: which way it faces and how far along that way it stands; then the buildings that are left out of the picture, each as its middle, the way it lies, and half its length and width */ cut: { value: new THREE.Vector4() }, gone: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, goneBy: { value: Array.from({ length: 8 }, () => new THREE.Vector2()) }, /** the light of the street on whoever stands in it after dark: people and vehicles */ glow: { value: 0 }, /** the nearest street lamps, lit after dark: where they are, and how bright */ lamps: { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, -999, 0, 0)) } };
 /** How a person or a vehicle takes the light of the street: more from above than below. */
 export const GLOW = 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.72,.45)*glow*night*(.55+.45*dot(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz));';
