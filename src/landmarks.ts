@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { World } from './data';
+import { World, type Building } from './data';
 import { Build, col } from './build';
 import { board } from './paint';
 import { airport } from './airport';
@@ -13,6 +13,7 @@ export const RAMPS: [number, number, number, number, number, number][] = [];
 /** The one-off things that make each place itself. */
 export class Landmarks {
   g = new THREE.Group(); ramps: { x: number; z: number; id: number }[] = []; spin: THREE.Object3D[] = []; spud: THREE.Group;
+  /** the front of the airport terminal, and the building it is on */ front = new THREE.Group(); hall: Building = null;
   constructor(public w: World, scene: THREE.Scene) {
     scene.add(this.g); const I = new THREE.Matrix4(), rock = surface('wall'), mt = solid; const place = (x: number, z: number, f: (b: Build, s: Build) => void, fat = 0) => { const b = new Build(), t = new Build(), y = Math.max(0, w.floor(x, z)); f(b, t); for (const [q, mat] of [[b, mt], [t, rock]] as [Build, THREE.Material][]) if (q.count) { const m = new THREE.Mesh(q.geo(), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; this.g.add(m); } if (fat) w.posts.add(x - 22, z - 22, x + 22, z + 22, { x, z, r: fat }); };
     const cyl = (a: number, b: number, h: number, x: number, y: number, z: number, n = 12) => new THREE.CylinderGeometry(a, b, h, n).translate(x, y, z), sph = (r: number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) => new THREE.SphereGeometry(r, 14, 10).scale(sx, sy, sz).translate(x, y, z); const st = col('#8f8c84'), wh = col('#f2f2ee'), bronze = col('#3f3a2c'), glass = col('#2f4f63');
@@ -22,7 +23,7 @@ export class Landmarks {
     // Control tower and windsock
     place(-372, 1600, (b, t) => { t.of(L.render); t.add(cyl(2.3, 2.6, 17, 0, 8.5, 0, 28), I, as(0.62)); for (const y of [5, 10, 15]) b.add(cyl(2.62 - y * 0.015, 2.62 - y * 0.015, 0.08, 0, y, 0, 28), I, col('#5c6064')); t.of(L.slab); t.add(cyl(4.6, 3.0, 1.6, 0, 17.8, 0, 28), I, as(0.75)); b.add(cyl(5.1, 5.1, 0.18, 0, 18.7, 0, 28), I, col('#44494d')); for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283, c = ((i + 1) / 12) * 6.283, P = (q: number, r: number, y: number) => [Math.cos(q) * r, y, Math.sin(q) * r]; b.quad(P(c, 4.1, 18.8), P(a, 4.1, 18.8), P(a, 4.9, 21.8), P(c, 4.9, 21.8), col('#0c1418')); const m = P(a, 4.52, 20.3); b.add(new THREE.CylinderGeometry(0.06, 0.06, 3.1, 6).rotateZ(-0.26).rotateY(-a).translate(m[0], m[1], m[2]), I, wh); } b.add(cyl(5.3, 5.2, 0.45, 0, 22.05, 0, 28), I, wh); for (const [x, h] of [[0, 6], [1.4, 3.5], [-1.2, 4.2]]) b.add(cyl(0.04, 0.06, h, x, 22.2 + h / 2, 0, 6), I, col('#8d9397')); b.add(sph(0.7, -2.4, 22.8, 1.4), I, wh); for (let i = 0; i < 20; i++) { const a = (i / 20) * 6.283; b.add(cyl(0.02, 0.02, 1, Math.cos(a) * 5, 19.2, Math.sin(a) * 5, 5), I, col('#8d9397')); } b.add(new THREE.TorusGeometry(5, 0.025, 5, 40).rotateX(Math.PI / 2).translate(0, 19.7, 0), I, col('#8d9397')); }, 3.4);
     place(-250, 1800, (b) => { b.add(cyl(0.06, 0.09, 7, 0, 3.5, 0, 10), I, wh); for (let i = 0; i < 5; i++) b.add(new THREE.CylinderGeometry(0.5 - i * 0.07, 0.43 - i * 0.07, 0.75, 16, 1, true).rotateZ(Math.PI / 2 - 0.15 - i * 0.06).translate(0.55 + i * 0.74, 6.6 - i * 0.13 - i * i * 0.03, 0), I, i % 2 ? wh : col('#c9501a')); });
-    airport(w, place, sign);
+    { const had = this.g.children.length; this.hall = airport(w, place, sign, (x, z, b) => { const m = new THREE.Mesh(b.geo(), surface('road')); m.position.set(x, 0, z); m.receiveShadow = true; m.renderOrder = 1; this.g.add(m); }); for (const o of this.g.children.slice(had)) this.front.add(o); this.g.add(this.front); }
     // The way in to the airport: flags, a clipped hedge, flower beds and young trees
     { const flags = [['#16a05a', '#ffffff', '#ff8a2a'], ['#0b7a43', '#d0282e', '#0b7a43'], ['#16181d', '#f5f5f2', '#16181d'], ['#ffd95a', '#2a5fb0', '#ffd95a'], ['#7d1d35', '#f5f5f2', '#7d1d35']]; const hedge = col('#2c5a26'), leaf = [col('#4e8a35'), col('#69a23c')], petals = ['#e8475f', '#f7c43c', '#b05cd0', '#ffffff', '#ef7f2e'].map(col);
       void hedge; void leaf; void petals; flags.forEach((f, i) => place(-352 - i * 9, 1349, (b) => { b.add(cyl(0.05, 0.08, 9, 0, 4.5, 0, 10), I, wh); b.add(sph(0.1, 0, 9.05, 0), I, col('#c9a03a')); const n = 14, wave = (u: number) => Math.sin(u * 3.2 + i) * 0.16 * u; for (let j = 0; j < n; j++) { const u0 = (j / n) * 2.8, u1 = ((j + 1) / n) * 2.8; b.quad([0.06 + u0, 7 - u0 * 0.08, wave(u0)], [0.06 + u1, 7 - u1 * 0.08, wave(u1)], [0.06 + u1, 8.75 - u1 * 0.05, wave(u1)], [0.06 + u0, 8.75 - u0 * 0.05, wave(u0)], col(f[Math.min(2, Math.floor((j / n) * 3))]).multiplyScalar(0.8)); } }, 0.3));

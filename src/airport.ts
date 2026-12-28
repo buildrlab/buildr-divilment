@@ -27,8 +27,8 @@ export const airportLamps = () => { const l: [number, number, number][] = []; fo
 type Put = (x: number, z: number, f: (b: Build, s: Build) => void, fat?: number) => void;
 type Sign = (x: number, y: number, z: number, w: number, h: number, t: THREE.Texture, yaw: number) => THREE.Mesh;
 const GLASS = col('#24404d'), FRAME = col('#d9dcdb'), DARK = col('#3a4247'), NAVY = '#17344f';
-export function airport(w: World, put: Put, sign: Sign) {
-  const hall = w.buildings.find((b) => Math.hypot(b.cx + 425, b.cz - 1496) < 6); if (!hall) return;
+export function airport(w: World, put: Put, sign: Sign, paint: (x: number, z: number, b: Build) => void) {
+  const hall = w.buildings.find((b) => Math.hypot(b.cx + 425, b.cz - 1496) < 6); if (!hall) return null;
   // the long wall that looks over the car park becomes the front of the terminal: glass in white frames, a canopy and the name
   const ax = -409, az = 1429, bx = -399, bz = 1479; let P = [ax, az, bx, bz]; { let best = 9; const p = hall.p; for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length, d = Math.min(Math.hypot(p[i] - ax, p[i + 1] - az) + Math.hypot(p[j] - bx, p[j + 1] - bz), Math.hypot(p[j] - ax, p[j + 1] - az) + Math.hypot(p[i] - bx, p[i + 1] - bz)); if (d < best) { best = d; P = Math.hypot(p[i] - ax, p[i + 1] - az) < 5 ? [p[i], p[i + 1], p[j], p[j + 1]] : [p[j], p[j + 1], p[i], p[i + 1]]; } } }
   const l = Math.hypot(P[2] - P[0], P[3] - P[1]), tx = (P[2] - P[0]) / l, tz = (P[3] - P[1]) / l, nx = tz, nz = -tx, mx = (P[0] + P[2]) / 2, mz = (P[1] + P[3]) / 2, turn = -Math.atan2(tz, tx), tall = Math.max(5, w.top(hall) - w.land(hall.cx, hall.cz) - 1.7), at = (u: number, o: number) => [tx * u + nx * o, tz * u + nz * o];
@@ -40,8 +40,18 @@ export function airport(w: World, put: Put, sign: Sign) {
     t.of(L.steel, ON.trim); box(0, 2.6, 3.5, l + 1, 0.28, 5, FRAME); box(0, 5.05, 3.42, l + 1.1, 0.44, 0.16, col(NAVY)); t.of(L.steel); for (let u = -half + 1; u < half; u += 6.1) { const q = at(u, 4.6); t.block(q[0], 0, q[1], 0.18, 3.5, 0.18, DARK, turn); } t.of(L.slab); box(0, 2.4, -0.06, l + 2, 0.14, 4.6, new THREE.Color(0.42, 0.42, 0.41));
   });
   for (let u = -l / 2 + 2; u < l / 2; u += 6.1) { const q = at(u, 4.6); w.posts.add(mx + q[0] - 1, mz + q[1] - 1, mx + q[0] + 1, mz + q[1] + 1, { x: mx + q[0], z: mz + q[1], r: 0.2 }); }
-  const name = board([{ t: 'Aerfort Chnoc Mhuire', s: 40, c: '#e8ecee', f: 'italic' }, { t: 'Ireland West Airport  Knock', s: 58, c: '#ffffff' }], 1024, 128, NAVY), y = w.land(mx, mz), q = at(0, 0.62); sign(mx + q[0], y + Math.min(tall - 0.2, 6.6), mz + q[1], 17, 2.1, name, Math.atan2(nx, nz)); { const a = at(-l / 2 - 0.4, 0); void a; }
+  const name = board([{ t: 'Aerfort Chnoc Mhuire', s: 40, c: '#e8ecee', f: 'italic' }, { t: 'Ireland West Airport  Knock', s: 58, c: '#ffffff' }], 1024, 128, NAVY), y = w.land(mx, mz), q = at(0, 0.62); sign(mx + q[0], y + Math.min(tall - 0.2, 6.6), mz + q[1], 17, 2.1, name, Math.atan2(nx, nz));
   // the sign by the road, and a covered way over from the car park
   put(-262, 1350, (b, t) => { t.of(L.stone).block(0, 0, 0, 7.4, 0.7, 0.9, new THREE.Color(0.5, 0.5, 0.48)); b.box(0, 0.7, 0, 7, 1.9, 0.3, col(NAVY)); }, 2.6); for (const s of [1, -1]) sign(-262, w.land(-262, 1350) + 1.65, 1350 + s * 0.17, 6.8, 0.85, name, s > 0 ? 0 : Math.PI);
-  put(-383, 1454, (_, t) => { t.of(L.steel, ON.trim).block(0, 2.7, 0, 30, 0.16, 3.4, FRAME); t.of(L.steel); for (let x = -14; x <= 14; x += 4) for (const z of [-1.5, 1.5]) t.block(x, 0, z, 0.1, 2.7, 0.1, DARK); t.of(L.slab).block(0, -0.05, 0, 30, 0.13, 3.2, new THREE.Color(0.42, 0.42, 0.41)); });
+  put(-383, 1454, (_, t) => { t.of(L.steel, ON.trim).block(0, 2.7, 0, 30, 0.16, 3.4, FRAME); t.of(L.steel); for (let x = -14; x <= 14; x += 4) for (const z of [-1.5, 1.5]) t.block(x, 0, z, 0.1, 2.7, 0.1, DARK); t.of(L.slab).block(0, -0.05, 0, 30, 0.21, 3.2, new THREE.Color(0.42, 0.42, 0.41)); });
+  // the set-down in front of the doors: a kerbed footpath under the canopy, a crossing and a line of taxis
+  put(mx, mz, (_, t) => { const box = (u: number, o: number, y: number, a: number, h: number, d: number, c: THREE.Color) => { const q = at(u, o); t.block(q[0], y, q[1], a, h, d, c, turn); };
+    t.of(L.slab); box(0, 5.2, -0.1, l + 2, 0.24, 0.24, new THREE.Color(0.5, 0.5, 0.49)); t.of(L.render); t.of(L.steel); for (let u = -l / 2 + 3; u < l / 2 - 2; u += 3) if (Math.abs(u) > 4) box(u, 5, 0, 0.11, 0.95, 0.11, DARK); });
+  { const R = new Build().of(L.tar, ON.paint), WHITE = new THREE.Color(0.9, 0.9, 0.86), YELLOW = new THREE.Color(0.8, 0.52, 0.06), line = (u: number, o: number, a: number, d: number, c: THREE.Color) => { const n = Math.ceil(a / 2); for (let k = 0; k < n; k++) { const v = [[k, -1], [k + 1, -1], [k + 1, 1], [k, 1]].map(([i, e]) => { const q = at(u - a / 2 + (i * a) / n, o + (e * d) / 2), x = mx + q[0], z = mz + q[1]; return R.v(x - mx, w.land(x, z) + 0.075, z - mz, 0, 1, 0, c, x, z); }); R.tri(v[0], v[1], v[2]); R.tri(v[0], v[2], v[3]); } };
+    for (const o of [5.6, 5.85]) line(0, o, l, 0.1, YELLOW); for (let k = 0; k < 7; k++) line(-2.7 + k * 0.9, 8.6, 0.5, 5.4, WHITE); for (const e of [-1, 1]) { for (let k = 0; k < 4; k++) line(e * (6 + k * 5.2), 7.4, 0.1, 2.2, WHITE); line(e * 13.8, 8.5, 15.7, 0.1, WHITE); for (let k = 0; k < 6; k++) line(e * (5 + k * 3.6), 12.4, 1.8, 0.12, WHITE); }
+    paint(mx, mz, R); }
+  for (const e of [-1, 1]) for (let k = 0; k < 3; k++) { const q2 = at(e * (8.6 + k * 5.2), 7.4); w.bays.set('taxi' + e + k, [mx + q2[0], mz + q2[1], Math.atan2(tx, tz)]); }
+  return hall;
 }
+/** Seats, bins and flowers outside the terminal. */
+export const airportBits: [string, number, number, number][] = [['bench', -400.6, 1441, -1.37], ['bin', -400.2, 1444, 0], ['bench', -397.9, 1467, -1.37], ['bin', -397.7, 1470, 0], ['pot', -402.5, 1434, 0], ['pot', -396.5, 1474, 0]];

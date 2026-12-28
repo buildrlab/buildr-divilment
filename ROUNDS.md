@@ -171,3 +171,12 @@ Each line is one pass that fixed or added something a player would notice.
 168. In the towns outside Charlestown, open ground along a street has a low wall or a hedge at the back of the footpath.
 169. Bricks and stones in the walls are nearer their real size.
 170. Shops beside each other with the same kind of trade have different windows.
+171. Parked cars keep their real shape right across a car park, instead of turning lumpy and dark a few steps away.
+172. Vehicles throw their shadows from a simpler shape. On a phone that is about a tenth less to draw in the Sligo car park (1.43 to 1.31 million triangles) and about a fifth less at the airport (517 to 419 thousand).
+173. Parked cars no longer have their lights on at night.
+174. Car parks have street lamps, so they aren't black at night.
+175. With your back to the airport terminal you see out, where the dark glass used to fill the picture.
+176. The front of the airport has a zebra crossing, yellow lines, taxi spaces with cars, a kerb, bollards, seats and bins.
+177. Branches no longer hide you when the camera is among the trees.
+178. Hedges are full of leaves on top and along their length, where a flat green box used to show.
+179. The gravel round a church has a smooth, rounded edge instead of a zigzag.

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { unpack } from './unpack';
+import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
 import url from './fleet/fleet.bin?url';
 import list from './fleet/fleet.json';
 import { GLOW, shared } from './surface';
@@ -10,7 +11,7 @@ type Info = { len: number; wid: number; hgt: number; base: number; front: number
 export const FLEET = list as unknown as Record<string, Info>;
 const geos: Record<string, Record<string, THREE.BufferGeometry>> = {};
 export async function loadFleet() {
-  const got = await fetch(url); if (!got.ok) throw new Error('fleet ' + got.status); const z = await unpack(got);
+  const got = await fetch(url); await MeshoptSimplifier.ready; if (!got.ok) throw new Error('fleet ' + got.status); const z = await unpack(got);
   for (const k in FLEET) { geos[k] = {}; for (const n in FLEET[k].parts) { const [from, v, i, s] = FLEET[k].parts[n], g = new THREE.BufferGeometry(); let at = from;
     // every column is kept on its own, as steps from the row before
     const wide = (out: Float32Array | Uint32Array | Uint16Array, c: number, n: number, k: number, sign: boolean) => { let a = 0; for (let q = 0; q < n; q++) { a = (a + z[at + q] + (z[at + n + q] << 8)) & 65535; out[q * 3 + c] = (sign && a > 32767 ? a - 65536 : a) * k; } at += n * 2; };
@@ -30,11 +31,11 @@ function metal(colour: string, livery = 0) {
 paint*=vColor.rgb;
 #endif
 vec3 base=kd<.5?paint:kd>7.5?paint*(.25+1.1*vDye.g):vDye;
-if(livery>.5&&kd<.5&&abs(vPN.x)>.55&&vP.y>.5&&vP.y<.79){vec2 c=floor(vec2(vP.z/.38,(vP.y-.5)/.145));base=mod(c.x+c.y,2.)<.5?vec3(.011,.05,.33):vec3(.77,.78,.02);}
+if(livery>.5&&livery<1.5&&kd<.5&&abs(vPN.x)>.55&&vP.y>.5&&vP.y<.79){vec2 c=floor(vec2(vP.z/.38,(vP.y-.5)/.145));base=mod(c.x+c.y,2.)<.5?vec3(.011,.05,.33):vec3(.77,.78,.02);}
 diffuseColor.rgb=base;diffuseColor.rgb*=mix(.5,1.,smoothstep(.12,.5,vP.y+(livery<-.5?1.:0.)));`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=kd<.5?.2:kd<1.5?.86:kd<2.5?.22:kd<3.5?.2:kd<6.5?.1:.62;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=(kd>2.5&&kd<3.5)?.95:(kd>3.5&&kd<4.5)?.7:0.;')
-      .replace('#include <emissivemap_fragment>', 'if(kd>3.5&&kd<4.5)totalEmissiveRadiance+=vec3(1.,.93,.78)*(night*2.6);if(kd>4.5&&kd<5.5)totalEmissiveRadiance+=vec3(.9,.03,.015)*(.06+night*1.3);' + GLOW);
+      .replace('#include <emissivemap_fragment>', 'if(livery<1.5){if(kd>3.5&&kd<4.5)totalEmissiveRadiance+=vec3(1.,.93,.78)*(night*2.6);if(kd>4.5&&kd<5.5)totalEmissiveRadiance+=vec3(.9,.03,.015)*(.06+night*1.3);}' + GLOW);
   };
   m.customProgramCacheKey = () => 'fleet'; return m;
 }
@@ -58,20 +59,20 @@ export const MAKERS = [
   ['Generic Japan pickup', 'DanielZhabotinsky', 'ca1962844c344c048d5dd90d5750a610'],
   ['Plane', 'osmosikum', 'cedc8a07370747f7b0d14400cdf2faf9'],
 ];
-/** The same vehicle in a few hundred pieces, wheels, windows and the shade beneath it in one, for rows of parked cars seen from across a car park. */
-export function rough(kind: string, rad: number, base: number, cell = 0.15, back = rad) {
-  const k = WEARS[kind], p = k && geos[k]; if (!p) return null; const I = FLEET[k], P: number[] = [], N: number[] = [], D: number[] = [], W: number[] = [], X: number[] = [], at = new Map<string, number>(), done = new Set<string>();
-  for (const [g, dy, dz, dark] of [[p.far || p.body, 0, 0, 0], [p.front, rad, base / 2, 0], [p.rear, back, -base / 2, 0], [p.glass, 0, 0, 1]] as [THREE.BufferGeometry, number, number, number][]) {
-    if (!g) continue; const a = g.attributes.position, n = g.attributes.normal, d = g.attributes.dye, to: number[] = [];
-    for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i) + dy, z = a.getZ(i) + dz, kd = dark ? 2 : Math.floor(d.getW(i) + 0.5), key = [Math.round(x / cell), Math.round(y / cell), Math.round(z / cell), kd].join(); let q = at.get(key); if (q === undefined) { q = W.length; at.set(key, q); P.push(0, 0, 0); N.push(0, 0, 0); W.push(0); if (dark) D.push(24, 30, 35, 2); else D.push(d.getX(i), d.getY(i), d.getZ(i), d.getW(i)); } P[q * 3] += x; P[q * 3 + 1] += y; P[q * 3 + 2] += z; N[q * 3] += n.getX(i); N[q * 3 + 1] += n.getY(i); N[q * 3 + 2] += n.getZ(i); W[q]++; to.push(q); }
-    const ix = g.index; for (let i = 0; i < ix.count; i += 3) { const u = to[ix.getX(i)], v = to[ix.getX(i + 1)], w = to[ix.getX(i + 2)]; if (u === v || v === w || u === w) continue; const key = [u, v, w].sort((q, r) => q - r).join(); if (done.has(key)) continue; done.add(key); X.push(u, v, w); }
+/** The same vehicle in far fewer pieces, with its wheels, its windows and the shade beneath it in one. The corners that are kept are the real ones, so the shape and the shine stay the same. */
+export function rough(kind: string, rad: number, base: number, goal: number, back = rad) {
+  const k = WEARS[kind], p = k && geos[k]; if (!p) return null; const I = FLEET[k], P: number[] = [], N: number[] = [], D: number[] = [], X: number[] = [];
+  for (const [g, dy, dz, dark, part] of [[p.far || p.body, 0, 0, 0, 0.68], [p.front, rad, base / 2, 0, 0.1], [p.rear, back, -base / 2, 0, 0.1], [p.glass, 0, 0, 1, 0.12]] as [THREE.BufferGeometry, number, number, number, number][]) {
+    if (!g) continue; const a = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal, d = g.attributes.dye, look = new Float32Array(a.count * 7); for (let i = 0; i < a.count; i++) look.set([n.getX(i), n.getY(i), n.getZ(i), d.getW(i) / 4, d.getX(i) / 255, d.getY(i) / 255, d.getZ(i) / 255], i * 7);
+    const all = Uint32Array.from(g.index.array), [ix] = MeshoptSimplifier.simplifyWithAttributes(all, a.array as Float32Array, 3, look, 7, [0.25, 0.25, 0.25, 0.6, 0.3, 0.3, 0.3], null, Math.min(all.length, Math.round(goal * part) * 3), 1, ['Prune', 'Permissive']), to = new Map<number, number>();
+    for (const i of ix) { let q = to.get(i); if (q === undefined) { to.set(i, (q = P.length / 3)); P.push(a.getX(i), a.getY(i) + dy, a.getZ(i) + dz); N.push(n.getX(i), n.getY(i), n.getZ(i)); if (dark) D.push(24, 30, 35, 2); else D.push(d.getX(i), d.getY(i), d.getZ(i), d.getW(i)); } X.push(q); }
   }
-  for (let i = 0; i < W.length; i++) { for (let c = 0; c < 3; c++) P[i * 3 + c] /= W[i]; /* the two sides of a panel can cancel out, and a corner that faces nowhere draws as a black hole: lean every one outwards */
-    const o = [P[i * 3] / (I.wid / 2), (P[i * 3 + 1] - I.hgt * 0.4) / (I.hgt / 2), P[i * 3 + 2] / (I.len / 2)], ol = Math.hypot(o[0], o[1], o[2]) || 1, l = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]), f = l > W[i] * 0.25 ? 1 / l : 0; let out = 0; for (let c = 0; c < 3; c++) { N[i * 3 + c] *= f; out += (N[i * 3 + c] * o[c]) / ol; } const turn = out < 0 ? -1 : 1; for (let c = 0; c < 3; c++) N[i * 3 + c] = N[i * 3 + c] * turn + (o[c] / ol) * 0.45; const m = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1; for (let c = 0; c < 3; c++) N[i * 3 + c] /= m; }
-  { const o = W.length, w = I.wid / 2 + 0.05, l = I.len / 2 + 0.05; for (const [x, z] of [[-w, -l], [w, -l], [w, l], [-w, l]]) { P.push(x, 0.035, z); N.push(0, 1, 0); D.push(9, 9, 10, 1); } X.push(o, o + 2, o + 1, o, o + 3, o + 2); }
+  { const o = P.length / 3, w = I.wid / 2 + 0.05, l = I.len / 2 + 0.05; for (const [x, z] of [[-w, -l], [w, -l], [w, l], [-w, l]]) { P.push(x, 0.035, z); N.push(0, 1, 0); D.push(9, 9, 10, 1); } X.push(o, o + 2, o + 1, o, o + 3, o + 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('dye', new THREE.Float32BufferAttribute(D, 4)); g.setIndex(X); return g;
 }
-export const roughMat = metal('#ffffff', 0);
+export const roughMat = metal('#ffffff', 2);
+/** Puts the lights of a vehicle on, or off when it is parked. */
+export function lights(tip: THREE.Object3D, colour: string, on: boolean) { const a = coats.get(colour + 0), b = coat(colour, 2); if (a) tip.traverse((o) => { const m = o as THREE.Mesh; if (m.material === (on ? b : a)) m.material = on ? a : b; }); }
 /** One of each surface, so that they are ready to draw before the vehicles themselves arrive. */
 export function samples() { const g = new THREE.Group(); for (const m of [coat('#ffffff', 0), glass]) { const q = new THREE.Mesh(nothing, m); q.castShadow = q.receiveShadow = m !== glass; q.frustumCulled = false; g.add(q); } { const q = new THREE.InstancedMesh(nothing, roughMat, 1); q.setColorAt(0, new THREE.Color('#fff')); q.receiveShadow = true; q.frustumCulled = false; g.add(q); } return g; }
 const signGeo = new THREE.PlaneGeometry(1.5, 0.22);
@@ -84,10 +85,13 @@ export const WEARS: Record<string, string> = { hatch: 'hatch', saloon: 'saloon',
 /** How far out the bodywork comes in the middle, at one height. */
 const found = new Map<string, number>(); function ends(k: string, y: number, e: number, on = 'body') { const key = k + y + e + on; if (!found.has(key)) { const a = geos[k][on].attributes.position.array; let z = 0; for (let i = 0; i < a.length; i += 3) if (Math.abs(a[i]) < (on === 'body' ? 0.3 : 0.8) && Math.abs(a[i + 1] - y) < (on === 'body' ? 0.09 : 0.3) && a[i + 2] * e > z) z = a[i + 2] * e; found.set(key, z * e); } return found.get(key); }
 const plainer = new Map<string, THREE.BufferGeometry>();
+function plain(kind: string, k: string) { if (!plainer.has(k)) plainer.set(k, rough(kind, FLEET[k].front, FLEET[k].base, 2200, FLEET[k].rear)); return plainer.get(k); }
+/** A shape that is never seen itself and only throws a shadow: the plain vehicle does that as well as the detailed one. */
+const unseen = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 export function dressed(kind: string, colour: string, reg = '') {
-  const k = WEARS[kind], p = k && geos[k]; if (!p) return null; const paint = coat(colour, kind === 'garda' ? 1 : 0); const body = new THREE.LOD(), near = new THREE.Mesh(p.body, paint), far = new THREE.Mesh(p.far, paint); near.castShadow = near.receiveShadow = far.castShadow = far.receiveShadow = true; body.addLevel(near, 0, 0.05); body.addLevel(far, 26, 0.05); if (kind !== 'plane' && p.front) { /* beyond this the wheels are part of the shape: Car.fine takes the turning ones away */ const g = plainer.get(k) || rough(kind, FLEET[k].front, FLEET[k].base, 0.13, FLEET[k].rear); plainer.set(k, g); body.addLevel(new THREE.Mesh(g, paint), 56, 0); body.userData.plain = true; }
-  const out: THREE.Object3D[] = [body]; if (p.glass) out.push(new THREE.Mesh(p.glass, glass)); if (kind === 'garda') { const y = FLEET[k].hgt + 0.04, z = -0.25; const a = new THREE.Mesh(bar.g, bar.dark); a.position.set(0, y, z); out.push(a); for (const s of [-1, 1]) { const b = new THREE.Mesh(bar.h, bar.blue); b.position.set(s * 0.34, y + 0.004, z); out.push(b); } }
+  const k = WEARS[kind], p = k && geos[k]; if (!p) return null; const paint = coat(colour, kind === 'garda' ? 1 : 0); const body = new THREE.LOD(), near = new THREE.Mesh(p.body, paint), far = new THREE.Mesh(p.far, paint); near.receiveShadow = far.receiveShadow = true; body.addLevel(near, 0, 0.05); body.addLevel(far, 26, 0.05); if (kind !== 'plane' && p.front) { /* beyond this the wheels are part of the shape: Car.fine takes the turning ones away */ const g = plain(kind, k); body.addLevel(new THREE.Mesh(g, paint), 56, 0); body.userData.plain = true; }
+  const out: THREE.Object3D[] = [body]; { const c = p.front && kind !== 'plane' ? new THREE.Mesh(plain(kind, k), unseen) : new THREE.Mesh(p.far || p.body, unseen); c.castShadow = true; c.name = 'cast'; out.push(c); } if (p.glass) out.push(new THREE.Mesh(p.glass, glass)); if (kind === 'garda') { const y = FLEET[k].hgt + 0.04, z = -0.25; const a = new THREE.Mesh(bar.g, bar.dark); a.position.set(0, y, z); out.push(a); for (const s of [-1, 1]) { const b = new THREE.Mesh(bar.h, bar.blue); b.position.set(s * 0.34, y + 0.004, z); out.push(b); } }
   const pl = AT[k]; if (pl && reg) for (const e of [1, -1]) { const m = new THREE.Mesh(plateGeo, plate(reg)), y = pl[e > 0 ? 0 : 1]; m.position.set(0, y, ends(k, y, e) + e * 0.012); if (e < 0) m.rotation.y = Math.PI; m.name = 'fine'; out.push(m); }
   if (kind === 'bus') { const m = new THREE.Mesh(signGeo, sign('SLIGEACH  SLIGO')); m.position.set(0, 2.62, ends('bus', 2.62, 1, 'glass') + 0.03); m.rotation.x = -0.1; out.push(m); }
-  const wh = [p.front, p.rear].map((g) => { const m = new THREE.Mesh(g || nothing, wheelMat); m.castShadow = !!g; return m; }); return { out, front: wh[0], rear: wh[1] };
+  const wh = [p.front, p.rear].map((g) => { const m = new THREE.Mesh(g || nothing, wheelMat); m.castShadow = kind === 'plane' && !!g; return m; }); return { out, front: wh[0], rear: wh[1] };
 }

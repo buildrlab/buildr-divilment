@@ -44,7 +44,7 @@ function net(N: Build, at: (u: number, v: number) => number[], y: number, half: 
   for (let i = 1; i < 7; i++) { const f = i / 7, u = back + (top - back) * f, h = tall * f; cord(P(u, -half, h), P(u, half, h), 0.012); for (const s of [-1, 1]) cord(P(0, s * half, h), P(u, s * half, h), 0.012); }
   for (const s of [-1, 1]) for (const u of [0.45, 0.9, 1.4]) cord(P(u, s * half, 0), P(u, s * half, u <= top ? tall : (tall * (back - u)) / (back - top)), 0.012); N.fine = false;
 }
-type Site = { w: World; R: Build; N: Build; ox: number; oz: number; solid: number[][]; hedge: (a: number[], b: number[], stone: boolean, id: number) => void; tree: (x: number, z: number, s: number) => void; /** a tree set where nothing else may grow */ young: (x: number, z: number, s: number) => void };
+type Site = { w: World; R: Build; N: Build; ox: number; oz: number; solid: number[][]; hedge: (a: number[], b: number[], stone: boolean, id: number) => void; tree: (x: number, z: number, s: number) => void; /** a street lamp */ lamp: (x: number, z: number, a: number) => void; /** a tree set where nothing else may grow */ young: (x: number, z: number, s: number) => void };
 
 /** Lays out one square: tarmac, painted bays, pitches with their goals, headstones, walls and trees. */
 export function layOut(g: Grounds, key: string, s: Site) {
@@ -60,6 +60,7 @@ export function layOut(g: Grounds, key: string, s: Site) {
     const pick = hash(x * 10 | 0, (z * 10 | 0) + 77); if (pick < 0.055 && !w.onRoad(x, z, 3) && !w.built(x, z, 3)) { // a kerbed bed with a young tree in place of a parking space
       const T = yaw, y = w.land(x, z), X = x - ox, Z = z - oz; N.of(L.slab).block(X, y - 0.25, Z, 2.5, 0.4, 4.7, new THREE.Color(0.42, 0.42, 0.41), T); N.of(L.grass).block(X, y - 0.2, Z, 2.2, 0.39, 4.4, new THREE.Color(0.3, 0.42, 0.2), T); s.young(x, z, 0.62 + pick * 3); w.posts.add(x - 3, z - 3, x + 3, z + 3, { x, z, r: 0.3, tree: true }); continue;
     }
+    if (pick > 0.055 && pick < 0.085) s.lamp(x - Math.sin(yaw) * 2.55 + Math.cos(yaw) * 1.25, z - Math.cos(yaw) * 2.55 - Math.sin(yaw) * 1.25, yaw);
     const nx = Math.sin(yaw), nz = Math.cos(yaw), at = (a: number, o: number) => [x + nz * a + nx * o, z - nx * a + nz * o]; for (const a of [-1.25, 1.25]) lay([at(a - 0.06, -2.4), at(a + 0.06, -2.4), at(a + 0.06, 2.4), at(a - 0.06, 2.4)], 0.07, LINE);
     const t = hash(x * 10 | 0, z * 10 | 0); { // now and then an arrow on the lane that the space opens on to
       const [cx, cz] = at(0, 5.4); if (pick > 0.9 && g.covers(cx, cz) && !w.onRoad(cx, cz, 2)) { const A = (a: number, o: number) => { const e = pick > 0.95 ? 1 : -1; return [cx + nz * a * e + nx * o, cz - nx * a * e + nz * o]; }; lay([A(-1.5, -0.09), A(0.4, -0.09), A(0.4, 0.09), A(-1.5, 0.09)], 0.07, LINE); lay([A(0.4, -0.42), A(1.5, 0), A(0.4, 0.42)], 0.07, LINE); } }
