@@ -1,12 +1,12 @@
 import { clamp } from './util';
-export type Btn = 'act' | 'jump' | 'horn' | 'slide' | 'map' | 'pause' | 'radio' | 'cam' | 'swap';
+export type Btn = 'act' | 'jump' | 'horn' | 'slide' | 'map' | 'pause' | 'radio' | 'cam' | 'swap' | 'skip';
 /** Keys, fingers and gamepads, all turned into the same few numbers. */
 export class Input {
   x = 0; y = 0; lookX = 0; lookY = 0; down = new Set<Btn>(); pressed = new Set<Btn>(); touch = false; pad = false; keys = new Set<string>(); looked = 0; used = false;
   private stick: { id: number; x: number; y: number } = null; private look: { id: number; x: number; y: number } = null; private sx = 0; private sy = 0; private held = new Map<number, Btn>(); private padWas = new Set<Btn>(); private mouse = false;
   onFirst: () => void = () => {}; /** a click on the view that wasn't a drag */ onClick: () => void = () => {}; on: (b: Btn) => void = () => {};
   constructor(public view: HTMLElement, public ring: HTMLElement, public knob: HTMLElement) {
-    const K: Record<string, Btn> = { KeyE: 'act', Enter: 'act', Space: 'jump', KeyF: 'horn', KeyH: 'horn', ShiftLeft: 'slide', ShiftRight: 'slide', KeyM: 'map', Escape: 'pause', KeyP: 'pause', KeyR: 'radio', KeyC: 'cam', KeyQ: 'swap', Tab: 'swap' };
+    const K: Record<string, Btn> = { KeyE: 'act', Enter: 'act', Space: 'jump', KeyF: 'horn', KeyH: 'horn', ShiftLeft: 'slide', ShiftRight: 'slide', KeyM: 'map', Escape: 'pause', KeyP: 'pause', KeyR: 'radio', KeyC: 'cam', KeyQ: 'swap', KeyJ: 'skip', Tab: 'swap' };
     addEventListener('keydown', (e) => { if ((e.target as HTMLElement)?.tagName === 'INPUT') return; if (/^(Arrow|Space|Tab)/.test(e.code)) e.preventDefault(); if (e.repeat) return; this.touch = false; this.first(); this.keys.add(e.code); const b = K[e.code]; if (b) { if (b === 'act' && document.activeElement instanceof HTMLButtonElement && e.code === 'Enter') return; this.press(b); } });
     addEventListener('keyup', (e) => { this.keys.delete(e.code); const b = K[e.code]; if (b) this.down.delete(b); this.first(); }); addEventListener('blur', () => this.clear()); document.addEventListener('visibilitychange', () => this.clear());
     // Fingers are followed by their own number, so a second finger never steals or drops the first.

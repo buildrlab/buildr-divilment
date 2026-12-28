@@ -15,7 +15,7 @@ Strandhill and Rosses Point. Somebody has stolen the Golden Spud, and you are go
 - A shotgun, a hurley, a shovel, a rake and a fork, gardaí who come armed, and vehicles that burn
 - 18 vehicles to borrow and keep, 83 golden sliotars and 19 ramps to find
 - No blood. Anybody knocked down gets up again, and children can't be hit
-- Real streets and building outlines. The roads between the towns are shortened so a trip takes minutes.
+- Every public road from Knock airport to Rosses Point at its real length, with its real lanes, limits, crossings and hills, and the real building outlines beside them. A button skips a long drive.
 
 ## Controls
 
@@ -42,6 +42,7 @@ Playwright). `ROUNDS.md` is the log of improvements.
 
 ## Credits
 
+- Heights: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.
 - Map: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), through
   [Overture Maps](https://overturemaps.org), under the [ODbL](https://opendatacommons.org/licenses/odbl/). The files in
   `src/map` are made from it by `tools/bake.py` and `tools/grounds.py`.

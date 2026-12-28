@@ -25,7 +25,7 @@ export class Arms {
     if (!save.arms.length) save.arms = ['fists', 'hurl']; this.arm = save.arms.includes(save.arm) ? (save.arm as Arm) : 'hurl'; this.flash = new THREE.PointLight('#ffcf8a', 0, 14, 1.6); G.scene.add(this.flash); this.bits = new Bits(G); this.blaze = new Blaze(G.scene);
     const put = (arm: Drop['arm'], x: number, z: number) => { const k = G.missions.kerb(x, z, 1.4); this.drops.push({ arm, x: k.x, z: k.z, y: G.w.floor(k.x, k.z), t: 0 }); };
     put('shovel', 34, -62); put('gun', -52, -8); put('rake', 74, 20); put('fork', -64, 92); put('shells', 118, -52);
-    G.w.towns.forEach((t, i) => { if (t.name === 'Charlestown') return; const r = Math.min(150, t.r * 0.4); (['shells', 'shovel', 'gun', 'rake', 'fork'] as Drop['arm'][]).slice(0, t.name === 'Sligo' ? 5 : 3).forEach((a, j) => put(a, t.x + Math.cos(i * 2 + j * 1.9) * r, t.z + Math.sin(i * 2 + j * 1.9) * r)); });
+    G.w.towns.slice(0, 10).forEach((t, i) => { if (t.name === 'Charlestown') return; const r = Math.min(150, t.r * 0.4); (['shells', 'shovel', 'gun', 'rake', 'fork'] as Drop['arm'][]).slice(0, t.name === 'Sligo' ? 5 : 3).forEach((a, j) => put(a, t.x + Math.cos(i * 2 + j * 1.9) * r, t.z + Math.sin(i * 2 + j * 1.9) * r)); });
     const mt = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.15, side: THREE.DoubleSide }); for (const a of [...ORDER.slice(1), 'shells'] as const) { const m = new THREE.InstancedMesh(G.people.hats[a].geometry, mt, 8); m.frustumCulled = false; m.castShadow = true; m.count = 0; this.meshes[a] = m; G.scene.add(m); }
   }
   has(a: Arm) { return save.arms.includes(a); }

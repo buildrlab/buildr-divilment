@@ -64,7 +64,7 @@ export function inSquare(x: number, z: number) { let c = false; const p = SQUARE
 
 /** Goes over the buildings once, when the map is read: which are shops, which are houses, and which stand on the footpath. */
 export function settle(w: World) {
-  const near = w.buildings.filter((b) => Math.hypot(b.cx, b.cz) < 620 && (b.kind < 2 || b.area < 900)), used = new Set<number>();
+  const near = w.around(0, 0, 620).filter((b) => (b.kind < 2 || b.area < 900)), used = new Set<number>();
   for (const [x, z, f] of FRONTS) {
     let best: Building | null = null, d = 4; for (const b of near) { const e = Math.hypot(b.cx - x, b.cz - z); if (e < d) { d = e; best = b; } }
     if (!best || used.has(best.i)) { console.error('Charlestown: no building at', x, z); continue; }
@@ -76,13 +76,15 @@ export function settle(w: World) {
     for (let i = 0; i < b.p.length; i += 2) for (const h of [0, 0.5]) { const j = (i + 2) % b.p.length, r = w.nearest(b.p[i] + (b.p[j] - b.p[i]) * h, b.p[i + 1] + (b.p[j + 1] - b.p[i + 1]) * h, 30, (e) => e.cls < 8); if (r && r.d - r.e.w / 2 < gap) { gap = r.d - r.e.w / 2; big = r.e.cls <= 3; } }
     if (gap > (main ? 12 : big ? 11 : 6)) continue; b.floors = 2; LOOKS.set(b.i, { street: true });
   }
-  for (const b of w.buildings) {
-    if (b.kind > 1 || b.area < 45 || LOOKS.has(b.i) || Math.hypot(b.cx, b.cz) < 620) continue; const t = w.town(b.cx, b.cz); if (t.d > 0 || t.t.name === 'Knock Airport') continue; let gap = 99;
-    for (let i = 0; i < b.p.length && gap > 5; i += 2) { const j = (i + 2) % b.p.length, r = w.nearest((b.p[i] + b.p[j]) / 2, (b.p[i + 1] + b.p[j + 1]) / 2, 24, (e) => e.cls < 8); if (r) gap = Math.min(gap, r.d - r.e.w / 2); }
-    if (gap <= 5) LOOKS.set(b.i, { street: true, kin: true });
-  }
+  land = w;
 }
-export const lookOf = (b: Building) => LOOKS.get(b.i);
+let land: World = null; const plain = new Set<number>();
+/** What is known of a building's front. In the other towns, a house that stands right at the footpath belongs to a terrace. */
+export function lookOf(b: Building) {
+  const l = LOOKS.get(b.i); if (l || plain.has(b.i) || !land) return l; const w = land; let gap = 99; const t = w.town(b.cx, b.cz);
+  if (b.kind < 2 && b.area >= 45 && Math.hypot(b.cx, b.cz) >= 620 && t.d <= 0 && t.t.name !== 'Knock Airport') for (let i = 0; i < b.p.length && gap > 5; i += 2) { const j = (i + 2) % b.p.length, r = w.nearest((b.p[i] + b.p[j]) / 2, (b.p[i + 1] + b.p[j + 1]) / 2, 24, (e) => e.cls < 8); if (r) gap = Math.min(gap, r.d - r.e.w / 2); }
+  if (gap > 5) { plain.add(b.i); return undefined; } const k: Look = { street: true, kin: true }; LOOKS.set(b.i, k); return k;
+}
 /** The paint on one front: the wall, and the bands and corners round it. */
 export function paintOf(b: Building, l: Look, k = 0) {
   const r = hash(b.i, 500 + k), set = r < 0.76 ? PALE : TINT, wall = l.wall ? col(l.wall) : set[(hash(b.i, 520 + k) * set.length) | 0], edge = l.edge ? col(l.edge) : hash(b.i, 540 + k) < 0.55 ? EDGES[(hash(b.i, 560 + k) * EDGES.length) | 0] : null;

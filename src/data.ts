@@ -3,25 +3,36 @@ import heightUrl from './map/height.bin?url';
 import worldUrl from './map/world.bin?url';
 import groundsUrl from './map/grounds.bin?url';
 import { Grounds } from './grounds';
-import { airportGround, airportHomes } from './airport';
+import { airportHomes } from './airport';
 import { gunzipSync, strFromU8 } from 'fflate';
 import { clamp, lerp, smooth } from './util';
 
-export type Edge = { i: number; a: number; b: number; w: number; cls: number; name: string; oneway: number; bridge: boolean; pts: number[]; len: number; at: number[]; ys: number[]; town: number; /** width of its footpaths */ walk: number };
+/** One stretch of road from one junction to the next. Its middle line is cut up fine, and its heights read, the first time anybody comes near it. */
+export class Edge {
+  constructor(private land: World, public i: number, public a: number, public b: number, public w: number, public cls: number, public name: string, public ref: string, public oneway: number, public bridge: boolean, public raw: number[], public town: number, /** width of its footpaths */ public walk: number, /** what the sign says, in km/h, or 0 */ public limit: number, public lanes: number, public round: boolean, public lit: boolean, public rough: boolean, /** no overtaking: an unbroken line down the middle */ public solid: boolean) { let l = 0; for (let k = 2; k < raw.length; k += 2) l += Math.hypot(raw[k] - raw[k - 2], raw[k + 1] - raw[k - 1]); this.len = Math.max(l, 0.01); }
+  len: number; private cut: { pts: number[]; at: number[]; ys: number[]; up: number[]; up0: number[] } = null;
+  private fine() { return (this.cut ??= this.land.level(this)); }
+  get pts() { return this.fine().pts; } get at() { return this.fine().at; } get ys() { return this.fine().ys; } /** how much higher each point has to lie so that no ground comes through */ get up() { const c = this.fine(); if (!this.met) { this.met = true; if (this.cls !== 9) for (const [n, i] of [[this.a, 0], [this.b, c.up.length - 1]]) for (const o of this.land.out[n]) if (o.e.cls !== 9 && o.e !== this) { const u = o.e.fine().up0; c.up[i] = Math.max(c.up[i], u[o.e.a === n ? 0 : 1]); } } return c.up; }
+  private met = false;
+}
 export type Building = { i: number; kind: number; h: number; floors: number; name: string; p: number[]; cx: number; cz: number; r: number; area: number };
 export type Town = { name: string; x: number; z: number; r: number };
+/** Something that stands at the side of a road, or is painted on it, just where the map says. */
+export type Mark = { kind: number; e: number; x: number; z: number };
+export const CROSSING = 0, LIGHTS = 1, STOP = 2, YIELD = 3, BUS = 4, LAMP = 5;
 type Ramp = { x: number; z: number; dx: number; dz: number; len: number; w: number; h: number };
 
-const CELL = 20;
+const CELL = 20, /** the country is got ready in squares this big */ REG = 320;
 class Hash<T> {
   m = new Map<number, T[]>();
-  key(i: number, j: number) { return (i + 2000) * 4096 + (j + 2000); }
+  constructor(/** gets the country round a place ready before anything is looked up there */ private wake?: (x: number, z: number) => void) {}
+  key(i: number, j: number) { return (i + 4096) * 16384 + (j + 8192); }
   add(x0: number, z0: number, x1: number, z1: number, v: T) {
     for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) {
       const k = this.key(i, j); const l = this.m.get(k); if (l) l.push(v); else this.m.set(k, [v]);
     }
   }
-  at(x: number, z: number) { return this.m.get(this.key(Math.floor(x / CELL), Math.floor(z / CELL))); }
+  at(x: number, z: number) { this.wake?.(x, z); return this.m.get(this.key(Math.floor(x / CELL), Math.floor(z / CELL))); }
 }
 
 /** One straight piece of road between two points of an edge. */
@@ -30,73 +41,76 @@ export type Piece = { e: Edge; k: number; ax: number; az: number; bx: number; bz
 /** The map: heights, roads and buildings, and quick answers about what is where. */
 export class World {
   x0 = 0; z0 = 0; c = 10; nx = 0; nz = 0; H: Int16Array;
-  nodes: [number, number][]; nodeY: Float32Array; out: { e: Edge; to: number }[][] = [];
+  nodes: [number, number][]; nodeY: number[]; out: { e: Edge; to: number }[][] = [];
   edges: Edge[] = []; buildings: Building[] = []; towns: Town[] = [];
-  roads = new Hash<Piece>(); bricks = new Hash<Building>(); decks = new Hash<Piece>(); /** drives and yards laid round houses: nothing grows there */ laid = new Hash<{ ax: number; az: number; bx: number; bz: number; r: number }>(); ramps: Ramp[] = [];
+  roads = new Hash<Piece>((x, z) => this.wake(x, z)); bricks = new Hash<Building>((x, z) => this.wake(x, z)); decks = new Hash<Piece>((x, z) => this.wake(x, z)); /** drives and yards laid round houses: nothing grows there */ laid = new Hash<{ ax: number; az: number; bx: number; bz: number; r: number }>(); ramps: Ramp[] = [];
   /** Extra solid circles: trees, statues, parked things. */
-  /** land with a farm on it, where nothing grows by itself */ keep: { x0: number; z0: number; x1: number; z1: number } = null; /** open ground for a job, as x, z, reach */ greens: [number, number, number][] = [[5135, -9345, 52]];
+  /** land with a farm on it, where nothing grows by itself */ keep: { x0: number; z0: number; x1: number; z1: number } = null; /** open ground for a job, as x, z, reach */ greens: [number, number, number][] = [[20910.8, -33694.6, 52]];
   /** Ground where nothing may grow: the farm, the open ground of a job, and the way on to a ramp and down off it. */
   kept(x: number, z: number, bare = false) { if (!bare && this.grounds.covers(x, z)) return true; const k = this.keep; if (k && x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1) return true; if (this.greens.some((g) => Math.hypot(g[0] - x, g[1] - z) < g[2])) return true; return this.ramps.some((r) => { const X = x - r.x, Z = z - r.z, u = X * r.dx + Z * r.dz; return u > -14 && u < 52 && Math.abs(Z * r.dx - X * r.dz) < 8; }); }
   posts = new Hash<{ x: number; z: number; r: number; gone?: boolean; soft?: number; tree?: boolean }>(); smashed: { x: number; z: number; soft: number }[] = [];
 
   /** car parks, pitches, graveyards and walls */ grounds: Grounds;
   constructor(hb: Uint8Array, wb: Uint8Array, gb: Uint8Array) {
-    const land = JSON.parse(strFromU8(open(gb))); airportGround(land); this.grounds = new Grounds(land, 200);
-    const W = JSON.parse(strFromU8(open(wb))); const raw = open(hb);
-    this.x0 = W.x0; this.z0 = W.z0; this.c = W.c; this.nx = W.nx; this.nz = W.nz;
-    const n = W.nx * W.nz, H = (this.H = new Int16Array(n));
-    for (let i = 0; i < n; i++) H[i] = raw[i] | (raw[i + n] << 8);
-    for (let j = 0; j < W.nz; j++) { const o = j * W.nx; if (j) H[o] += H[o - W.nx]; for (let i = 1; i < W.nx; i++) H[o + i] += H[o + i - 1]; }
-    this.towns = W.towns.map((t: any) => ({ name: t[0], x: t[1], z: t[2], r: t[3] }));
-    this.nodes = W.nodes; this.out = W.nodes.map(() => []);
-    W.edges.forEach((q: any, i: number) => {
-      const pts = q[7]; let len = 0; const at = [0];
-      for (let k = 2; k < pts.length; k += 2) at.push((len += Math.hypot(pts[k] - pts[k - 2], pts[k + 1] - pts[k - 1])));
-      const mx = pts[pts.length >> 2 << 1], mz = pts[(pts.length >> 2 << 1) + 1];
-      const town = this.towns.findIndex((t) => Math.hypot(mx - t.x, mz - t.z) < t.r + 2);
-      const e: Edge = { i, a: q[0], b: q[1], w: q[2], cls: q[3], name: q[4], oneway: q[5], bridge: !!q[6], pts, len, at, ys: [], town, walk: town >= 0 && this.towns[town].name !== 'Knock Airport' && q[3] !== 8 ? 1.7 : 0 };
-      this.edges.push(e); this.out[e.a].push({ e, to: e.b }); if (e.a !== e.b) this.out[e.b].push({ e, to: e.a });
-    });
-    this.runway(); this.levelRoads();
-    for (const e of this.edges) for (let k = 0; k + 3 < e.pts.length; k += 2) {
-      const p = { e, k: k >> 1, ax: e.pts[k], az: e.pts[k + 1], bx: e.pts[k + 2], bz: e.pts[k + 3] }; const m = e.w / 2 + 3;
-      this.roads.add(Math.min(p.ax, p.bx) - m, Math.min(p.az, p.bz) - m, Math.max(p.ax, p.bx) + m, Math.max(p.az, p.bz) + m, p);
-    }
-    W.b.forEach((q: any, i: number) => {
-      const p = q[4]; let a = 0, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    const land = JSON.parse(strFromU8(open(gb))); this.grounds = new Grounds(land, 200);
+    const all = open(wb), n0 = new DataView(all.buffer, all.byteOffset).getUint32(0, true), W = JSON.parse(strFromU8(all.subarray(4, 4 + n0))); let o = 4 + n0; const T: Record<string, Int32Array | Int16Array | Uint16Array | Uint8Array | Int8Array> = {};
+    for (const [k, [t, n]] of Object.entries(W.index) as [string, [string, number]][]) { const z = Number(t[1]), v = t === 'i4' ? new Int32Array(n) : t === 'i2' ? new Int16Array(n) : t === 'u2' ? new Uint16Array(n) : t === 'i1' ? new Int8Array(n) : new Uint8Array(n); for (let q = 0; q < z; q++) for (let i = 0; i < n; i++) v[i] |= all[o + q * n + i] << (8 * q); T[k] = v; o += z * n; }
+    this.x0 = W.x0; this.z0 = W.z0; this.c = W.c; this.nx = W.nx; this.nz = W.nz; this.air = W.air; this.H = heights(hb, W.nx, W.nz); this.cv = T.cv as Uint8Array; this.cs = W.cv; this.cnx = W.cnx; this.cnz = W.cnz;
+    { const n = T.ti.length; for (let k = 0; k < n; k++) { const v = new Int16Array(441); let q = 0; for (let i = 0; i < 441; i++) v[i] = q += T.tv[k * 441 + i]; this.pools.set(T.ti[k] * 4096 + T.tj[k], v); } }
+    this.towns = W.towns.map((t: any) => ({ name: t[0], x: t[1], z: t[2], r: t[3] })); this.rx = Math.ceil((W.nx * W.c) / REG) + 1; this.rz = Math.ceil((W.nz * W.c) / REG) + 1; this.up = new Uint8Array(this.rx * this.rz);
+    const near = (l: (number[] | undefined)[], x0: number, z0: number, x1: number, z1: number, i: number) => { for (let a = this.reg(x0 - this.x0, this.rx); a <= this.reg(x1 - this.x0, this.rx); a++) for (let c = this.reg(z0 - this.z0, this.rz); c <= this.reg(z1 - this.z0, this.rz); c++) { const q = (l[c * this.rx + a] ??= []); if (q[q.length - 1] !== i) q.push(i); } };
+    /** Lists of points, each written as where it starts and the steps along it, in tenths of a metre. */
+    const lists = (k: string, each: (i: number, p: number[]) => void) => { const S = T[k + 's'], X = T[k + 'x'], Z = T[k + 'z'], N = T[k + '#'], m = N.length; let x = 0, z = 0, d = 0; for (let i = 0; i < m; i++) { x += S[i]; z += S[m + i]; const p = [x / 10, z / 10]; let a = x, c = z; for (let q = 1; q < N[i]; q++) { a += X[d]; c += Z[d++]; p.push(a / 10, c / 10); } each(i, p); } };
+    this.nodes = Array.from(T.nx, (x, i) => [x / 10, T.nz[i] / 10] as [number, number]); this.nodeY = Array.from(T.ny, (y) => y / 20); this.out = this.nodes.map(() => []);
+    const join = (e: Edge) => { this.edges.push(e); this.out[e.a].push({ e, to: e.b }); if (e.a !== e.b) this.out[e.b].push({ e, to: e.a }); for (let k = 0; k + 3 < e.raw.length; k += 2) { const ax = e.raw[k], az = e.raw[k + 1], bx = e.raw[k + 2], bz = e.raw[k + 3], n = Math.ceil(Math.hypot(bx - ax, bz - az) / 200) || 1, m = e.w / 2 + 6; for (let q = 0; q < n; q++) { const x = lerp(ax, bx, q / n), z = lerp(az, bz, q / n), X = lerp(ax, bx, (q + 1) / n), Z = lerp(az, bz, (q + 1) / n); near(this.roadIn, Math.min(x, X) - m, Math.min(z, Z) - m, Math.max(x, X) + m, Math.max(z, Z) + m, e.i); } } };
+    lists('e', (i, p) => { const f = T.ef[i]; join(new Edge(this, i, T.ea[i], T.eb[i], T.ew[i] / 10, T.ec[i], W.names[T.en[i]] || W.names[T.er[i]], W.names[T.er[i]], f & 1, !!(f & 2), p, T.et[i], f & 16 ? 1.7 : 0, T.el[i], T.eq[i], !!(f & 4), !!(f & 32), !!(f & 128), !!(f & 64))); });
+    for (const [ax, az, bx, bz, w, name] of W.runways) { const n = this.nodes.length, A = W.air, p = [ax + A[0], az + A[1], bx + A[0], bz + A[1]]; this.nodes.push([p[0], p[1]], [p[2], p[3]]); this.nodeY.push(this.land(p[0], p[1]), this.land(p[2], p[3])); this.out.push([], []); join(new Edge(this, this.edges.length, n, n + 1, w, 9, name, '', 0, false, p, 0, 0, 0, 0, false, false, false, false)); }
+    lists('b', (i, p) => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let k = 0; k < p.length; k += 2) { x0 = Math.min(x0, p[k]); x1 = Math.max(x1, p[k]); z0 = Math.min(z0, p[k + 1]); z1 = Math.max(z1, p[k + 1]); } near(this.homeIn, x0 - 3, z0 - 3, x1 + 3, z1 + 3, i); this.plans.push(p); }); this.facts = { k: T.bk, h: T.bh, f: T.bf, n: T.bn, names: W.names };
+    for (let i = 0; i < T.mk.length; i++) { const m = { kind: T.mk[i], e: T.me[i], x: T.mx[i] / 10, z: T.mz[i] / 10 }, l = this.marks.get(m.e); if (l) l.push(m); else this.marks.set(m.e, [m]); }
+    lists('w', (i, p) => { const l = { high: !!T.wk[i], p }; for (let k = 0; k + 3 < p.length; k += 2) { const key = Math.floor(p[k] / 200) + ',' + Math.floor(p[k + 1] / 200), q = this.wires.get(key); if (q) q.push([l, k]); else this.wires.set(key, [[l, k]]); } });
+    settle(this); airportHomes(this); this.grounds.clear = ((x, z) => Math.hypot(x, z) > 640 && !this.onRoad(x, z, 0.8) && !this.built(x, z, 1.2));
+  }
+  /** how far the airport's own measurements lie from the map's */ air: [number, number]; marks = new Map<number, Mark[]>(); /** the electric lines, by the square of 200 m that each pole stands in */ wires = new Map<string, [{ high: boolean; p: number[] }, number][]>();
+  /** the outline of every building, whether or not it has been built yet */ plans: number[][] = []; private facts: any; private roadIn: number[][] = []; private homeIn: number[][] = []; private rx = 0; private rz = 0; private up: Uint8Array; private laidE = new Set<number>(); private reg(v: number, n: number) { return clamp(Math.floor(v / REG), 0, n - 1); }
+  /** told of each building as it is got ready */ fresh: ((b: Building) => void)[] = [];
+  /** Gets the roads and buildings round a place ready, the first time anybody asks about it. */
+  wake(x: number, z: number) {
+    const k = this.reg(z - this.z0, this.rz) * this.rx + this.reg(x - this.x0, this.rx); if (this.up[k]) return; this.up[k] = 1;
+    for (const i of this.homeIn[k] || []) if (!this.buildings[i]) {
+      const p = this.plans[i], F = this.facts; let a = 0, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
       for (let k = 0; k < p.length; k += 2) { const l = (k + 2) % p.length; a += p[k] * p[l + 1] - p[l] * p[k + 1]; x0 = Math.min(x0, p[k]); x1 = Math.max(x1, p[k]); z0 = Math.min(z0, p[k + 1]); z1 = Math.max(z1, p[k + 1]); }
-      const b = { i, kind: q[0], h: q[1], floors: q[2], name: q[3], p, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2, area: Math.abs(a) / 2 };
-      this.buildings.push(b); this.bricks.add(x0 - 3, z0 - 3, x1 + 3, z1 + 3, b);
-    });
-    settle(this); airportHomes(this); this.grounds.fill((x, z) => Math.hypot(x, z) > 640 && !this.onRoad(x, z, 0.8) && !this.built(x, z, 1.2));
-  }
-
-  /** The runway and the aprons at Knock are roads as far as wheels are concerned, but not for finding the way. */
-  private runway() {
-    const add = (ax: number, az: number, bx: number, bz: number, w: number, name: string) => { const n = this.nodes.length; this.nodes.push([ax, az], [bx, bz]); this.out.push([], []); this.edges.push({ i: this.edges.length, a: n, b: n + 1, w, cls: 9, name, oneway: 0, bridge: false, pts: [ax, az, bx, bz], len: 0, at: [], ys: [], town: 0, walk: 0 }); };
-    add(-1870, 2095, -149, 1750, 45, 'Runway'); add(-330, 1500, -262, 1700, 70, 'Apron'); add(-262, 1700, -240, 1770, 24, 'Taxiway'); add(-1350, 1720, -1325, 1985, 24, 'Taxiway'); add(-1425, 1755, -1290, 1728, 50, 'Apron');
-  }
-  /** Bridges run level from bank to bank; everything else lies on the ground. */
-  private levelRoads() {
-    const y = (this.nodeY = new Float32Array(this.nodes.length)); const wet: number[] = [];
-    this.nodes.forEach((p, i) => { const h = this.land(p[0], p[1]); if (h < 1.05) { wet.push(i); y[i] = 3; } else y[i] = h; });
-    for (let k = 0; k < 40; k++) for (const i of wet) { let s = 0, w = 0; for (const o of this.out[i]) { const q = 1 / Math.max(o.e.len, 2); s += y[o.to] * q; w += q; } if (w) y[i] = s / w; }
-    for (const e of this.edges) {
-      // add points so that no straight piece is longer than 8 m
-      const p: number[] = [e.pts[0], e.pts[1]];
-      for (let k = 2; k < e.pts.length; k += 2) { const ax = e.pts[k - 2], az = e.pts[k - 1], bx = e.pts[k], bz = e.pts[k + 1]; const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 8)); for (let i = 1; i <= n; i++) p.push(lerp(ax, bx, i / n), lerp(az, bz, i / n)); }
-      e.pts = p; e.at = [0]; let L = 0; for (let k = 2; k < p.length; k += 2) e.at.push((L += Math.hypot(p[k] - p[k - 2], p[k + 1] - p[k - 1]))); e.len = Math.max(L, 0.01);
-      const n = p.length / 2, ys = (e.ys = new Array(n)); const dry = new Array(n);
-      for (let i = 0; i < n; i++) { ys[i] = this.land(p[i * 2], p[i * 2 + 1]); dry[i] = ys[i] >= 1.05; }
-      ys[0] = y[e.a]; ys[n - 1] = y[e.b]; dry[0] = dry[n - 1] = true;
-      for (let i = 1; i < n; i++) if (!dry[i]) { let j = i; while (!dry[j]) j++; for (let k = i; k < j; k++) { const t = (e.at[k] - e.at[i - 1]) / (e.at[j] - e.at[i - 1]); ys[k] = lerp(ys[i - 1], ys[j], t) + Math.sin(t * Math.PI) * Math.min(1.2, (e.at[j] - e.at[i - 1]) / 50); } i = j; }
-      for (let i = 0; i + 1 < n; i++) {
-        const g = Math.min(this.land(p[i * 2], p[i * 2 + 1]), this.land(p[i * 2 + 2], p[i * 2 + 3]));
-        if (Math.min(ys[i], ys[i + 1]) > g + 0.4) { const m = e.w / 2 + 2; const d = { e, k: i, ax: p[i * 2], az: p[i * 2 + 1], bx: p[i * 2 + 2], bz: p[i * 2 + 3] }; this.decks.add(Math.min(d.ax, d.bx) - m, Math.min(d.az, d.bz) - m, Math.max(d.ax, d.bx) + m, Math.max(d.az, d.bz) + m, d); }
+      const b = { i, kind: F.k[i], h: F.h[i] / 4, floors: F.f[i], name: F.names[F.n[i]], p, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2, area: Math.abs(a) / 2 };
+      this.buildings[i] = b; this.bricks.add(x0 - 3, z0 - 3, x1 + 3, z1 + 3, b); for (const f of this.fresh) f(b);
+    }
+    for (const i of this.roadIn[k] || []) if (!this.laidE.has(i)) {
+      this.laidE.add(i); const e = this.edges[i], p = e.pts, m = e.w / 2 + 3, M = e.w / 2 + 2, ys = e.ys;
+      for (let k = 0; k + 3 < p.length; k += 2) {
+        const q = { e, k: k >> 1, ax: p[k], az: p[k + 1], bx: p[k + 2], bz: p[k + 3] }, x0 = Math.min(q.ax, q.bx), z0 = Math.min(q.az, q.bz), x1 = Math.max(q.ax, q.bx), z1 = Math.max(q.az, q.bz); this.roads.add(x0 - m, z0 - m, x1 + m, z1 + m, q);
+        if (Math.min(ys[k >> 1], ys[(k >> 1) + 1]) > Math.min(this.land(q.ax, q.az), this.land(q.bx, q.bz)) + 0.4) this.decks.add(x0 - M, z0 - M, x1 + M, z1 + M, q);
       }
     }
   }
+  /** Gets everything within reach ready, and gives back the buildings there. */
+  around(x: number, z: number, r: number) { for (let a = x - r; a < x + r + REG; a += REG) for (let c = z - r; c < z + r + REG; c += REG) this.wake(Math.min(a, x + r), Math.min(c, z + r)); const s = new Set<number>(); for (let a = this.reg(x - r - this.x0, this.rx); a <= this.reg(x + r - this.x0, this.rx); a++) for (let c = this.reg(z - r - this.z0, this.rz); c <= this.reg(z + r - this.z0, this.rz); c++) for (const i of this.homeIn[c * this.rx + a] || []) s.add(i); return [...s].sort((a, b) => a - b).map((i) => this.buildings[i]).filter((b) => b && Math.hypot(b.cx - x, b.cz - z) < r); }
+  /** Cuts a road into pieces of 8 m at the most and gives each point its height. Bridges run level from bank to bank; everything else lies on the ground. */
+  level(e: Edge) {
+    const r = e.raw, p: number[] = [r[0], r[1]]; for (let k = 2; k < r.length; k += 2) { const ax = r[k - 2], az = r[k - 1], bx = r[k], bz = r[k + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 8)); for (let i = 1; i <= n; i++) p.push(lerp(ax, bx, i / n), lerp(az, bz, i / n)); }
+    const at = [0]; let L = 0; for (let k = 2; k < p.length; k += 2) at.push((L += Math.hypot(p[k] - p[k - 2], p[k + 1] - p[k - 1]))); L = Math.max(L, 0.01); const n = p.length / 2, y0 = this.nodeY[e.a], y1 = this.nodeY[e.b], ys: number[] = new Array(n);
+    for (let i = 0; i < n; i++) { const s = at[i], y = this.land(p[i * 2], p[i * 2 + 1]); ys[i] = e.bridge ? lerp(y0, y1, s / L) + Math.sin((s / L) * Math.PI) * Math.min(0.5, L / 90) : /* the way up to a bridge stands clear of the bank */ Math.max(y, y0 - 0.4 - s * 0.06 - Math.max(0, s - 25), y1 - 0.4 - (L - s) * 0.06 - Math.max(0, L - s - 25)); }
+    if (e.cls !== 9) { ys[0] = y0; ys[n - 1] = y1; }
+    const up: number[] = new Array(n).fill(0), H = e.w / 2, Y = (i: number, x: number, z: number) => { const l = this.land(x, z); return ys[i] > this.land(p[i * 2], p[i * 2 + 1]) + 0.3 ? ys[i] : Math.max(l, lerp(ys[i], l, 0.6)); };
+    if (e.cls !== 9) for (let i = 0; i + 1 < n; i++) { const ax = p[i * 2], az = p[i * 2 + 1], bx = p[i * 2 + 2], bz = p[i * 2 + 3], l = Math.hypot(bx - ax, bz - az) || 1, nx = ((bz - az) / l) * H, nz = (-(bx - ax) / l) * H, c = [Y(i, ax - nx, az - nz), Y(i, ax + nx, az + nz), Y(i + 1, bx - nx, bz - nz), Y(i + 1, bx + nx, bz + nz)]; let m = 0;
+      for (const t of [0, 0.25, 0.5, 0.75, 1]) for (const q of [-1, -0.5, 0, 0.5, 1]) { const u = q / 2 + 0.5; m = Math.max(m, this.land(lerp(ax, bx, t) + nx * q, lerp(az, bz, t) + nz * q) - lerp(lerp(c[0], c[1], u), lerp(c[2], c[3], u), t)); } if (m > 0.04) { m = Math.min(m, 2); up[i] = Math.max(up[i], m); up[i + 1] = Math.max(up[i + 1], m); } }
+    return { pts: p, at, ys, up, up0: [up[0], up[n - 1]] };
+  }
 
+  private cv: Uint8Array; private cs = 20; private cnx = 0; private cnz = 0; /** the level of rivers and lakes, by squares of 200 m that hold any */ pools = new Map<number, Int16Array>();
+  /** What grows at a place: 0 fields, 1 bog and heath, 2 planted forest, 3 woods, 4 scrub, 5 sand, 6 bare rock, 7 rough grass, 8 gardens, 9 mown grass. */
+  cover(x: number, z: number) { return this.cv[clamp(Math.floor((z - this.z0) / this.cs), 0, this.cnz - 1) * this.cnx + clamp(Math.floor((x - this.x0) / this.cs), 0, this.cnx - 1)]; }
+  /** The level of the water at a place, if there were any there: that of the river or lake close by, or of the sea. */
+  tide(x: number, z: number) { const u = (x - this.x0) / this.c, v = (z - this.z0) / this.c, i = Math.floor(u / 20), j = Math.floor(v / 20), q = this.pools.get(i * 4096 + j); if (!q) return 0; const y = q[Math.round(v - j * 20) * 21 + Math.round(u - i * 20)]; return y < -1900 ? 0 : y * 0.05; }
+  /** How far the ground stands above the water. Below nought it is under water. */
+  above(x: number, z: number) { return this.land(x, z) - this.tide(x, z); }
   cell(i: number, j: number) { return this.H[clamp(j, 0, this.nz - 1) * this.nx + clamp(i, 0, this.nx - 1)] * 0.05; }
   /** Ground height, on exactly the same triangles that are drawn. */
   land(x: number, z: number) {
@@ -105,6 +119,12 @@ export class World {
     const a = H[o], b = H[o + 1], c = H[o + this.nx], d = H[o + this.nx + 1];
     return (u + v < 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v)) * 0.05;
   }
+  /** The height of the tar at a place on a piece of road, as it is drawn, before it is lifted clear of the ground. */
+  private skin(q: Piece, t: number, x: number, z: number) {
+    const dx = q.bx - q.ax, dz = q.bz - q.az, l = Math.hypot(dx, dz) || 1, H = q.e.w / 2, nx = (dz / l) * H, nz = (-dx / l) * H, u = clamp(((x - q.ax - dx * t) * nx + (z - q.az - dz * t) * nz) / (H * H) / 2 + 0.5, 0, 1);
+    const Y = (cx: number, cz: number, h: number, s: number) => { const g = this.land(cx + nx * s, cz + nz * s); return h > this.land(cx, cz) + 0.3 ? h : Math.max(g, lerp(h, g, 0.6)); }, a = q.e.ys[q.k], b = q.e.ys[q.k + 1];
+    return lerp(lerp(Y(q.ax, q.az, a, -1), Y(q.ax, q.az, a, 1), u), lerp(Y(q.bx, q.bz, b, -1), Y(q.bx, q.bz, b, 1), u), t);
+  }
   /** Height to stand or drive on: ground, bridge or ramp. `from` stops you hopping up on to a bridge from below. */
   floor(x: number, z: number, from = 1e9) {
     let y = this.land(x, z);
@@ -112,11 +132,11 @@ export class World {
     if (l) for (const p of l) { const dx = p.bx - p.ax, dz = p.bz - p.az, L = dx * dx + dz * dz; const t = clamp(((x - p.ax) * dx + (z - p.az) * dz) / L, 0, 1); const qx = p.ax + dx * t - x, qz = p.az + dz * t - z; if (qx * qx + qz * qz < (p.e.w / 2 + 1.6) ** 2) { const h = lerp(p.e.ys[p.k], p.e.ys[p.k + 1], t); if (h < from + 1.5) y = Math.max(y, h); } }
     for (const r of this.ramps) { const ex = x - r.x, ez = z - r.z; if (Math.abs(ex) > 20 || Math.abs(ez) > 20) continue; const u = ex * r.dx + ez * r.dz, v = -ex * r.dz + ez * r.dx; if (u > 0 && u < r.len && Math.abs(v) < r.w / 2) { const q = y + r.h * (u / r.len) ** 1.35; if (q < from + 1.1) y = q; } }
     // roads lie a little above the ground, and footpaths stand a kerb's height above the road
-    const near = this.roads.at(x, z); if (near) { let m = 9, on = false; for (const p of near) { const dx = p.bx - p.ax, dz = p.bz - p.az, t = clamp(((x - p.ax) * dx + (z - p.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1), d = Math.hypot(p.ax + dx * t - x, p.az + dz * t - z) - p.e.w / 2; if (d < m) m = d; if (p.e.walk && d < p.e.walk) on = true; } y += on && m > 0 ? 0.15 + 0.11 * smooth(0, 0.14, m) : 0.15 * (1 - smooth(0.1, 0.7, m)); }
+    const near = this.roads.at(x, z); if (near) { let m = 9, on = false; for (const p of near) { const dx = p.bx - p.ax, dz = p.bz - p.az, t = clamp(((x - p.ax) * dx + (z - p.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1), d = Math.hypot(p.ax + dx * t - x, p.az + dz * t - z) - p.e.w / 2; if (d < m) m = d; if (p.e.walk && d < p.e.walk) on = true; const U = p.e.up, u0 = U[p.k], u1 = U[p.k + 1]; if (d < 0.6 && (u0 > 0.04 || u1 > 0.04)) { const h = this.skin(p, t, x, z) + lerp(u0, u1, t); if (h < from + 1.5) y = Math.max(y, h); } } y += on && m > 0 ? 0.15 + 0.11 * smooth(0, 0.14, m) : 0.15 * (1 - smooth(0.1, 0.7, m)); }
     return y;
   }
   paved(x: number, z: number) { if (this.grounds.covers(x, z)) return true; const l = this.laid.at(x, z); if (l) for (const p of l) { const dx = p.bx - p.ax, dz = p.bz - p.az, t = clamp(((x - p.ax) * dx + (z - p.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1); if (Math.hypot(p.ax + dx * t - x, p.az + dz * t - z) < p.r) return true; } return false; }
-  wet(x: number, z: number) { return this.floor(x, z) < -0.35; }
+  wet(x: number, z: number) { return this.floor(x, z) - this.tide(x, z) < -0.35; }
 
   /** The nearest road within reach, with the point on it. */
   nearest(x: number, z: number, reach = 60, ok?: (e: Edge) => boolean) {
@@ -153,7 +173,12 @@ export class World {
     return hit ? { x: ox, z: oz } : null;
   }
   tops = new Map<number, number>(); /** painted places to park, as x, z, yaw */ bays = new Map<string, [number, number, number]>();
-  top(b: Building) { return this.tops.get(b.i) ?? this.land(b.cx, b.cz) + 9; }
+  /** works out how high a building stands; the scenery fills this in */ tall: (b: Building) => number = () => 9;
+  top(b: Building) { let y = this.tops.get(b.i); if (y === undefined) this.tops.set(b.i, (y = this.land(b.cx, b.cz) + this.tall(b))); return y; }
+  /** How far along a road the point nearest to a place is. */
+  along(e: Edge, x: number, z: number) { let s = 0, bd = 1e9; const p = e.pts; for (let k = 0; k + 3 < p.length; k += 2) { const dx = p[k + 2] - p[k], dz = p[k + 3] - p[k + 1], t = clamp(((x - p[k]) * dx + (z - p[k + 1]) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1), d = Math.hypot(p[k] + dx * t - x, p[k + 1] + dz * t - z); if (d < bd) { bd = d; s = lerp(e.at[k >> 1], e.at[(k >> 1) + 1], t); } } return s; }
+  /** The traffic lights on a road: how far along each stands, and which way it is for. */
+  lights(e: Edge) { let l = this.lit.get(e.i); if (!l) this.lit.set(e.i, (l = (this.marks.get(e.i) || []).filter((m) => m.kind === LIGHTS).map((m) => { const s = this.along(e, m.x, m.z), p = this.point(e, s); return { s, fwd: s > e.len / 2, phase: Math.abs(p.dx) > Math.abs(p.dz) ? 1 : 0 }; }))); return l; } private lit = new Map<number, { s: number; fwd: boolean; phase: number }[]>();
   town(x: number, z: number) { let best: Town = null, d = 1e9; for (const t of this.towns) { const q = Math.hypot(x - t.x, z - t.z) - t.r; if (q < d) { d = q; best = t; } } return { t: best, d }; }
 
   /** Shortest way by road, as points to follow. */
@@ -163,15 +188,25 @@ export class World {
     const n = this.nodes.length, D = new Float64Array(n).fill(1e12), from: { e: Edge; n: number }[] = new Array(n), done = new Uint8Array(n);
     const heap: [number, number][] = []; const up = (d: number, v: number) => { heap.push([d, v]); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
     const down = () => { const r = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[c][0] >= heap[i][0]) break; [heap[c], heap[i]] = [heap[i], heap[c]]; i = c; } } return r; };
-    const w = (e: Edge) => e.len * (e.cls <= 2 ? 1 : e.cls <= 4 ? 1.15 : 1.4); const h = (i: number) => Math.hypot(this.nodes[i][0] - B.x, this.nodes[i][1] - B.z);
+    const w = (e: Edge) => e.len * (e.cls <= 1 ? 1 : e.cls === 2 ? 1.15 : e.cls === 3 ? 1.3 : e.cls === 4 ? 1.7 : e.cls < 7 ? 1.9 : 3); const h = (i: number) => Math.hypot(this.nodes[i][0] - B.x, this.nodes[i][1] - B.z);
     const k0 = w(A.e) / A.e.len; D[A.e.a] = A.s * k0; D[A.e.b] = (A.e.len - A.s) * k0; up(D[A.e.a] + h(A.e.a), A.e.a); up(D[A.e.b] + h(A.e.b), A.e.b);
-    while (heap.length) { const [, v] = down(); if (done[v]) continue; done[v] = 1; if (done[B.e.a] && done[B.e.b]) break; for (const o of this.out[v]) { const d = D[v] + w(o.e); if (d < D[o.to] - 1e-6) { D[o.to] = d; from[o.to] = { e: o.e, n: v }; up(d + h(o.to), o.to); } } }
+    while (heap.length) { const [, v] = down(); if (done[v]) continue; done[v] = 1; if (done[B.e.a] && done[B.e.b]) break; for (const o of this.out[v]) { const d = D[v] + w(o.e) * (o.e.oneway && o.e.a !== v ? 9 : 1); if (d < D[o.to] - 1e-6) { D[o.to] = d; from[o.to] = { e: o.e, n: v }; up(d + h(o.to), o.to); } } }
     const kb = w(B.e) / B.e.len, da = D[B.e.a] + B.s * kb, db = D[B.e.b] + (B.e.len - B.s) * kb; let v = da < db ? B.e.a : B.e.b; if (Math.min(da, db) > 1e11) return null;
     const parts: number[][] = [this.cut(B.e, v === B.e.a ? 0 : B.e.len, B.s)]; let g = 0;
     while (from[v] && g++ < 5000) { const f = from[v]; const fwd = f.e.a === f.n; parts.push(fwd ? this.cut(f.e, 0, f.e.len) : this.cut(f.e, f.e.len, 0)); v = f.n; if ((v === A.e.a || v === A.e.b) && !from[v]) break; }
     parts.push(this.cut(A.e, A.s, v === A.e.a ? 0 : A.e.len)); parts.reverse(); return ([] as number[]).concat(...parts, [x1, z1]);
   }
   cut(e: Edge, s0: number, s1: number) { const o: number[] = []; const p = this.point(e, s0); o.push(p.x, p.z); if (s0 < s1) { for (let i = 0; i < e.at.length; i++) if (e.at[i] > s0 && e.at[i] < s1) o.push(e.pts[i * 2], e.pts[i * 2 + 1]); } else for (let i = e.at.length - 1; i >= 0; i--) if (e.at[i] < s0 && e.at[i] > s1) o.push(e.pts[i * 2], e.pts[i * 2 + 1]); const q = this.point(e, s1); o.push(q.x, q.z); return o; }
+}
+const Q = [[0, 128, 0, 0], [-9, 111, 29, -3], [-8, 72, 72, -8], [-3, 29, 111, -9]];
+/** Heights every 10 m, in twentieths of a metre: a grid of 40 m drawn out smoothly, and what tools/bake.py says has to be added beside roads and water. */
+function heights(b: Uint8Array, nx: number, nz: number) {
+  const V = new DataView(b.buffer, b.byteOffset), n = V.getUint32(0, true); let o = 4 + n * 4; const band = (i: number) => { const l = V.getUint32(4 + i * 4, true); const q = gunzipSync(b.subarray(o, o + l)); o += l; return q; };
+  const bx = (((nx - 1) / 4) | 0) + 1, bz = (((nz - 1) / 4) | 0) + 2, raw = band(0), m = bx * bz, B = new Int16Array(m); for (let i = 0, y = 0; i < m; i++) B[i] = y = (y + (raw[i] | (raw[i + m] << 8))) << 16 >> 16;
+  const H = new Int16Array(nx * nz), W = bx + 2, row = (j: number) => { const r = new Int32Array(nx), s = clamp(j - 1, 0, bz - 1) * bx, g = (k: number) => B[s + clamp(k - 1, 0, bx - 1)]; for (let i = 0; i < nx; i++) { const c = Q[i & 3], k = i >> 2; r[i] = g(k) * c[0] + g(k + 1) * c[1] + g(k + 2) * c[2] + g(Math.min(k + 3, W - 1)) * c[3]; } return r; };
+  const rows: Int32Array[] = []; const at = (j: number) => (rows[j] ??= row(j)), big = nz % (n - 1), each = Math.floor(nz / (n - 1)); let j = 0;
+  for (let q = 1; q < n; q++) { const d = band(q), h = each + (q <= big ? 1 : 0), size = h * nx; for (let a = 0; a < h; a++, j++) { const k = j >> 2, c = Q[j & 3], A = at(k), E = at(k + 1), F = at(k + 2), G = at(Math.min(k + 3, bz + 1)); if (k) rows[k - 1] = undefined; let r = 0; for (let i = 0; i < nx; i++) { const t = a * nx + i; r = (r + (d[t] | (d[t + size] << 8))) << 16 >> 16; H[j * nx + i] = (((A[i] * c[0] + E[i] * c[1] + F[i] * c[2] + G[i] * c[3] + 8192) >> 14) + r) * 2; } } }
+  return H;
 }
 /** Some servers unpack .bin files on the way, so only unpack what is still packed. */
 const open = (b: Uint8Array) => (b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b) : b);

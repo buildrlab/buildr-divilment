@@ -7,6 +7,7 @@
       const G = D, M = G.missions, I = G.input; I.sx = I.sy = 0; I.touch = false; this.frames++; const press = (b) => I.press(b), up = () => I.down.clear(); up();
       if (M.talking) { if (M.talking.t > 0.5) M.next(); return; } if (G.busy || G.paused) return;
       const s = M.run && M.run.steps[M.run.i]; const t = s ? s.text.replace(/[\d(].*/, '') : ''; if (t !== this.last) { this.log.push([Math.round(this.frames * dt), s ? s.text : '-']); this.last = t; }
+      if (window.SKIP && M.ahead() && this.frames % 30 === 0) { press('skip'); this.skips = (this.skips || 0) + 1; return; }
       let g = M.goal(); if (!s) return; const tg = M.targets(); const x = G.px, z = G.pz;
       this.t = (this.t || 0) + dt; if (skill < 1) this.wob = Math.sin(this.t * 2.1) * 0.35 * (1 - skill) * 2;
       if (G.car && G.car.fuse > 0) { this.boom = G.car; press('act'); return; } if (!G.car && this.boom && this.boom.fuse > 0) { this.walk(2 * x - this.boom.x, 2 * z - this.boom.z, 1); return; }

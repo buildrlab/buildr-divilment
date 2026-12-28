@@ -18,27 +18,38 @@ export class Grounds {
     const m = (l: number[]) => l.map((v) => v / 10);
     for (const [l, tar] of [[raw.tar, true], [raw.stones, false]] as const) for (const q of l) { const p = m(q), y = { p, tar }; let x = 0, z = 0; for (let i = 0; i < p.length; i += 2) { x += p[i]; z += p[i + 1]; } x /= p.length / 2; z /= p.length / 2; at(x, z).yards.push(y); const k = this.cell(x, z), c = this.yards.get(k); if (c) c.push(y); else this.yards.set(k, [y]); }
     for (const b of raw.bays) at(b[0] / 10, b[1] / 10).bays.push([b[0] / 10, b[1] / 10, b[2]]);
-    for (const [x, z, a, l, w] of raw.pitches) { const p = { x, z, dx: Math.cos(a), dz: Math.sin(a), l, w }; at(x, z).pitches.push(p); this.pitches.push(p); }
+    for (const [x, z, a, l, w] of raw.pitches) { const p = { x, z, dx: Math.cos(a), dz: Math.sin(a), l, w }; at(x, z).pitches.push(p); this.pitches.push(p); const m = Math.hypot(l, w) / 2 + 3; for (let a = Math.floor((x - m) / 100); a <= Math.floor((x + m) / 100); a++) for (let c = Math.floor((z - m) / 100); c <= Math.floor((z + m) / 100); c++) { const k = a * 8192 + c, q = this.pitchAt.get(k); if (q) q.push(p); else this.pitchAt.set(k, [p]); } }
     for (const g of raw.graves) at(g[0] / 10, g[1] / 10).graves.push([g[0] / 10, g[1] / 10, g[2]]);
     for (const q of raw.walls) for (let i = 1; i + 3 < q.length; i += 2) { const [ax, az, bx, bz] = m(q.slice(i, i + 4)), l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(l / 2.6)); for (let k = 0; k < n; k++) { const s = k / n, t = (k + 1) / n; at(ax + (bx - ax) * s, az + (bz - az) * s).walls.push([q[0], ax + (bx - ax) * s, az + (bz - az) * s, ax + (bx - ax) * t, az + (bz - az) * t]); } }
     for (const t of raw.trees) at(t[0] / 10, t[1] / 10).trees.push([t[0] / 10, t[1] / 10, t[2] / 100]);
+    this.find();
   }
-  /** A big empty stretch of tarmac beside a road is a car park, though the map does not say where its spaces are painted: rows are laid out square to its edges, wherever they fit. */
-  fill(clear: (x: number, z: number) => boolean) {
-    const G = 9, key = (x: number, z: number) => Math.floor(x / G) + ',' + Math.floor(z / G), tar = new Map<string, Yard[]>(); for (const l of this.yards.values()) for (const y of l) if (y.tar) { const k = key((y.p[0] + y.p[2] + y.p[4]) / 3, (y.p[1] + y.p[3] + y.p[5]) / 3), q = tar.get(k); if (q) q.push(y); else tar.set(k, [y]); }
-    const bays = new Set<string>(); for (const p of this.plots.values()) for (const b of p.bays) bays.add(key(b[0], b[1])); const done = new Set<string>();
-    for (const k0 of tar.keys()) { if (done.has(k0)) continue; const lot = [k0]; done.add(k0); let had = false; for (let i = 0; i < lot.length; i++) { const [a, b] = lot[i].split(',').map(Number); if (bays.has(lot[i])) had = true; for (let c = -1; c < 2; c++) for (let d = -1; d < 2; d++) { const k = a + c + ',' + (b + d); if (tar.has(k) && !done.has(k)) { done.add(k); lot.push(k); } } }
-      if (had || lot.length < 9) continue; const turns = new Array(18).fill(0); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const k of lot) for (const { p } of tar.get(k)) for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length, dx = p[j] - p[i], dz = p[j + 1] - p[i + 1], l = Math.hypot(dx, dz); x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); /* edges along the grid come from the cutting, not from the ground */ if (Math.min(Math.abs(dx), Math.abs(dz)) > 0.15) turns[Math.floor((((Math.atan2(dz, dx) * 180) / Math.PI + 360) % 90) / 5)] += l; }
-      const best = turns.indexOf(Math.max(...turns)), a = ((turns[best] ? best * 5 + 2.5 : 0) * Math.PI) / 180, C = Math.cos(a), S = Math.sin(a), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, R = Math.min(130, Math.hypot(x1 - x0, z1 - z0) / 2), on = (x: number, z: number) => this.covers(x, z) && clear(x, z);
+  private pitchAt = new Map<number, Pitch[]>(); /** says whether a place is free of roads and buildings */ clear: (x: number, z: number) => boolean = () => true;
+  /** the car parks that touch each square, and whose spaces have still to be laid out */ private lots = new Map<string, { yards: Yard[]; done: boolean }[]>();
+  /** Lays out the spaces of every car park that reaches into a square, the first time it is built. */
+  ready(key: string) { for (const l of this.lots.get(key) || []) if (!l.done) { l.done = true; this.fill(l.yards); } this.lots.delete(key); }
+  /** A big empty stretch of tarmac beside a road is a car park, though the map does not say where its spaces are painted. Pieces that touch belong to one. */
+  private find() {
+    const G = 9, key = (x: number, z: number) => Math.floor(x / G) * 8192 + Math.floor(z / G) + 4096, tar = new Map<number, Yard[]>(); for (const l of this.yards.values()) for (const y of l) if (y.tar) { const k = key((y.p[0] + y.p[2] + y.p[4]) / 3, (y.p[1] + y.p[3] + y.p[5]) / 3), q = tar.get(k); if (q) q.push(y); else tar.set(k, [y]); }
+    const bays = new Set<number>(); for (const p of this.plots.values()) for (const b of p.bays) bays.add(key(b[0], b[1])); const done = new Set<number>();
+    for (const k0 of tar.keys()) {
+      if (done.has(k0)) continue; const lot = [k0]; done.add(k0); let had = false; for (let i = 0; i < lot.length; i++) { if (bays.has(lot[i])) had = true; for (let c = -1; c < 2; c++) for (let d = -1; d < 2; d++) { const k = lot[i] + c * 8192 + d; if (tar.has(k) && !done.has(k)) { done.add(k); lot.push(k); } } }
+      if (had || lot.length < 9) continue; const l = { yards: lot.flatMap((k) => tar.get(k)), done: false }, at = new Set<string>(); for (const { p } of l.yards) at.add(Math.floor(p[0] / this.size) + ',' + Math.floor(p[1] / this.size)).add(Math.floor(p[4] / this.size) + ',' + Math.floor(p[5] / this.size)); for (const k of at) { const q = this.lots.get(k); if (q) q.push(l); else this.lots.set(k, [l]); }
+    }
+  }
+  /** Rows of spaces are laid out square to the edges of a car park, wherever they fit. */
+  private fill(yards: Yard[]) {
+      const turns = new Array(18).fill(0); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const { p } of yards) for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length, dx = p[j] - p[i], dz = p[j + 1] - p[i + 1], l = Math.hypot(dx, dz); x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); /* edges along the grid come from the cutting, not from the ground */ if (Math.min(Math.abs(dx), Math.abs(dz)) > 0.15) turns[Math.floor((((Math.atan2(dz, dx) * 180) / Math.PI + 360) % 90) / 5)] += l; }
+      const best = turns.indexOf(Math.max(...turns)), a = ((turns[best] ? best * 5 + 2.5 : 0) * Math.PI) / 180, C = Math.cos(a), S = Math.sin(a), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, R = Math.min(130, Math.hypot(x1 - x0, z1 - z0) / 2), on = (x: number, z: number) => this.covers(x, z) && this.clear(x, z);
       let most: number[][] = []; for (const [c, s] of [[C, S], [-S, C]]) for (const off of [0, 5.4, 10.8]) { const got: number[][] = [], yaw = Math.atan2(-s, c); for (let v = -R + off; v < R; v += 16.2) for (const e of [0, 11.2]) { let run: number[][] = []; const end = () => { if (run.length > 3) got.push(...run); run = []; }; for (let u = -R; u < R; u += 2.5) { const at = (du: number, dv: number) => [mx + (u + du) * c - (v + e + dv) * s, mz + (u + du) * s + (v + e + dv) * c], o = e ? -5.4 : 5.4; if ([[0, 0], [-1.5, -2.9], [1.5, -2.9], [1.5, 2.9], [-1.5, 2.9], [0, o]].every(([x, z]) => { const q = at(x, z); return on(q[0], q[1]); })) { const q = at(0, 0); run.push([q[0], q[1], e ? yaw + Math.PI : yaw]); } else end(); } end(); } if (got.length > most.length) most = got; }
-      for (const b of most) { const k = Math.floor(b[0] / this.size) + ',' + Math.floor(b[1] / this.size); let q = this.plots.get(k); if (!q) this.plots.set(k, (q = { yards: [], bays: [], pitches: [], graves: [], walls: [], trees: [] })); q.bays.push(b); this.filled++; } }
+      for (const b of most) { const k = Math.floor(b[0] / this.size) + ',' + Math.floor(b[1] / this.size); let q = this.plots.get(k); if (!q) this.plots.set(k, (q = { yards: [], bays: [], pitches: [], graves: [], walls: [], trees: [] })); q.bays.push(b); this.filled++; }
   }
   /** how many spaces were laid out this way */ filled = 0;
   /** The pieces were cut on squares of nine metres, so a piece is always filed under the square it lies in. */
   private cell(x: number, z: number) { return Math.floor(x / 9) * 8192 + Math.floor(z / 9); }
   /** Is this tarmac, broken stone or a playing field? */
   covers(x: number, z: number) {
-    for (const q of this.pitches) { const X = x - q.x, Z = z - q.z; if (Math.abs(X * q.dx + Z * q.dz) < q.l / 2 + 2.5 && Math.abs(Z * q.dx - X * q.dz) < q.w / 2 + 2) return true; }
+    for (const q of this.pitchAt.get(Math.floor(x / 100) * 8192 + Math.floor(z / 100)) || []) { const X = x - q.x, Z = z - q.z; if (Math.abs(X * q.dx + Z * q.dz) < q.l / 2 + 2.5 && Math.abs(Z * q.dx - X * q.dz) < q.w / 2 + 2) return true; }
     for (const { p } of this.yards.get(this.cell(x, z)) || []) { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if (p[i + 1] > z !== p[j + 1] > z && x < ((p[j] - p[i]) * (z - p[i + 1])) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; if (c) return true; }
     return false;
   }
@@ -59,7 +70,7 @@ type Site = { w: World; R: Build; N: Build; ox: number; oz: number; solid: numbe
 
 /** Lays out one square: tarmac, painted bays, pitches with their goals, headstones, walls and trees. */
 export function layOut(g: Grounds, key: string, s: Site) {
-  const q = g.plots.get(key); if (!q) return; const { w, R, N, ox, oz } = s;
+  g.ready(key); const q = g.plots.get(key); if (!q) return; const { w, R, N, ox, oz } = s;
   /** A flat shape that follows the ground. */
   const lay = (p: number[][], up: number, c: THREE.Color) => {
     const o = R.count; for (const [x, z] of p) R.v(x - ox, w.land(x, z) + up, z - oz, 0, 1, 0, c, x, z);

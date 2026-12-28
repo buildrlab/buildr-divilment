@@ -198,3 +198,16 @@ Each line is one pass that fixed or added something a player would notice.
 195. A wrecked vehicle catches fire under the bonnet. The fire spreads through the car for about nine seconds, with real-looking flames and a column of black smoke, before the tank goes.
 196. An explosion throws panels and tyres about, and leaves a burnt shell on its rims that smoulders for a minute or more.
 197. Fire hurts anybody beside it and can spread to a car parked close by. Stop a fire engine next to a burning car to put it out.
+198. The whole map is now its true size. The drive from Charlestown to Sligo is 46 km by road, where it was a few minutes of squeezed road before.
+199. Every public road between Knock airport and Rosses Point is there: 2,471 km of it. Checked against the map, 99 points in every 100 along the game's roads lie within 17 cm of the real line.
+200. Real hills. Knocknarea, Benbulben and the Ox Mountains stand where they should, at their real heights, and roads rise and dip with the land.
+201. Real lakes, rivers and coast, each at its own level, with Lough Gill and Sligo Bay seen from miles away.
+202. Lanes, one-way streets, dual carriageways, slip roads and roundabouts follow the map.
+203. Traffic lights, stop and yield signs, zebra crossings, bus stops and street lamps stand where the map has them. Drivers obey the lights.
+204. Speed signs stand where the limit really changes, and drivers keep to it.
+205. Country roads have broken yellow edges, and white lines that close up where overtaking isn't allowed.
+206. Thirteen more villages, from Ballymote to Gurteen, and 58,500 buildings.
+207. Forest, bog, scrub and rough grazing grow where they do in life.
+208. A button skips a long drive and sets you down just short of the place, with the clock moved on. It also takes you to the next job.
+209. Knocknarea is climbed to its real summit, and the boat race runs the whole way from Sligo quay to Rosses Point.
+210. Bridge walls open where a slip road joins, and no grass comes up through the tar.
