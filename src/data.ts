@@ -114,6 +114,10 @@ export class World {
     const { H, nx, c } = this; for (const e of this.edges) { if (e.bridge || e.cls === 9) continue; const p = e.raw, R = e.w / 2 + 7; for (let i = 0; i + 3 < p.length; i += 2) { const n = Math.max(1, Math.ceil(Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]) / 8)); for (let k = 0; k <= n; k++) { const x = lerp(p[i], p[i + 2], k / n), z = lerp(p[i + 1], p[i + 3], k / n); const t = this.tide(x, z); if (this.land(x, z) > t + 0.7) continue;
       for (let b = Math.ceil((z - R - this.z0) / c); b <= Math.floor((z + R - this.z0) / c); b++) for (let a = Math.ceil((x - R - this.x0) / c); a <= Math.floor((x + R - this.x0) / c); a++) { const o = b * nx + a, y = Math.round((t + 0.9) * 20); if (H[o] < y) H[o] = y; } } } }
   }
+  /** Is there sand here, or a few steps away? */
+  sandy(x: number, z: number) { return [[0, 0], [28, 0], [-28, 0], [0, 28], [0, -28]].some(([a, b]) => this.cover(x + a, z + b) === 5); }
+  /** How near the sea is, for the sound of it: 1 at the edge of the tide, nothing three hundred metres away. */
+  shore(x: number, z: number) { const wet = (X: number, Z: number) => this.land(X, Z) < -0.4 && this.tide(X, Z) === 0; if (wet(x, z)) return 1; for (const r of [25, 60, 110, 180, 260]) for (let a = 0; a < 12; a++) if (wet(x + Math.cos(a * 0.5236) * r, z + Math.sin(a * 0.5236) * r)) return 1 - r / 300; return 0; }
   /** How far the ground stands above the water. Below nought it is under water. */
   above(x: number, z: number) { return this.land(x, z) - this.tide(x, z); }
   cell(i: number, j: number) { return this.H[clamp(j, 0, this.nz - 1) * this.nx + clamp(i, 0, this.nx - 1)] * 0.05; }

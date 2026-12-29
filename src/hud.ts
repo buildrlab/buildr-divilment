@@ -13,8 +13,10 @@ export class Hud {
   cls(id: string, c: string, on: boolean) { const k = id + '.' + c, v = on ? '1' : '0'; if (this.last[k] !== v) { this.last[k] = v; $(id).classList.toggle(c, on); } }
   big(h: string, p = '', t = 2.8) { $('big').querySelector('h2').textContent = h; $('big').querySelector('p').textContent = p; this.cls('big', 'on', true); this.bigT = t; }
   hurt() { const e = $('hurt'); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
+  /** A quick word over the bonnet, for something done with style. */
+  pop(t: string, n: string) { const e = $('pop'); e.innerHTML = `<b>${t}</b> ${n}`; e.className = ''; void e.offsetWidth; e.className = 'on'; }
   goal(t: string) { this.set('goalt', t); this.cls('goal', 'on', !!t); }
-  clock(s: number | null) { this.set('clock', s === null ? '' : `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`); this.cls('clock', 'low', s !== null && s < 10); }
+  clock(s: number | null, up = false) { this.set('clock', s === null ? '' : `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`); this.cls('clock', 'low', s !== null && !up && s < 10); }
   note(html: string, t = 3) { this.forced = html; this.hintT = t; }
   tune(n: string, st: string) { $('tune').innerHTML = `<b>${st}</b>${n}`; this.cls('tune', 'on', true); this.tuneT = 3.5; }
   bubble(at: any, text: string, t = 2.8) { const old = this.list.find((b) => b.at === at); if (old) { old.el.remove(); this.list = this.list.filter((b) => b !== old); } if (this.list.length > 3) { this.list.shift().el.remove(); } const el = document.createElement('div'); el.textContent = text; el.style.opacity = '0'; this.bub.append(el); this.list.push({ el, at, t }); }

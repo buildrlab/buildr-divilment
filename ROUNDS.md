@@ -220,3 +220,10 @@ Each line is one pass that fixed or added something a player would notice.
 217. In a race the arrows follow the course, a missed ring is forgiven, and your car can't be wrecked.
 218. Seaside roads that lay below the tide in the satellite heights are raised, so the Rosses Point road no longer splashes you.
 219. Holding the pedal down before the start is not taken for being stuck, and after a splash you face the way you were going. The talk and race button says what it does while you are driving.
+220. Passing another car by inches, or holding a long slide, pays a few euro and tops up Boost.
+221. The sea is heard where the real shore is, and long grass grows on the real dunes. Both still followed the old, smaller map.
+222. A spray of leaves seen edge on is left out, so hedges show no long green smears when you look along them.
+223. New leaves for every tree and hedge: small, ribbed, each throwing a shadow on the ones below (tools/leaves.py).
+224. Hedges are light at the top and darker at the foot, in one even fall, and the black band along the middle is gone.
+225. Trees have more and smaller sprays, more ragged outlines and truer greens. They cost up to 15% to 24% more triangles of leaves.
+226. In a race the three others stay with you: in tests the lead changes hands up to the finish. The clock no longer shows red at the start, and the place shown no longer flickers when two cars are side by side.
