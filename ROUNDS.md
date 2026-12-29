@@ -243,3 +243,9 @@ Each line is one pass that fixed or added something a player would notice.
 240. A whole estate is no longer built of dark rubble stone: houses built together are plastered or brick.
 241. Things happen as you roam. Somebody's car is stolen and you give chase, hens are out on the road, a shop is robbed, or a passenger needs to get away from the gardaí. Look for the person with the mark over their head.
 242. Giving somebody a lift could never be finished: you arrived and the clock ran on. Now it ends when you stop, and pays.
+243. Cars no longer leap off kerbs and small steps. In a test of 56 short drives over town kerbs, hops of half a second or more went from 38 to 4.
+244. Ramps really throw you. Whether a car took off used to depend on the exact moment it reached the lip, and in a test none of 12 ramps did. Now all 12 do, for about a second.
+245. Leaning hard on a thief's or the Magpies' car counts as a bump, and a hint tells you to use Boost.
+246. The view rises over a car behind you, and no longer ends up inside it.
+247. The others in a race never drive the same colour as you.
+248. In a jump the driver's legs no longer hang through the floor of a low car, and the saloon and garda car have an underside.
