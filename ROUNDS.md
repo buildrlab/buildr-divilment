@@ -227,3 +227,5 @@ Each line is one pass that fixed or added something a player would notice.
 224. Hedges are light at the top and darker at the foot, in one even fall, and the black band along the middle is gone.
 225. Trees have more and smaller sprays, more ragged outlines and truer greens. They cost up to 15% to 24% more triangles of leaves.
 226. In a race the three others stay with you: in tests the lead changes hands up to the finish. The clock no longer shows red at the start, and the place shown no longer flickers when two cars are side by side.
+227. Kerbs and footpaths go round street corners in an arc, as real ones do, where they used to stop in square ends with bits of grass showing in the road (src/corners.ts).
+228. About 85 places where roads meet on the map were not joined in the game, by a tenth of a metre. Now they are, so arrows, traffic and races take the real way through. Roads cut off from all others went from 63 pieces to 33.

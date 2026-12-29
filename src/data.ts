@@ -6,6 +6,7 @@ import { Grounds } from './grounds';
 import { airportHomes } from './airport';
 import { gunzipSync, strFromU8 } from 'fflate';
 import { clamp, lerp, smooth } from './util';
+import { inBend, type Corner } from './corners';
 
 /** One stretch of road from one junction to the next. Its middle line is cut up fine, and its heights read, the first time anybody comes near it. */
 export class Edge {
@@ -43,6 +44,7 @@ export class World {
   x0 = 0; z0 = 0; c = 10; nx = 0; nz = 0; H: Int16Array;
   nodes: [number, number][]; nodeY: number[]; out: { e: Edge; to: number }[][] = [];
   edges: Edge[] = []; buildings: Building[] = []; towns: Town[] = [];
+  /** the bends of the kerbs, by junction */ bends = new Map<number, Corner[]>();
   roads = new Hash<Piece>((x, z) => this.wake(x, z)); bricks = new Hash<Building>((x, z) => this.wake(x, z)); decks = new Hash<Piece>((x, z) => this.wake(x, z)); /** drives and yards laid round houses: nothing grows there */ laid = new Hash<{ ax: number; az: number; bx: number; bz: number; r: number }>(); ramps: Ramp[] = [];
   /** Extra solid circles: trees, statues, parked things. */
   /** land with a farm on it, where nothing grows by itself */ keep: { x0: number; z0: number; x1: number; z1: number } = null; /** open ground for a job, as x, z, reach */ greens: [number, number, number][] = [[20910.8, -33694.6, 52]];
@@ -62,8 +64,10 @@ export class World {
     /** Lists of points, each written as where it starts and the steps along it, in tenths of a metre. */
     const lists = (k: string, each: (i: number, p: number[]) => void) => { const S = T[k + 's'], X = T[k + 'x'], Z = T[k + 'z'], N = T[k + '#'], m = N.length; let x = 0, z = 0, d = 0; for (let i = 0; i < m; i++) { x += S[i]; z += S[m + i]; const p = [x / 10, z / 10]; let a = x, c = z; for (let q = 1; q < N[i]; q++) { a += X[d]; c += Z[d++]; p.push(a / 10, c / 10); } each(i, p); } };
     this.nodes = Array.from(T.nx, (x, i) => [x / 10, T.nz[i] / 10] as [number, number]); this.nodeY = Array.from(T.ny, (y) => y / 20); this.out = this.nodes.map(() => []);
+    // some roads that meet were written a hair's breadth apart: they share one junction
+    const same = this.nodes.map((_, i) => i); { const cell = new Map<string, number[]>(); this.nodes.forEach(([x, z], i) => { const a = Math.floor(x), c = Math.floor(z); let to = -1; for (let u = -1; u < 2 && to < 0; u++) for (let v = -1; v < 2 && to < 0; v++) for (const m of cell.get(a + u + ',' + (c + v)) || []) if (Math.hypot(this.nodes[m][0] - x, this.nodes[m][1] - z) < 0.35 && Math.abs(this.nodeY[m] - this.nodeY[i]) < 0.6) { to = m; break; } if (to >= 0) { same[i] = to; return; } const k = a + ',' + c, l = cell.get(k); if (l) l.push(i); else cell.set(k, [i]); }); }
     const join = (e: Edge) => { this.edges.push(e); this.out[e.a].push({ e, to: e.b }); if (e.a !== e.b) this.out[e.b].push({ e, to: e.a }); for (let k = 0; k + 3 < e.raw.length; k += 2) { const ax = e.raw[k], az = e.raw[k + 1], bx = e.raw[k + 2], bz = e.raw[k + 3], n = Math.ceil(Math.hypot(bx - ax, bz - az) / 200) || 1, m = e.w / 2 + 6; for (let q = 0; q < n; q++) { const x = lerp(ax, bx, q / n), z = lerp(az, bz, q / n), X = lerp(ax, bx, (q + 1) / n), Z = lerp(az, bz, (q + 1) / n); near(this.roadIn, Math.min(x, X) - m, Math.min(z, Z) - m, Math.max(x, X) + m, Math.max(z, Z) + m, e.i); } } };
-    lists('e', (i, p) => { const f = T.ef[i]; join(new Edge(this, i, T.ea[i], T.eb[i], T.ew[i] / 10, T.ec[i], W.names[T.en[i]] || W.names[T.er[i]], W.names[T.er[i]], f & 1, !!(f & 2), p, T.et[i], f & 16 ? 1.7 : 0, T.el[i], T.eq[i], !!(f & 4), !!(f & 32), !!(f & 128), !!(f & 64))); });
+    lists('e', (i, p) => { const f = T.ef[i]; join(new Edge(this, i, same[T.ea[i]], same[T.eb[i]], T.ew[i] / 10, T.ec[i], W.names[T.en[i]] || W.names[T.er[i]], W.names[T.er[i]], f & 1, !!(f & 2), p, T.et[i], f & 16 ? 1.7 : 0, T.el[i], T.eq[i], !!(f & 4), !!(f & 32), !!(f & 128), !!(f & 64))); });
     for (const [ax, az, bx, bz, w, name] of W.runways) { const n = this.nodes.length, A = W.air, p = [ax + A[0], az + A[1], bx + A[0], bz + A[1]]; this.nodes.push([p[0], p[1]], [p[2], p[3]]); this.nodeY.push(this.land(p[0], p[1]), this.land(p[2], p[3])); this.out.push([], []); join(new Edge(this, this.edges.length, n, n + 1, w, 9, name, '', 0, false, p, 0, 0, 0, 0, false, false, false, false)); }
     lists('b', (i, p) => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let k = 0; k < p.length; k += 2) { x0 = Math.min(x0, p[k]); x1 = Math.max(x1, p[k]); z0 = Math.min(z0, p[k + 1]); z1 = Math.max(z1, p[k + 1]); } near(this.homeIn, x0 - 3, z0 - 3, x1 + 3, z1 + 3, i); this.plans.push(p); }); this.facts = { k: T.bk, h: T.bh, f: T.bf, n: T.bn, names: W.names };
     for (let i = 0; i < T.mk.length; i++) { const m = { kind: T.mk[i], e: T.me[i], x: T.mx[i] / 10, z: T.mz[i] / 10 }, l = this.marks.get(m.e); if (l) l.push(m); else this.marks.set(m.e, [m]); }
@@ -141,7 +145,7 @@ export class World {
     if (l) for (const p of l) { const dx = p.bx - p.ax, dz = p.bz - p.az, L = dx * dx + dz * dz; const t = clamp(((x - p.ax) * dx + (z - p.az) * dz) / L, 0, 1); const qx = p.ax + dx * t - x, qz = p.az + dz * t - z; if (qx * qx + qz * qz < (p.e.w / 2 + 1.6) ** 2) { const h = lerp(p.e.ys[p.k], p.e.ys[p.k + 1], t); if (h < from + 1.5) y = Math.max(y, h); } }
     for (const r of this.ramps) { const ex = x - r.x, ez = z - r.z; if (Math.abs(ex) > 20 || Math.abs(ez) > 20) continue; const u = ex * r.dx + ez * r.dz, v = -ex * r.dz + ez * r.dx; if (u > 0 && u < r.len && Math.abs(v) < r.w / 2) { const q = y + r.h * (u / r.len) ** 1.35; if (q < from + 1.1) y = q; } }
     // roads lie a little above the ground, and footpaths stand a kerb's height above the road
-    const near = this.roads.at(x, z); if (near) { let m = 9, on = false; for (const p of near) { const dx = p.bx - p.ax, dz = p.bz - p.az, t = clamp(((x - p.ax) * dx + (z - p.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1), d = Math.hypot(p.ax + dx * t - x, p.az + dz * t - z) - p.e.w / 2; if (d < m) m = d; if (p.e.walk && d < p.e.walk) on = true; const U = p.e.up, u0 = U[p.k], u1 = U[p.k + 1]; if (d < 0.6 && (u0 > 0.04 || u1 > 0.04)) { const h = this.skin(p, t, x, z) + lerp(u0, u1, t); if (h < from + 1.5) y = Math.max(y, h); } } y += on && m > 0 ? 0.15 + 0.11 * smooth(0, 0.14, m) : 0.15 * (1 - smooth(0.1, 0.7, m)); }
+    const near = this.roads.at(x, z); if (near) { let m = 9, on = false; for (const p of near) { const dx = p.bx - p.ax, dz = p.bz - p.az, t = clamp(((x - p.ax) * dx + (z - p.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1), d = Math.hypot(p.ax + dx * t - x, p.az + dz * t - z) - p.e.w / 2; if (d < m) m = d; if (p.e.walk && d < p.e.walk) on = true; const U = p.e.up, u0 = U[p.k], u1 = U[p.k + 1]; if (d < 0.6 && (u0 > 0.04 || u1 > 0.04)) { const h = this.skin(p, t, x, z) + lerp(u0, u1, t); if (h < from + 1.5) y = Math.max(y, h); } } if (on && m > 0 && m < 2 && inBend(this, x, z)) m = 0; y += on && m > 0 ? 0.15 + 0.11 * smooth(0, 0.14, m) : 0.15 * (1 - smooth(0.1, 0.7, m)); }
     return y;
   }
   paved(x: number, z: number) { if (this.grounds.covers(x, z)) return true; const l = this.laid.at(x, z); if (l) for (const p of l) { const dx = p.bx - p.ax, dz = p.bz - p.az, t = clamp(((x - p.ax) * dx + (z - p.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1); if (Math.hypot(p.ax + dx * t - x, p.az + dz * t - z) < p.r) return true; } return false; }
