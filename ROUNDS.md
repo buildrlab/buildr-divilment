@@ -211,3 +211,12 @@ Each line is one pass that fixed or added something a player would notice.
 208. A button skips a long drive and sets you down just short of the place, with the clock moved on. It also takes you to the next job.
 209. Knocknarea is climbed to its real summit, and the boat race runs the whole way from Sligo quay to Rosses Point.
 210. Bridge walls open where a slip road joins, and no grass comes up through the tar.
+211. The Skip button sits clear of Boost and Get out on short phone screens, where they used to cover it.
+212. Shapes are kept once, on the graphics chip: 34 to 45 MB less memory in three test drives, with everything below already in. If a phone takes the chip back, the game picks up from the last save.
+213. Houses have backs: kitchens built on, back doors, waste pipes, oil tanks, washing lines and yard walls. Shops have gas bottles, kegs and extractor ducts.
+214. Shops on a slope no longer show house windows under the shop front.
+215. Grass thins out into the field instead of stopping in a ring round you.
+216. Eight races on the real roads against three others, who turn up in whatever you are driving. Gold, silver and bronze, and your best times.
+217. In a race the arrows follow the course, a missed ring is forgiven, and your car can't be wrecked.
+218. Seaside roads that lay below the tide in the satellite heights are raised, so the Rosses Point road no longer splashes you.
+219. Holding the pedal down before the start is not taken for being stuck, and after a splash you face the way you were going. The talk and race button says what it does while you are driving.

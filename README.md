@@ -11,6 +11,7 @@ Strandhill and Rosses Point. Somebody has stolen the Golden Spud, and you are go
 ![Charlestown at night](docs/night.jpg)
 
 - 23 jobs, from a chip delivery to a raid on a gang with a stolen cash machine, a speedboat and a stunt plane
+- 8 races between the towns, with medals and best times
 - A working farm near Curry: mow a meadow, bale it, bring in the cattle and dig a drain
 - A shotgun, a hurley, a shovel, a rake and a fork, gardaí who come armed, and vehicles that burn
 - 18 vehicles to borrow and keep, 83 golden sliotars and 19 ramps to find
