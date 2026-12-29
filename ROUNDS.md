@@ -238,3 +238,8 @@ Each line is one pass that fixed or added something a player would notice.
 235. Trees fill out gently as you come near, where the small leaves used to appear all at once, and far ones keep a full crown.
 236. In the Pope's job one crash counts as one knock on the glass.
 237. The streets of Charlestown are kept clear of traffic while the Pope drives past the crowds. The job then passed 8 times out of 8 in tests, after failing 2 of 6 with the new car bumps.
+238. Field and garden walls are the light grey of real limestone, where those in shade used to look nearly black. The shaded sides of houses get more light from the sky.
+239. Lamps stand in the airport's car park, and more of them in every other one, so it is lit after dark.
+240. A whole estate is no longer built of dark rubble stone: houses built together are plastered or brick.
+241. Things happen as you roam. Somebody's car is stolen and you give chase, hens are out on the road, a shop is robbed, or a passenger needs to get away from the gardaí. Look for the person with the mark over their head.
+242. Giving somebody a lift could never be finished: you arrived and the clock ran on. Now it ends when you stop, and pays.
