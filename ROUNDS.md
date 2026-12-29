@@ -237,3 +237,4 @@ Each line is one pass that fixed or added something a player would notice.
 234. The others in a race look ahead, change sides to get past traffic, leave you room to pass, and put the foot down when they fall behind. Before, they were 540 m back at the finish if you drove flat out; in the same race now they are 20 to 70 m back.
 235. Trees fill out gently as you come near, where the small leaves used to appear all at once, and far ones keep a full crown.
 236. In the Pope's job one crash counts as one knock on the glass.
+237. The streets of Charlestown are kept clear of traffic while the Pope drives past the crowds. The job then passed 8 times out of 8 in tests, after failing 2 of 6 with the new car bumps.
