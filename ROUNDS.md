@@ -229,3 +229,7 @@ Each line is one pass that fixed or added something a player would notice.
 226. In a race the three others stay with you: in tests the lead changes hands up to the finish. The clock no longer shows red at the start, and the place shown no longer flickers when two cars are side by side.
 227. Kerbs and footpaths go round street corners in an arc, as real ones do, where they used to stop in square ends with bits of grass showing in the road (src/corners.ts).
 228. About 85 places where roads meet on the map were not joined in the game, by a tenth of a metre. Now they are, so arrows, traffic and races take the real way through. Roads cut off from all others went from 63 pieces to 33.
+229. The rings of a race are bright orange and thicker, the beam over the next one is soft like light, and the arrows on the road are orange and grow with distance, so all of it stands out against a bright sky.
+230. Praise for close driving waits when a big message is on the screen.
+231. Trees and hedges in the distance keep leafy outlines, where they used to melt into round lumps.
+232. A boiler's flue comes out between two windows at the back of a house, never across one.

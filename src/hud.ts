@@ -14,7 +14,7 @@ export class Hud {
   big(h: string, p = '', t = 2.8) { $('big').querySelector('h2').textContent = h; $('big').querySelector('p').textContent = p; this.cls('big', 'on', true); this.bigT = t; }
   hurt() { const e = $('hurt'); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
   /** A quick word over the bonnet, for something done with style. */
-  pop(t: string, n: string) { const e = $('pop'); e.innerHTML = `<b>${t}</b> ${n}`; e.className = ''; void e.offsetWidth; e.className = 'on'; }
+  pop(t: string, n: string) { const e = $('pop'); /* never over the big words */ if (this.bigT > 0) return; e.innerHTML = `<b>${t}</b> ${n}`; e.className = ''; void e.offsetWidth; e.className = 'on'; }
   goal(t: string) { this.set('goalt', t); this.cls('goal', 'on', !!t); }
   clock(s: number | null, up = false) { this.set('clock', s === null ? '' : `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`); this.cls('clock', 'low', s !== null && !up && s < 10); }
   note(html: string, t = 3) { this.forced = html; this.hintT = t; }
