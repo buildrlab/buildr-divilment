@@ -255,3 +255,12 @@ Each line is one pass that fixed or added something a player would notice.
 252. In a car, the way shown no longer points straight through houses when the road there is long.
 253. Three more kinds of trouble on the road: parcels to bring round, bins on fire with an engine to borrow, and a show-off who wants a race.
 254. In the wedding job one crash costs one bump, not several. Bins on fire can be seen, not only their flames.
+255. The bus has whole ends again and a dark rear window. Its back had come out torn open.
+256. The jeep has round headlamps, sidelights and indicators.
+257. Stone walls have separate capping stones on top instead of a wavy edge.
+258. Stone road bridges over water stand on real arches. They were plain slabs. The big modern bridges still are.
+259. Footbridges have steel decks and railings.
+260. Water splashes in drops, mist and spreading rings, not round white blobs.
+261. Small rivers can be driven and waded through.
+262. Tricks while driving, one after another, are worth more and more until you crash.
+263. The last job could not be won after round 252: the Magpies waited on a road 1.1 km round by car. They now start on the airport's own road, and the way shown can go round the corner of a building.

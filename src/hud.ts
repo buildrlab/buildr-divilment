@@ -15,6 +15,8 @@ export class Hud {
   hurt() { const e = $('hurt'); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
   /** A quick word over the bonnet, for something done with style. */
   pop(t: string, n: string) { const e = $('pop'); /* never over the big words */ if (this.bigT > 0) return; e.innerHTML = `<b>${t}</b> ${n}`; e.className = ''; void e.offsetWidth; e.className = 'on'; }
+  /** How many tricks in a row, and how long there is left to do another. */
+  combo(n: number, left: number) { this.cls('combo', 'on', n > 1); if (n > 1) { this.set('combon', '×' + n); $('combot').style.width = Math.max(0, left * 100).toFixed(0) + '%'; } }
   goal(t: string) { this.set('goalt', t); this.cls('goal', 'on', !!t); }
   clock(s: number | null, up = false) { this.set('clock', s === null ? '' : `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`); this.cls('clock', 'low', s !== null && !up && s < 10); }
   note(html: string, t = 3) { this.forced = html; this.hintT = t; }

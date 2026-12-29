@@ -57,13 +57,13 @@ vehicle('hatch',id='66697669',drop=lambda a,b,k:k!=0 and abs(a[0]+b[0])<.12 and 
  kinds={'main_body':0,'black':1,'gray':3,'metal':3,'headlights_texture':4,'tail_lights':5,'yellow':6,'glass':9,'number_plate':None,'plate_letters':None})
 vehicle('sport',id='f17b9d37',len=4.4,tyre='rubber___tires.001',tris=17000,skip=('Material.001x',),
  kinds={'body_color_supra.001':0,'chrome':3,'plasticBlur':1,'rims.001':(2,'#1b1c1f'),'brakeCalipers':(7,'#3c3e42'),'Material.001':5,'plasticShiny':2,'rubber___tires.001':1,'blockers':1,'headlightCovers':9,'metal_1.001':3,'tireProtector':1,'chrome_turnlight':4})
-vehicle('jeep',id='02f808ab',len=4.4,only=lambda q:q['P'][:,0].max()<120 and 'logo' not in q['n'],tyre='rubber___tires.001',tris=17000,
- kinds={'body_color_supra.001':0,'plasticMatte':1,'glass':9,'chrome_StopLight':5,'stoplightCover':5,'Material.001':(7,'#e2e3e0'),'rim.001':(3,'#8f9498'),'Material.003':1,'brakeCalipers':(7,'#3c3e42'),'metal_1.001':3,'chrome.001':3,'bumpers':(2,'#26282b'),'rubber_trim':1,'Material.004':1,'Material':1,'blockers':1,'tireProtector':1,'rubber___tires.001':1})
+vehicle('jeep',id='02f808ab',lamps=[(59,79.5,-49.6,8.6,'lens','chrome.001',10.2),(70.2,87.2,-49.6,2.7,'amber','chrome.001',3.2),(47.6,87.2,-49.6,2.7,'side','chrome.001',3.2)],len=4.4,only=lambda q:q['P'][:,0].max()<120 and 'logo' not in q['n'],tyre='rubber___tires.001',tris=17000,
+ kinds={'body_color_supra.001':0,'plasticMatte':1,'glass':9,'chrome_StopLight':5,'stoplightCover':5,'Material.001':(7,'#e2e3e0'),'rim.001':(3,'#8f9498'),'Material.003':1,'brakeCalipers':(7,'#3c3e42'),'metal_1.001':3,'chrome.001':3,'bumpers':(2,'#26282b'),'rubber_trim':1,'Material.004':1,'Material':1,'blockers':1,'tireProtector':1,'rubber___tires.001':1,'lens':4,'amber':6,'side':4})
 vehicle('tractor',id='e9e844f2',back=1,len=4.3,tyre='Tires',tris=20000,wheel=6500,kinds={'Tires':7,'lambert1':7,'Color2':7},green=True)
 vehicle('quad',id='aa9d4651',len=2.15,tris=13000,wheel=5000,kinds={'Material_28':7,'Material_29':7},white=True)
 vehicle('van',id='70f8556e',len=4.3,tris=17000,kinds={'material':1,'material_2':5,'material_9':6,'material_11':None,'material_12':None,'.001':7,'material_3':0,'material_5':9,'material_8':3,'material_13':3})
 vehicle('icecream',id='7fd81f08',len=4.8,tris=20000,centre='BODY',other=7,kinds={'BODY':0,'BODY.001':0,'Material.003':9,'material_0':9,'material':(2,'#eceee6'),'kOLESA':1,'material_6':(2,'#a83440'),'xolodilnik':3,'Material':5,'opravafar':3,'Material.002':4,'Material.010':3,'Material.011':6,'1.001':3,'Material.012':(2,'#b8405a'),'Material.001':(2,'#e8c65a')})
-vehicle('bus',id='fda12812',len=11,tris=27000,less={7:.12},plug=((1.16,.45,3.05,-5.98),'hitam_abu'),dark=('putih',-5.9),kinds={'hitam_abu':1,'kaca':9,'Lamp.001':10,'hitam':(2,'#121417'),'inter':(7,'#4a5058'),'putih':(2,'#e3e4e1'),'bodi3':0,'bodi':None})
+vehicle('bus',id='fda12812',whole=(-4.95,5.35),pane=('bodi3',lambda c:(c[:,2]<-5.6)&(abs(c[:,0])<.93)&(c[:,1]>2.2)&(c[:,1]<3.0),'hitam'),len=11,tris=27000,less={7:.12},plug=((1.16,.45,3.05,-5.98),'hitam_abu'),dark=('putih',-5.9),kinds={'hitam_abu':1,'kaca':9,'Lamp.001':10,'hitam':(2,'#121417'),'inter':(7,'#4a5058'),'putih':(2,'#e3e4e1'),'bodi3':0,'bodi':None})
 vehicle('lorry',id='656908d5',len=6.1,spin=223.3,tris=16000,crisp=1,box=.76,kinds={'Material.001':7},white=True)
 vehicle('pickup',id='ca196284',drop=lambda a,b,k:k==3 and b[1]>1.25 and b[2]<0,len=5.0,tris=17000,kinds={'body':0,'body_secondary':0,'body_secondary_0':0,'plastic':1,'chrome':3,'krm_lgtbdy_chrome':3,'chrome_0':3,'headlights':4,'headlights_glass':9,'glass':9,'void':1,'void_0':1,'doorshut':1,'bottom':1,'rims':3,'tiers':1})
 vehicle('fire',id='656908d5',drop=lambda a,b,k:b[1]>3.6,len=7.2,spin=223.3,tris=16000,crisp=1,kinds={'Material.001':7},white=True)
@@ -89,7 +89,15 @@ def build(k,o,src):
     if o.get('dark'):
         for q in list(parts):
             if q['m']==o['dark'][0]: f=q['P'][q['I']][...,2].max(1)<o['dark'][1]; parts.append(dict(q,I=q['I'][f],m='hitam_abu')); q['I']=q['I'][~f]
+    if o.get('pane'): # a window that the model painted over
+        for q in list(parts):
+            if q['m']==o['pane'][0]: f=o['pane'][1](q['P'][q['I']].mean(1)); parts.append(dict(q,I=q['I'][f],m=o['pane'][2])); q['I']=q['I'][~f]
     if o.get('plug'): (x,y,Y,z),m=o['plug']; parts.append(dict(n='plug',m=m,mat=next(q['mat'] for q in parts if q['m']==m),P=np.array([[-x,y,z],[x,y,z],[x,Y,z],[-x,Y,z]]),uv=np.zeros((4,2)),I=np.array([[0,2,1],[0,3,2]])))
+    for x,y,z,r,m,rim,R in o.get('lamps',[]): # round lamps in a bright ring, where the model only had a picture of them
+        a=np.arange(20)*np.pi/10; c,s_=np.cos(a),np.sin(a); j=(np.arange(20)+1)%20; i=np.arange(20)
+        for sx in(-1,1):
+            dome=np.vstack([[[sx*x,y,z+r*.32]],np.c_[sx*x+c*r*.6,y+s_*r*.6,np.full(20,z+r*.22)],np.c_[sx*x+c*r,y+s_*r,np.full(20,z+.2)]]); parts.append(dict(n='lamp',m=m,mat={'name':m},P=dome,uv=np.zeros((41,2)),I=np.vstack([np.c_[i*0,1+i,1+j],np.c_[1+i,21+i,21+j],np.c_[1+i,21+j,1+j]])))
+            ring=np.vstack([np.c_[sx*x+c*q,y+s_*q,np.full(20,z+h)] for q,h in((r,.4),(R,r*.2),(R*1.04,-1.5))]); parts.append(dict(n='ring',m=rim,mat={'name':rim},P=ring,uv=np.zeros((60,2)),I=np.vstack([np.vstack([np.c_[k*20+i,k*20+20+i,k*20+20+j],np.c_[k*20+i,k*20+20+j,k*20+j]]) for k in(0,1)])))
     A=np.vstack([q['P'] for q in parts]); turn=np.eye(3)
     if o.get('spin'):
         a=np.radians(o['spin']); Q=np.array([[np.cos(a),0,np.sin(a)],[0,1,0],[-np.sin(a),0,np.cos(a)]]); A=A@Q.T
@@ -160,7 +168,9 @@ def build(k,o,src):
             P=[];I=[];C=[];a=0
             for q in l: v,j=np.unique(q['I'],return_inverse=True); P.append(q['P'][v]);C.append(q['C'][v]);I.append(j.reshape(-1,3)+a);a+=len(v)
             P=np.vstack(P);I=np.vstack(I);C=np.vstack(C); E=np.vstack([q['E'] for q in l]) if l[0]['E'] is not None and deg==38 else None
-            if E is None: P,I,C=thin(P,I,C,int(n*len(I)*light.get(kind,1)/tot))
+            if E is None and o.get('whole') and n==o['tris']: # the ends are left as it was drawn: thinning tears it
+                m=(P[I][...,2].max(1)<o['whole'][0])|(P[I][...,2].min(1)>o['whole'][1]); P1,I1,C1=weld(P,I[m],C); P,I,C=thin(P,I[~m],C,int(n*len(I)*light.get(kind,1)/tot)); I=np.vstack([I,I1+len(P)]); P=np.vstack([P,P1]); C=np.vstack([C,C1]); print('   whole',kind,m.sum())
+            elif E is None: P,I,C=thin(P,I,C,int(n*len(I)*light.get(kind,1)/tot))
             p,nn,c,j=corners(P,I,C,deg,E); V.append(p-off);Nn.append(nn);Cc.append(c);Kk.append(c[:,3].astype(int));Ii.append(j+at);at+=len(p)
         return np.vstack(V),np.vstack(Nn),np.vstack(Cc),np.concatenate(Kk),np.vstack(Ii)
     n=o['tris']; off=np.array([0,0,zc]); w=o.get('wheel',2600); R={'body':pack(B['body'],n,38,off),'far':pack(B['body'],2600,50,off),}
