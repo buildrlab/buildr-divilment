@@ -235,8 +235,15 @@ export class Car {
 }
 /** Two vehicles that touch push each other apart. Gives back how hard they met. */
 export function collide(a: Car, b: Car) {
-  if (Math.abs(a.y - b.y) > 2.2) return 0; const dx = b.x - a.x, dz = b.z - a.z, R = (a.S.len + b.S.len) / 2; if (dx * dx + dz * dz > R * R) return 0; let hard = 0; const spots = (c: Car) => { const s = c.S.len / 2 - c.S.wid / 2, n = c.S.len > 6 ? 3 : 2, o: number[][] = []; for (let i = 0; i < n; i++) { const t = lerp(-s, s, i / (n - 1)); o.push([c.x + Math.sin(c.yaw) * t, c.z + Math.cos(c.yaw) * t, t]); } return o; }; const A = spots(a), B = spots(b), r = (a.S.wid + b.S.wid) / 2;
-  for (const p of A) for (const q of B) { const ex = q[0] - p[0], ez = q[1] - p[1], d = Math.hypot(ex, ez); if (d >= r || d < 1e-4) continue; const nx = ex / d, nz = ez / d, o = r - d, t = a.S.mass + b.S.mass, ka = b.S.mass / t, kb = a.S.mass / t; a.x -= nx * o * ka; a.z -= nz * o * ka; b.x += nx * o * kb; b.z += nz * o * kb; const rel = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz; if (rel > 0) { hard = Math.max(hard, rel); const j = rel * 1.35; a.vx -= nx * j * ka; a.vz -= nz * j * ka; b.vx += nx * j * kb; b.vz += nz * j * kb; b.yaw += clamp((nx * Math.cos(b.yaw) - nz * Math.sin(b.yaw)) * q[2] * rel * kb * 0.012, -0.12, 0.12); } }
-  if (hard > 2) { a.bump = b.bump = 1; } return hard;
+  if (Math.abs(a.y - b.y) > 2.2) return 0; const dx = b.x - a.x, dz = b.z - a.z, R = (a.S.len + b.S.len) / 2 + 0.4; if (dx * dx + dz * dz > R * R) return 0;
+  // two oblong boxes: the way out is along the side where they lie least deep in each other
+  const box = (c: Car) => ({ fx: Math.sin(c.yaw), fz: Math.cos(c.yaw), l: c.S.len / 2 - 0.05, w: c.S.wid / 2 }), A = box(a), B = box(b); let deep = 1e9, nx = 0, nz = 0;
+  const along = (q: typeof A, x: number, z: number) => Math.abs(q.fx * x + q.fz * z) * q.l + Math.abs(q.fz * x - q.fx * z) * q.w;
+  for (const [x, z] of [[A.fx, A.fz], [A.fz, -A.fx], [B.fx, B.fz], [B.fz, -B.fx]]) { const d = dx * x + dz * z, o = along(A, x, z) + along(B, x, z) - Math.abs(d); if (o <= 0) return 0; if (o < deep) { deep = o; const s = d < 0 ? -1 : 1; nx = x * s; nz = z * s; } }
+  const t = a.S.mass + b.S.mass, ka = b.S.mass / t, kb = a.S.mass / t; a.x -= nx * deep * ka; a.z -= nz * deep * ka; b.x += nx * deep * kb; b.z += nz * deep * kb;
+  const rel = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz; if (rel <= 0) return 0; const j = rel * 1.35; a.vx -= nx * j * ka; a.vz -= nz * j * ka; b.vx += nx * j * kb; b.vz += nz * j * kb;
+  // a knock away from the middle turns the car that got it
+  const near = clamp(-(dx * B.fx + dz * B.fz), -B.l, B.l); b.yaw += clamp((nx * B.fz - nz * B.fx) * near * rel * kb * 0.012, -0.12, 0.12);
+  if (rel > 2) a.bump = b.bump = 1; return rel;
 }
 export { wrap };

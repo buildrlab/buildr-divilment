@@ -233,3 +233,7 @@ Each line is one pass that fixed or added something a player would notice.
 230. Praise for close driving waits when a big message is on the screen.
 231. Trees and hedges in the distance keep leafy outlines, where they used to melt into round lumps.
 232. A boiler's flue comes out between two windows at the back of a house, never across one.
+233. Two cars that touched at an angle could lock into each other and grind along together for the rest of a race. Cars now meet as solid oblong shapes and slide apart.
+234. The others in a race look ahead, change sides to get past traffic, leave you room to pass, and put the foot down when they fall behind. Before, they were 540 m back at the finish if you drove flat out; in the same race now they are 20 to 70 m back.
+235. Trees fill out gently as you come near, where the small leaves used to appear all at once, and far ones keep a full crown.
+236. In the Pope's job one crash counts as one knock on the glass.
