@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { World } from './data';
+import { lean } from './build';
 
 type Tile = { x: number; z: number; s: number; mesh: THREE.Mesh; kids: Tile[]; used: number };
 /** Sizes of a piece of far land, and how finely each is drawn, in metres: big and rough far away, small and close near by. */
@@ -24,7 +25,7 @@ export class Far {
     const rim: number[] = []; for (let i = 0; i < n; i++) rim.push(i); for (let j = 0; j < n; j++) rim.push(j * N + n); for (let i = n; i > 0; i--) rim.push(n * N + i); for (let j = n; j > 0; j--) rim.push(j * N);
     rim.forEach((o, q) => { P.push(P[o * 3], P[o * 3 + 1] - d * 0.4, P[o * 3 + 2]); C.push(C[o * 3], C[o * 3 + 1], C[o * 3 + 2]); Nn.push(Nn[o * 3], Nn[o * 3 + 1], Nn[o * 3 + 2]); F.push(F[o]); const e = (q + 1) % rim.length; ix.push(o, rim[e], m + q, rim[e], m + e, m + q); });
     const g = new THREE.BufferGeometry(); for (const [k, v, s] of [['position', P, 3], ['normal', Nn, 3], ['color', C, 3], ['fld', F, 1]] as [string, number[], number][]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, s)); g.setIndex(ix); g.computeBoundingSphere();
-    const q = new THREE.Mesh(g, this.land); q.position.set(t.x, 0, t.z); q.updateMatrixWorld(); q.matrixAutoUpdate = false; q.visible = false; this.group.add(q); t.mesh = q;
+    const q = new THREE.Mesh(lean(g), this.land); q.position.set(t.x, 0, t.z); q.updateMatrixWorld(); q.matrixAutoUpdate = false; q.visible = false; this.group.add(q); t.mesh = q;
   }
   private lake(k: string) {
     const w = this.w, [I, J] = k.split(',').map(Number), X = I * POOL, Z = J * POOL, P: number[] = [], ix: number[] = [], S = 20;
@@ -36,7 +37,7 @@ export class Far {
         if (from >= 0 && (!flat || h[0] !== lv)) { quad(from, b, a); from = -1; } if (!ok) continue; if (flat) { if (from < 0) { from = a; lv = h[0]; } } else quad(a, b, a + 1); } }
     }
     if (!ix.length) { this.lakes.set(k, null); return; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(P.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(ix, 1) : new THREE.Uint16BufferAttribute(ix, 1)); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, this.water); m.position.set(X, 0, Z); m.updateMatrixWorld(); m.matrixAutoUpdate = false; m.renderOrder = 1; this.group.add(m); this.lakes.set(k, m);
+    const m = new THREE.Mesh(lean(g), this.water); m.position.set(X, 0, Z); m.updateMatrixWorld(); m.matrixAutoUpdate = false; m.renderOrder = 1; this.group.add(m); this.lakes.set(k, m);
   }
   private gap(t: Tile, x: number, z: number) { return Math.hypot(Math.max(t.x - x, 0, x - t.x - t.s), Math.max(t.z - z, 0, z - t.z - t.s)); }
   /** Shows what belongs round a place, making one new piece at a time, or all of them at once. */

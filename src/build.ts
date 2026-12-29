@@ -48,3 +48,7 @@ export class Build {
   }
 }
 export const col = (h: number | string) => new THREE.Color(h as any);
+
+/** Once a shape is on the graphics chip, the browser's own copy of it is only taking up memory. */
+const gone = function (this: any) { this.array = null; };
+export function lean(g: THREE.BufferGeometry) { if (!g.boundingSphere) g.computeBoundingSphere(); for (const n in g.attributes) (g.attributes[n] as THREE.BufferAttribute).onUpload(gone); g.index?.onUpload(gone); return g; }

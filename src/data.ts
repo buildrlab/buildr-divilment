@@ -68,7 +68,7 @@ export class World {
     lists('b', (i, p) => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let k = 0; k < p.length; k += 2) { x0 = Math.min(x0, p[k]); x1 = Math.max(x1, p[k]); z0 = Math.min(z0, p[k + 1]); z1 = Math.max(z1, p[k + 1]); } near(this.homeIn, x0 - 3, z0 - 3, x1 + 3, z1 + 3, i); this.plans.push(p); }); this.facts = { k: T.bk, h: T.bh, f: T.bf, n: T.bn, names: W.names };
     for (let i = 0; i < T.mk.length; i++) { const m = { kind: T.mk[i], e: T.me[i], x: T.mx[i] / 10, z: T.mz[i] / 10 }, l = this.marks.get(m.e); if (l) l.push(m); else this.marks.set(m.e, [m]); }
     lists('w', (i, p) => { const l = { high: !!T.wk[i], p }; for (let k = 0; k + 3 < p.length; k += 2) { const key = Math.floor(p[k] / 200) + ',' + Math.floor(p[k + 1] / 200), q = this.wires.get(key); if (q) q.push([l, k]); else this.wires.set(key, [[l, k]]); } });
-    settle(this); airportHomes(this); this.grounds.clear = ((x, z) => Math.hypot(x, z) > 640 && !this.onRoad(x, z, 0.8) && !this.built(x, z, 1.2));
+    this.dry(); settle(this); airportHomes(this); this.grounds.clear = ((x, z) => Math.hypot(x, z) > 640 && !this.onRoad(x, z, 0.8) && !this.built(x, z, 1.2));
   }
   /** how far the airport's own measurements lie from the map's */ air: [number, number]; marks = new Map<number, Mark[]>(); /** the electric lines, by the square of 200 m that each pole stands in */ wires = new Map<string, [{ high: boolean; p: number[] }, number][]>();
   /** the outline of every building, whether or not it has been built yet */ plans: number[][] = []; private facts: any; private roadIn: number[][] = []; private homeIn: number[][] = []; private rx = 0; private rz = 0; private up: Uint8Array; private laidE = new Set<number>(); private reg(v: number, n: number) { return clamp(Math.floor(v / REG), 0, n - 1); }
@@ -109,6 +109,11 @@ export class World {
   cover(x: number, z: number) { return this.cv[clamp(Math.floor((z - this.z0) / this.cs), 0, this.cnz - 1) * this.cnx + clamp(Math.floor((x - this.x0) / this.cs), 0, this.cnx - 1)]; }
   /** The level of the water at a place, if there were any there: that of the river or lake close by, or of the sea. */
   tide(x: number, z: number) { const u = (x - this.x0) / this.c, v = (z - this.z0) / this.c, i = Math.floor(u / 20), j = Math.floor(v / 20), q = this.pools.get(i * 4096 + j); if (!q) return 0; const y = q[Math.round(v - j * 20) * 21 + Math.round(u - i * 20)]; return y < -1900 ? 0 : y * 0.05; }
+  /** The satellite's heights put a few roads by the shore below the tide. The ground under them is raised, as whoever built them did. */
+  private dry() {
+    const { H, nx, c } = this; for (const e of this.edges) { if (e.bridge || e.cls === 9) continue; const p = e.raw, R = e.w / 2 + 7; for (let i = 0; i + 3 < p.length; i += 2) { const n = Math.max(1, Math.ceil(Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]) / 8)); for (let k = 0; k <= n; k++) { const x = lerp(p[i], p[i + 2], k / n), z = lerp(p[i + 1], p[i + 3], k / n); const t = this.tide(x, z); if (this.land(x, z) > t + 0.7) continue;
+      for (let b = Math.ceil((z - R - this.z0) / c); b <= Math.floor((z + R - this.z0) / c); b++) for (let a = Math.ceil((x - R - this.x0) / c); a <= Math.floor((x + R - this.x0) / c); a++) { const o = b * nx + a, y = Math.round((t + 0.9) * 20); if (H[o] < y) H[o] = y; } } } }
+  }
   /** How far the ground stands above the water. Below nought it is under water. */
   above(x: number, z: number) { return this.land(x, z) - this.tide(x, z); }
   cell(i: number, j: number) { return this.H[clamp(j, 0, this.nz - 1) * this.nx + clamp(i, 0, this.nx - 1)] * 0.05; }
