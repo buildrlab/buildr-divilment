@@ -15,9 +15,9 @@ export class Far {
     for (const k of w.pools.keys()) { const x = w.x0 + Math.floor(k / 4096) * 200, z = w.z0 + (k % 4096) * 200; this.wet.add(Math.floor(x / POOL) + ',' + Math.floor(z / POOL)); }
   }
   private build(t: Tile) {
-    const w = this.w, d = STEP[t.s], n = t.s / d, N = n + 1, m = N * N, P: number[] = [], C: number[] = [], F: number[] = [], Nn: number[] = [], ix: number[] = [], c = new THREE.Color(), high = (x: number, z: number) => w.land(x, z);
+    const w = this.w, d = STEP[t.s], n = t.s / d, N = n + 1, m = N * N, P: number[] = [], C: number[] = [], F: number[] = [], Nn: number[] = [], ix: number[] = [], c = new THREE.Color(), high = (x: number, z: number) => w.ground(x, z);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      const x = t.x + i * d, z = t.z + j * d, h = high(x, z), a = h - w.tide(x, z), gx = (high(x - d, z) - high(x + d, z)) / (2 * d), gz = (high(x, z - d) - high(x, z + d)) / (2 * d), l = Math.hypot(gx, 1, gz), k = w.cover(x, z), wood = k === 2 || k === 3; F.push(this.paint(x, z, h, Math.hypot(gx, gz), c));
+      const x = t.x + i * d, z = t.z + j * d, h = high(x, z), a = h - w.pool(x, z), gx = (high(x - d, z) - high(x + d, z)) / (2 * d), gz = (high(x, z - d) - high(x, z + d)) / (2 * d), l = Math.hypot(gx, 1, gz), k = w.cover(x, z), wood = k === 2 || k === 3; F.push(this.paint(x, z, h, Math.hypot(gx, gz), c));
       if (wood) { if (k === 2) c.setRGB(0.026, 0.043, 0.018); else c.setRGB(0.045, 0.068, 0.022); F[F.length - 1] = 0; } else if (w.town(x, z).d < -60) c.lerp(_c.setRGB(0.26, 0.26, 0.23), 0.35);
       P.push(x - t.x, h - (a < 0.5 ? 3 : 0.8) + (wood ? 7 : 0), z - t.z); C.push(c.r, c.g, c.b); Nn.push(gx / l, 1 / l, gz / l); if (i < n && j < n) { const o = j * N + i; ix.push(o, o + N, o + 1, o + 1, o + N, o + N + 1); }
     }

@@ -13,8 +13,9 @@ W = pickle.load(open('/tmp/bk/map.pkl', 'rb')) # what bake.py leaves behind for 
 flat = lambda g: shapely.transform(g, lambda a: np.c_[(a[:, 0]-LON0)*KX, -(a[:, 1]-LAT0)*KY])
 roads = [LineString(e['p']).buffer(e['w']/2 + (2.4 if e['town'] > 0 else .7), cap_style=2) for e in W['E']]; RT = STRtree(roads)
 houses = [b[4] for b in W['B']]; HT = STRtree(houses); AREA = box(-4900, -47500, 24500, 8500)
+becks = [LineString(p[i:j+1]).buffer(max(h[i:j+1])+2.3, cap_style=2) for p, y, h in W['brooks'] for i in range(0, len(p)-1, 3) for j in [min(len(p)-1, i+3)] if max(h[i:j+1]) > .5]; WT = STRtree(becks) # small rivers, with their banks
 def clear(g, pad=0.0):
-    near = [roads[i] for i in RT.query(g)] + [houses[i].buffer(pad) if pad else houses[i] for i in HT.query(g)]
+    near = [becks[i] for i in WT.query(g)] + [roads[i] for i in RT.query(g)] + [houses[i].buffer(pad) if pad else houses[i] for i in HT.query(g)]
     return g.difference(unary_union(near)) if near else g
 def parts(g, kind): return [q for q in (g.geoms if hasattr(g, 'geoms') else [g]) if q.geom_type == kind and not q.is_empty]
 def pieces(g, size=9):

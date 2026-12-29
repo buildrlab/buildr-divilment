@@ -249,3 +249,9 @@ Each line is one pass that fixed or added something a player would notice.
 246. The view rises over a car behind you, and no longer ends up inside it.
 247. The others in a race never drive the same colour as you.
 248. In a jump the driver's legs no longer hang through the floor of a low car, and the saloon and garda car have an underside.
+249. The river through Charlestown is about 8 m wide, as on the map, between banks. It was drawn up to 25 m wide and stood round the backs of houses.
+250. 281 km of other small rivers have a channel, banks and bridges of their own too. Where the map gives only a line, the width is a guess. They show as lines on both maps.
+251. Car parks, drives and paths stop at the bank of a river instead of hanging over it.
+252. In a car, the way shown no longer points straight through houses when the road there is long.
+253. Three more kinds of trouble on the road: parcels to bring round, bins on fire with an engine to borrow, and a show-off who wants a race.
+254. In the wedding job one crash costs one bump, not several. Bins on fire can be seen, not only their flames.

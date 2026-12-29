@@ -24,6 +24,10 @@ export const CROSSING = 0, LIGHTS = 1, STOP = 2, YIELD = 3, BUS = 4, LAMP = 5;
 type Ramp = { x: number; z: number; dx: number; dz: number; len: number; w: number; h: number };
 
 const CELL = 20, /** the country is got ready in squares this big */ REG = 320;
+/** One small river. */
+export type Brook = { p: number[]; l: number[]; h: number[] };
+/** How far its banks reach on each side, from the water up to the field. */
+const BANK = 2.2;
 class Hash<T> {
   m = new Map<number, T[]>();
   constructor(/** gets the country round a place ready before anything is looked up there */ private wake?: (x: number, z: number) => void) {}
@@ -72,6 +76,7 @@ export class World {
     lists('b', (i, p) => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let k = 0; k < p.length; k += 2) { x0 = Math.min(x0, p[k]); x1 = Math.max(x1, p[k]); z0 = Math.min(z0, p[k + 1]); z1 = Math.max(z1, p[k + 1]); } near(this.homeIn, x0 - 3, z0 - 3, x1 + 3, z1 + 3, i); this.plans.push(p); }); this.facts = { k: T.bk, h: T.bh, f: T.bf, n: T.bn, names: W.names };
     for (let i = 0; i < T.mk.length; i++) { const m = { kind: T.mk[i], e: T.me[i], x: T.mx[i] / 10, z: T.mz[i] / 10 }, l = this.marks.get(m.e); if (l) l.push(m); else this.marks.set(m.e, [m]); }
     lists('w', (i, p) => { const l = { high: !!T.wk[i], p }; for (let k = 0; k + 3 < p.length; k += 2) { const key = Math.floor(p[k] / 200) + ',' + Math.floor(p[k + 1] / 200), q = this.wires.get(key); if (q) q.push([l, k]); else this.wires.set(key, [[l, k]]); } });
+    this.bw = Math.ceil((W.nx * W.c) / 20) + 1; this.bits = new Uint8Array(((this.bw * (Math.ceil((W.nz * W.c) / 20) + 1)) >> 3) + 1); { let o = 0; lists('r', (i, p) => { const n = p.length / 2; this.brooked({ p, l: Array.from(T.rl.subarray(o, o + n) as Int16Array, (v) => v / 20), h: Array.from(T.rh.subarray(o, o + n) as Uint8Array, (v) => v / 20) }); o += n; }); }
     this.dry(); settle(this); airportHomes(this); this.grounds.clear = ((x, z) => Math.hypot(x, z) > 640 && !this.onRoad(x, z, 0.8) && !this.built(x, z, 1.2));
   }
   /** how far the airport's own measurements lie from the map's */ air: [number, number]; marks = new Map<number, Mark[]>(); /** the electric lines, by the square of 200 m that each pole stands in */ wires = new Map<string, [{ high: boolean; p: number[] }, number][]>();
@@ -112,7 +117,9 @@ export class World {
   /** What grows at a place: 0 fields, 1 bog and heath, 2 planted forest, 3 woods, 4 scrub, 5 sand, 6 bare rock, 7 rough grass, 8 gardens, 9 mown grass. */
   cover(x: number, z: number) { return this.cv[clamp(Math.floor((z - this.z0) / this.cs), 0, this.cnz - 1) * this.cnx + clamp(Math.floor((x - this.x0) / this.cs), 0, this.cnx - 1)]; }
   /** The level of the water at a place, if there were any there: that of the river or lake close by, or of the sea. */
-  tide(x: number, z: number) { const u = (x - this.x0) / this.c, v = (z - this.z0) / this.c, i = Math.floor(u / 20), j = Math.floor(v / 20), q = this.pools.get(i * 4096 + j); if (!q) return 0; const y = q[Math.round(v - j * 20) * 21 + Math.round(u - i * 20)]; return y < -1900 ? 0 : y * 0.05; }
+  tide(x: number, z: number) { if (this.damp(x, z)) { const b = this.brook(x, z); if (b && b.d < b.h + BANK) return b.l; } return this.pool(x, z); }
+  /** The same, leaving out the small rivers. */
+  pool(x: number, z: number) { const u = (x - this.x0) / this.c, v = (z - this.z0) / this.c, i = Math.floor(u / 20), j = Math.floor(v / 20), q = this.pools.get(i * 4096 + j); if (!q) return 0; const y = q[Math.round(v - j * 20) * 21 + Math.round(u - i * 20)]; return y < -1900 ? 0 : y * 0.05; }
   /** The satellite's heights put a few roads by the shore below the tide. The ground under them is raised, as whoever built them did. */
   private dry() {
     const { H, nx, c } = this; for (const e of this.edges) { if (e.bridge || e.cls === 9) continue; const p = e.raw, R = e.w / 2 + 7; for (let i = 0; i + 3 < p.length; i += 2) { const n = Math.max(1, Math.ceil(Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]) / 8)); for (let k = 0; k <= n; k++) { const x = lerp(p[i], p[i + 2], k / n), z = lerp(p[i + 1], p[i + 3], k / n); const t = this.tide(x, z); if (this.land(x, z) > t + 0.7) continue;
@@ -125,8 +132,26 @@ export class World {
   /** How far the ground stands above the water. Below nought it is under water. */
   above(x: number, z: number) { return this.land(x, z) - this.tide(x, z); }
   cell(i: number, j: number) { return this.H[clamp(j, 0, this.nz - 1) * this.nx + clamp(i, 0, this.nx - 1)] * 0.05; }
-  /** Ground height, on exactly the same triangles that are drawn. */
+  /** Small rivers: points along each, how high the water stands there and half its width. */
+  brooks: Brook[] = []; brookIn = new Map<string, [Brook, number][]>(); private runs = new Hash<[Brook, number]>(); private bits: Uint8Array; private bw = 0;
+  private brooked(b: Brook) { const { p, h } = b; this.brooks.push(b); for (let k = 0; k + 1 < h.length; k++) { if (h[k] < 0.5 && h[k + 1] < 0.5) continue; const ax = p[k * 2], az = p[k * 2 + 1], bx = p[k * 2 + 2], bz = p[k * 2 + 3], R = Math.max(h[k], h[k + 1]) + BANK + 8, x0 = Math.min(ax, bx) - R, x1 = Math.max(ax, bx) + R, z0 = Math.min(az, bz) - R, z1 = Math.max(az, bz) + R; this.runs.add(x0, z0, x1, z1, [b, k]);
+      for (let j = Math.floor((z0 - this.z0) / 20); j <= Math.floor((z1 - this.z0) / 20); j++) for (let i = Math.floor((x0 - this.x0) / 20); i <= Math.floor((x1 - this.x0) / 20); i++) { const o = j * this.bw + i; this.bits[o >> 3] |= 1 << (o & 7); }
+      const key = Math.floor((ax + bx) / 400) + ',' + Math.floor((az + bz) / 400), q = this.brookIn.get(key); if (q) q.push([b, k]); else this.brookIn.set(key, [[b, k]]); } }
+  /** A quick answer first: most of the country has no small river near. */
+  damp(x: number, z: number) { if (!this.bits) return false; const o = Math.floor((z - this.z0) / 20) * this.bw + Math.floor((x - this.x0) / 20); return (this.bits[o >> 3] & (1 << (o & 7))) !== 0; }
+  /** The nearest small river: how far off its middle is, the level of its water and half its width. */
+  brook(x: number, z: number): { d: number; l: number; h: number } | null {
+    let m = 1e9, l = 0, h = 0; for (const [b, k] of this.runs.at(x, z) || []) { const p = b.p, ax = p[k * 2], az = p[k * 2 + 1], dx = p[k * 2 + 2] - ax, dz = p[k * 2 + 3] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1), d = Math.hypot(ax + dx * t - x, az + dz * t - z), w = lerp(b.h[k], b.h[k + 1], t); if (d - w < m && w > 0.5) { m = d - w; l = lerp(b.l[k], b.l[k + 1], t); h = w; } } return m < 1e8 ? { d: m + h, l, h } : null;
+  }
+  /** Is this in the channel of a small river, or on its bank? */
+  sunk(x: number, z: number) { if (!this.damp(x, z)) return false; const b = this.brook(x, z); return !!b && b.d < b.h + BANK; }
+  /** Ground height, on exactly the same triangles that are drawn, with the channels of small rivers cut into it. */
   land(x: number, z: number) {
+    const g = this.ground(x, z); if (!this.damp(x, z)) return g; const b = this.brook(x, z); if (!b || b.d >= b.h + BANK) return g;
+    const u = b.d / b.h, y = u < 1 ? b.l - (b.h > 5.2 ? 1.7 : 0.45) * (1 - u * u) : b.l + (g - b.l) * (1 - (1 - (b.d - b.h) / BANK) ** 2); return Math.min(g, lerp(g, y, smooth(0.5, 1, b.h)));
+  }
+  /** The ground before any small river cut into it. */
+  ground(x: number, z: number) {
     const fx = clamp((x - this.x0) / this.c, 0, this.nx - 1.001), fz = clamp((z - this.z0) / this.c, 0, this.nz - 1.001);
     const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, o = j * this.nx + i, H = this.H;
     const a = H[o], b = H[o + 1], c = H[o + this.nx], d = H[o + this.nx + 1];

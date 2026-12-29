@@ -163,9 +163,9 @@ water = load('f_water'); whole = box(X0-500, Z0-500, X1+500, Z1+500)
 W_ = [(q, flat(shapely.from_wkt(q['g']))) for q in water]
 sea_ = [g.buffer(0).intersection(whole) for q, g in W_ if q['c'] == 'ocean' and 'POLYGON' in q['g']]; sea_ += [g.buffer(0) for q, g in W_ if q['c'] == 'tidal_channel' and 'POLYGON' in q['g']]
 sea = paint(sea_); still = [g.buffer(0) for q, g in W_ if q['s'] in ('lake', 'pond', 'reservoir', 'water') and 'POLYGON' in q['g'] and q['c'] not in ('wastewater',)]; still = [g for g in still if g.area > 260]
-flow = [g.buffer(0) for q, g in W_ if (q['c'] == 'river' or q['s'] == 'river') and 'POLYGON' in q['g']]; ft = STRtree(flow) if flow else None
-thin = [g for q, g in W_ if q['c'] == 'river' and 'LINESTRING' in q['g'] and g.intersects(whole)]; thin = [g.buffer(5.6) for g in thin]
-lake = paint(still) & ~sea; river = (paint(flow) | paint(thin)) & ~sea & ~lake; say('sea', sea.sum()/1e4, 'km2 lakes', lake.sum()/1e4, 'rivers', river.sum()/1e4)
+flow = [g.buffer(0) for q, g in W_ if (q['c'] == 'river' or q['s'] == 'river') and 'POLYGON' in q['g']]; slim = [g for g in flow if 2*g.area/g.length < 14.5]; flow = [g for g in flow if 2*g.area/g.length >= 14.5]; ft = STRtree(flow) if flow else None # the slim ones are cut as channels in brooks()
+thin = [(q['n'] or '', g) for q, g in W_ if q['c'] == 'river' and 'LINESTRING' in q['g'] and g.intersects(whole)] # too narrow for this grid: brooks(), below
+lake = paint(still) & ~sea; river = paint(flow) & ~sea & ~lake; say('sea', sea.sum()/1e4, 'km2 lakes', lake.sum()/1e4, 'rivers', river.sum()/1e4)
 R0 = onto(raw); level = np.full(H.shape, np.nan, np.float32); lab, n = nd.label(lake, np.ones((3, 3)))
 if n:
     ix = np.arange(1, n+1); lv = np.array(nd.labeled_comprehension(R0, lab, ix, lambda v: np.percentile(v, 30), float, 0)); level[lake] = lv[lab[lake]-1]
@@ -271,6 +271,36 @@ for a in range(0, NZ-1, 20):
 nlf, (a_, b_) = nd.distance_transform_edt(~fresh, return_indices=True); near_level = level[a_, b_]; near_level[nlf > 2.9] = -99.9
 say('squares with fresh water', len(TIDE))
 
+# ---------------------------------------------------------------- small rivers, each in a channel of its own
+def brooks():
+    """Rivers the map draws as a line: points about 6 m apart, how high the water stands and half its width (a guess, by river; nought where a road goes over it on a pipe)."""
+    big = unary_union([g.buffer(4) for g in flow+still if g.area > 260]+[g.buffer(20) for g in sea_]); shapely.prepare(big); WIDE = {'Moy': 7, 'Owenmore': 5.5, 'Unshin': 5, 'Unshin River': 5, 'Owenmore River': 5.5, 'River Moy': 7, 'Garavogue River': 9}
+    rows = [LineString(e['p']).buffer(e['w']/2+1.4) for e in edges if not e['br']]; RT = STRtree(rows); homes = [b[4] for b in B]; HT = STRtree(homes); inside = box(X0+30, Z0+30, X1-30, Z1-30); ST = STRtree(slim); out = []
+    for n, g in thin:
+        g = g.intersection(inside).difference(big)
+        for l in getattr(g, 'geoms', [g]):
+            if l.geom_type != 'LineString' or l.length < 12: continue
+            m = max(2, round(l.length/6)); pts = [l.interpolate(i/m, normalized=True) for i in range(m+1)]; x = np.array([q.x for q in pts]); z = np.array([q.y for q in pts])
+            h = np.full(m+1, float(WIDE.get(n, 2.8))); X, Z = x.copy(), z.copy()
+            for i, q in enumerate(pts): # where the map has its outline, the middle and the width come from that
+                for j in ST.query(q, 'dwithin', 3):
+                    a, b = max(0, i-1), min(m, i+1); dx, dz = X[b]-X[a], Z[b]-Z[a]; L = math.hypot(dx, dz) or 1; cut = LineString([(X[i]-dz/L*16, Z[i]+dx/L*16), (X[i]+dz/L*16, Z[i]-dx/L*16)]).intersection(slim[j])
+                    c_ = min([c for c in getattr(cut, 'geoms', [cut]) if c.length > .5], key=lambda c: c.distance(q), default=None)
+                    if c_ is not None: h[i] = min(7.5, c_.length/2); mid = c_.interpolate(.5, normalized=True); x[i], z[i] = mid.x, mid.y; break
+            f = lambda a: nd.gaussian_filter1d(a, 1, mode='nearest'); x[1:-1], z[1:-1], h = f(x)[1:-1], f(z)[1:-1], f(h); pts = shapely.points(x, z)
+            low = np.minimum.reduce([at(H, x+a, z+b) for a, b in ((0, 0), (6, 0), (-6, 0), (0, 6), (0, -6))]); y = nd.gaussian_filter1d(low, 3, mode='nearest')-1.15
+            if y[0] < y[-1]-1: y = np.minimum.accumulate(y[::-1])[::-1]
+            else: y = np.minimum.accumulate(y)
+            y = np.maximum(np.minimum(y, low-.75), low-2.6)
+            for i, q in enumerate(pts):
+                k = HT.query_nearest(q, return_distance=True)
+                r_ = RT.query_nearest(q, max_distance=9, return_distance=True)
+                if len(r_[1]) and h[i]: h[i] = max(1.1, min(h[i], r_[1][0]-1.2))
+                if len(k[1]) and k[1][0] < h[i]+.6: h[i] = max(1.1, k[1][0]-.6) if k[1][0] > .6 else 0
+                if any(rows[j].contains(q) for j in RT.query(q)): h[i] = 0
+            h = np.where(h > 0, np.minimum(h, nd.uniform_filter1d(np.where(h > 0, h, 2.8), 3, mode='nearest')), 0); out.append((list(zip(x, z)), y, h))
+    return out
+
 # ---------------------------------------------------------------- what grows where, on a 20 m grid
 cv = 20; cs = ((X1-X0)//cv, (Z1-Z0)//cv); cover = np.zeros((cs[1], cs[0]), np.uint8); land = load('f_land'); lc = load('f_land_cover')
 def put(sel, code, only=None):
@@ -359,6 +389,7 @@ def chain(k, lists):
     """Points in tenths of a metre: where each list starts, and the steps along it."""
     s = np.array([v for l in lists for v in l[0]], np.int64).reshape(-1, 2); add(k+'s', np.diff(s, axis=0, prepend=np.zeros((1, 2), np.int64)).T.ravel(), 'i4'); d = [(b[0]-a[0], b[1]-a[1]) for l in lists for a, b in zip(l, l[1:])]; d = np.array(d, np.int64).reshape(-1, 2)
     assert np.abs(d).max() < 32768, k; add(k+'x', d[:, 0], 'i2'); add(k+'z', d[:, 1], 'i2'); add(k+'#', [len(l) for l in lists], 'u2')
+BROOKS = brooks(); say('small rivers', len(BROOKS), round(sum(len(b[0]) for b in BROOKS)*6/1000), 'km')
 dm = lambda p: [(round(x*10), round(z*10)) for x, z in p]; edges_ = sorted(range(len(edges)), key=lambda i: (int((edges[i]['p'][0][1]-Z0)//640), int((edges[i]['p'][0][0]-X0)//640))); place = {o: n for n, o in enumerate(edges_)}; E = [edges[i] for i in edges_]
 def split(p):
     o = [p[0]]
@@ -374,6 +405,7 @@ order = sorted(range(len(B)), key=lambda i: (int((B[i][4].centroid.y-Z0)//640), 
 chain('b', [dm(b[4].exterior.coords[:-1]) for b in BB]); add('bk', [b[0] for b in BB], 'u1'); add('bh', [min(255, round(b[1]*4)) for b in BB], 'u1'); add('bf', [min(40, int(b[2])) for b in BB], 'u1'); add('bn', [name(b[3]) for b in BB], 'u2')
 marks = sorted((m[0], place[m[3]], m[1], m[2]) for m in marks); add('mk', [m[0] for m in marks], 'u1'); add('me', [m[1] for m in marks], 'u2'); add('mx', [m[2] for m in marks], 'i4'); add('mz', [m[3] for m in marks], 'i4')
 chain('w', [w[1] for w in wires if len(w[1]) > 1]); add('wk', [w[0] for w in wires if len(w[1]) > 1], 'u1')
+chain('r', [dm(b[0]) for b in BROOKS]); add('rl', np.concatenate([np.round(b[1]*20) for b in BROOKS]), 'i2'); add('rh', np.concatenate([np.round(b[2]*20) for b in BROOKS]), 'u1')
 add('cv', cover.ravel(), 'u1'); add('ti', [t[0] for t in TIDE], 'u2'); add('tj', [t[1] for t in TIDE], 'u2'); tv = np.array([near_level[b*20:b*20+21, a*20:a*20+21] for a, b in TIDE]); tq = np.round(tv*20).astype(np.int32); tq = np.diff(tq.reshape(len(TIDE), -1), axis=1, prepend=0); add('tv', tq.ravel(), 'i2')
 head = dict(x0=X0, z0=Z0, c=C, nx=NX, nz=NZ, cv=cv, cnx=cs[0], cnz=cs[1], towns=[[n, x, z, r] for n, x, z, r in TOWNS], air=[round(v, 1) for v in AIR], runways=[[ax, az, bx, bz, w, n] for (ax, az), (bx, bz), w, n in RUNWAYS], names=names, index=index)
 h = json.dumps(head, separators=(',', ':'), ensure_ascii=False).encode(); raw_ = struct.pack('<I', len(h))+h+b''.join(secs); z = gzip.compress(raw_, 9); open(OUT+'/world.bin', 'wb').write(z); say('world', len(z)//1024, 'KB from', len(raw_)//1024)
@@ -388,4 +420,4 @@ sm = np.pad(nd.gaussian_filter(H, 1.2), ((0, 8), (0, 8)), mode='edge')[::4, ::4]
 rest = np.where(keep_, rest, 0); H = (up+rest)/10.; assert np.abs(rest).max() < 32768; two = lambda a: a.astype('<i2').view(np.uint8).reshape(-1, 2).T.tobytes()
 bands = [gzip.compress(two(np.diff(base.ravel(), prepend=0)), 9)]+[gzip.compress(two(np.diff(b, axis=1, prepend=0).ravel()), 9) for b in np.array_split(rest, 12)]; out = struct.pack('<I', len(bands))+b''.join(struct.pack('<I', len(b)) for b in bands)+b''.join(bands); open(OUT+'/height.bin', 'wb').write(out); say('heights', len(out)//1024, 'KB, of which the wide grid', len(bands[0])//1024, 'corrected', round(float(keep_.mean())*100), '%')
 np.savez('/tmp/bk/stage2.npz', H=H.astype(np.float32), level=np.where(wet, level, np.nan), cover=cover)
-import pickle; pickle.dump(dict(E=E, nodes=nodes, B=BB, Y=Y[:N], towns=TOWNS, marks=marks), open('/tmp/bk/map.pkl', 'wb')); say('done')
+import pickle; pickle.dump(dict(E=E, nodes=nodes, B=BB, Y=Y[:N], towns=TOWNS, marks=marks, brooks=BROOKS), open('/tmp/bk/map.pkl', 'wb')); say('done')
