@@ -45,8 +45,8 @@ gl_FragColor=vec4(c,1.);
     s.updateMatrices = (l: any, c: any) => { if (this.skip) kept.copy(s._matrices[1]); fit(l, c); if (this.skip) { s._matrices[1].copy(kept); this.skip = false; } };
   }
   /** Called just before the world is drawn. */
-  ready(gl: THREE.WebGLRenderer, cam: THREE.Camera) {
-    const s = this.sun.shadow as any, m = s.map; this.armed = this.skip = false; if (!this.sun.castShadow || !gl.shadowMap.enabled || !gl.shadowMap.autoUpdate || !m) return; cam.getWorldDirection(this.ahead); const off = this.thrifty && this.seen.x < 1e8 && this.seen.distanceTo(cam.position) < 3 && this.looked.dot(this.ahead) > 0.997; this.armed = true; this.skip = off; m.scissor.set(0, 0, s.mapSize.x, s.mapSize.y); m.scissorTest = off; if (off) this.seen.x = 1e9; else { this.seen.copy(cam.position); this.looked.copy(this.ahead); }
+  ready(gl: THREE.WebGLRenderer, cam: THREE.Camera, cars: { x: number; z: number; speed: number }[]) {
+    const s = this.sun.shadow as any, m = s.map; this.armed = this.skip = false; if (!this.sun.castShadow || !gl.shadowMap.enabled || !gl.shadowMap.autoUpdate || !m) return; cam.getWorldDirection(this.ahead); /* the shadow under a moving car would shake */ const busy = cars.some((c) => { if (c.speed < 1.5) return false; const x = c.x - cam.position.x, z = c.z - cam.position.z, u = x * this.ahead.x + z * this.ahead.z; return u > 12 && u < 90 && Math.abs(x * this.ahead.z - z * this.ahead.x) < u * 1.2 + 6; }); const off = this.thrifty && !busy && this.seen.x < 1e8 && this.seen.distanceTo(cam.position) < 3 && this.looked.dot(this.ahead) > 0.997; this.armed = true; this.skip = off; m.scissor.set(0, 0, s.mapSize.x, s.mapSize.y); m.scissorTest = off; if (off) this.seen.x = 1e9; else { this.seen.copy(cam.position); this.looked.copy(this.ahead); }
   }
   dir = new THREE.Vector3(); private env: THREE.WebGLRenderTarget; private envAt = [-99, 0]; private pm: THREE.PMREMGenerator; private box = new THREE.Scene();
   /** Takes a new picture of the sky for wet roads, windows and paintwork to reflect. */

@@ -28,7 +28,8 @@ export function byHand() {
 
 /** Shadows with smooth edges: nine soft samples side by side, where three's own scattered ones leave a pattern of dots on the ground. */
 export function smoothEdges() {
-  const C = THREE.ShaderChunk as Record<string, string>, i = C.shadowmap_pars_fragment.indexOf('vec2 texelSize = vec2( 1.0 ) / shadowMapSize;'), end = ') * 0.2;', j = C.shadowmap_pars_fragment.indexOf(end, i) + end.length; if (i < 0 || j < i) return;
+  const C = THREE.ShaderChunk as Record<string, string>; /* a wall or roof turned from the sun gets none of it, so its shadows needn't be looked up */ C.lights_fragment_begin = C.lights_fragment_begin.replace('directLight.color *= ( directLight.visible && receiveShadow ) ? getSunShadow(', 'directLight.color *= ( receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 ) ? getSunShadow(');
+  const i = C.shadowmap_pars_fragment.indexOf('vec2 texelSize = vec2( 1.0 ) / shadowMapSize;'), end = ') * 0.2;', j = C.shadowmap_pars_fragment.indexOf(end, i) + end.length; if (i < 0 || j < i) return;
   C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.slice(0, i) + `vec2 tx = 1.0 / vec2( textureSize( shadowMap, 0 ) ), uv = shadowCoord.xy / tx, bs = floor( uv + 0.5 ); float s = uv.x + 0.5 - bs.x, t = uv.y + 0.5 - bs.y; bs = ( bs - 0.5 ) * tx;
   vec3 U = vec3( 4.0 - 3.0 * s, 7.0, 1.0 + 3.0 * s ), V = vec3( 4.0 - 3.0 * t, 7.0, 1.0 + 3.0 * t ), a = vec3( ( 3.0 - 2.0 * s ) / U.x - 2.0, ( 3.0 + s ) / U.y, s / U.z + 2.0 ) * tx.x, b = vec3( ( 3.0 - 2.0 * t ) / V.x - 2.0, ( 3.0 + t ) / V.y, t / V.z + 2.0 ) * tx.y; 
   /* most of the picture is well inside the light or the shade: the corners and the middle tell, and only an edge needs all nine */
