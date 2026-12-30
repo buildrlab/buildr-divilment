@@ -334,3 +334,8 @@ Each line is one pass that fixed or added something a player would notice.
 331. Cars stand along the kerbs of the town streets, half up on the path as they do in life, and people step round them. The streets were nearly empty. They are cleared for the popemobile, the van chase and the wedding.
 332. A parked car that is bumped sets off its alarm, lights flashing, and whoever is near may have a word.
 333. Bran sits beside you, not in front of the picture.
+334. Sheepdog trials in a field near Curry, at the green T on the map. You are the dog: go round behind five sheep, drive them through two gates and into the pen, and bark to hurry them. One may bolt. Medals go by time.
+335. Bran finds a way round houses, walls and parked cars to a golden sliotar. On a simulated iPhone he had led the player there 5 times in 16. Now it is 59 in 66 with a pretend player on a computer, at sliotars all over the map.
+336. A galloping pony takes off sooner. In 37 gallops at walls and hedges it cleared 9 before and 36 now.
+337. Bran waits on the open pavement across from Nana Bridie. He used to sit in a back yard where nobody would look.
+338. The Jobs page has a button for each kind of game at the top. Some were twelve screens down on a phone. What people say is no longer hidden by the note at the side.
