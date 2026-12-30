@@ -271,3 +271,7 @@ Each line is one pass that fixed or added something a player would notice.
 268. Less pink on roads and walls as the sun goes down.
 269. White cars keep their shape in strong sun. They were one flat white patch.
 270. Speed vans stand at twelve places on the main roads. Fly past at 90, 120 or 150 km/h for a medal. They are on the map and in the list of jobs.
+271. Waves roll in and break on the beaches at Strandhill and Rosses Point, with foam that runs up the sand and slides back.
+272. Those beaches slope into the sea, with dark wet sand at the edge. There was a step a metre high at the water.
+273. The view no longer goes inside a bridge when you walk or swim close beside it.
+274. Take five frees at six real Gaelic pitches, from Charlestown to Sligo. Tap once to aim and once to strike, and mind the wind. Three, four or five over the bar wins a medal.

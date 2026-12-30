@@ -59,3 +59,9 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .touch #speed #combo{bottom:auto;top:calc(100% + 8px);right:auto;left:0;text-align:left}
 
 #snap{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:3}
+
+#meter{position:absolute;inset:calc(66px + var(--sat)) 0 0;display:none;pointer-events:auto;z-index:1;touch-action:none}#meter.on{display:block}
+#mbox{position:absolute;left:50%;bottom:calc(30px + var(--sab));transform:translateX(-50%);width:min(440px,72vw);text-align:center;text-shadow:0 2px 5px #000b}#mbox.fly{visibility:hidden}#mlabel{display:block;font:700 26px/1.2 var(--head);margin-bottom:8px}#mwind{display:block;height:20px;margin-top:6px;font-size:16px;color:#ffd98a}
+#mbar{position:relative;height:20px;border-radius:10px;background:#0c1012cc;border:2px solid #fff9;overflow:hidden}#mgood{position:absolute;top:0;bottom:0;background:#38b060}#mmark{position:absolute;top:-2px;bottom:-2px;width:6px;margin-left:-3px;background:#fff;border-radius:3px;box-shadow:0 0 6px #000}
+#mscore{position:absolute;top:-50px;left:50%;transform:translateX(-50%);display:flex;gap:9px}#mscore i{width:20px;height:20px;border-radius:50%;background:#0c1012a0;border:2px solid #fff8}#mscore i.now{border-color:#ffc64a}#mscore i.yes{background:#38b060;border-color:#fff}#mscore i.no{background:#b3202a;border-color:#fff8}
+#hud.frees #pads,#hud.frees #hint,#hud.frees #goal,#hud.frees #tune{visibility:hidden}
