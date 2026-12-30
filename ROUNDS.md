@@ -275,3 +275,6 @@ Each line is one pass that fixed or added something a player would notice.
 272. Those beaches slope into the sea, with dark wet sand at the edge. There was a step a metre high at the water.
 273. The view no longer goes inside a bridge when you walk or swim close beside it.
 274. Take five frees at six real Gaelic pitches, from Charlestown to Sligo. Tap once to aim and once to strike, and mind the wind. Three, four or five over the bar wins a medal.
+275. Go surfing at Strandhill. Catch a wave, steer along its face, cut back, and jump off the top for a spin. Three waves, with a medal at 300, 500 and 700 points.
+276. Grass down the middle of a country lane thins out where the lane ends or meets a road. It used to stop dead at a round grey patch.
+277. The Frees button shows a hurley. It showed a car.

@@ -15,7 +15,7 @@ export type Wear = 'flat' | 'garda' | 'pilot' | 'helmet' | 'woolly';
 /** What somebody looks like: which body and clothes, what colours they are dyed, and what is on their head. */
 export type Look = { model: Model; top: string; top2?: string; legs: string; skin: string; hair: string; wear?: Wear; hat?: string; size?: number };
 export type Hold = 'fists' | 'hurl' | 'shovel' | 'rake' | 'fork' | 'gun';
-export type Pose = 'down' | 'hit' | 'move' | 'sit' | 'ride' | 'wave' | 'dance' | 'dive' | 'puck' | 'swim' | 'cheer' | 'point' | 'sweep' | 'air';
+export type Pose = 'down' | 'hit' | 'move' | 'sit' | 'ride' | 'wave' | 'dance' | 'dive' | 'puck' | 'swim' | 'cheer' | 'point' | 'sweep' | 'air' | 'surf';
 /** Somebody to draw. Everything that moves the limbs is worked out from these few numbers. */
 export type Body = { x: number; y: number; z: number; yaw: number; tilt?: number; roll?: number; pace: number; step: number; pose: Pose; t: number; look: Look; hidden?: boolean; /** in a low car: legs stretched out in front */ low?: boolean; hurley?: boolean; /** what is in the hand when hurley is set */ arm?: Hold; aim?: boolean; /** 1 while lying down, falling to 0 as they get up */ up?: number; /** kept by People: where they are in the stride, and how they stood last */ life?: Life };
 type Life = { ph: number; idle: number; pace: number; q: Float32Array; seen: number };
@@ -107,7 +107,7 @@ export class People {
     if (b.pose === 'puck') sample('swing', 0.9 + (clamp(t, 0, 1) - 0.4) * 1.5, q); if (b.pose === 'air') { sample('jump', 0.62, q); hold = false; } norm(); q[NB * 4] = q[NB * 4 + 2] = 0; if (hold) q[NB * 4 + 1] = Math.min(q[NB * 4 + 1], 1.03);
     if (b.pose === 'sit' || b.pose === 'ride') { for (let i = 0; i < NB; i++) q.set(REST, i * 4); py = b.pose === 'sit' ? 0.42 / sc : 0.8 / sc; } else if (b.pose === 'dive' || b.pose === 'swim') { for (let i = 0; i < NB; i++) q.set(REST, i * 4); pitch = b.pose === 'dive' ? 1.35 : 1.3; py = b.pose === 'dive' ? 0.4 : 0.1 + Math.sin(t * 3) * 0.04; }
     const J = K.J, held = b.hurley ? b.arm || 'hurl' : 'fists', gun = held === 'gun'; if (!py) py = q[NB * 4 + 1] / 1.01522 * J[0][1] / S; const hop = b.pose === 'cheer' ? Math.abs(Math.sin(t * 6)) * 0.1 : b.pose === 'dance' ? Math.abs(Math.sin(t * 9)) * 0.08 : 0;
-    if (b.pose === 'dance') tw = Math.sin(t * 4.5) * 0.15; if (b.pose === 'sweep') { bent = 0.35; tw = Math.sin(t * 4) * 0.35; } if (b.pose === 'ride') bent = 0.22; if (b.pose === 'hit') { const k = Math.sin(Math.min(1, b.t / 0.45) * Math.PI); bent = 0.55 * k; tw = 0.35 * k; } if (b.pose === 'swim') nod = -0.7; if (b.pose === 'move' && go < 0.1) nod = Math.sin(life.idle * 0.5) * 0.02;
+    if (b.pose === 'dance') tw = Math.sin(t * 4.5) * 0.15; if (b.pose === 'sweep') { bent = 0.35; tw = Math.sin(t * 4) * 0.35; } if (b.pose === 'ride') bent = 0.22; if (b.pose === 'surf') { bent = 0.3; drop = -0.12; } if (b.pose === 'hit') { const k = Math.sin(Math.min(1, b.t / 0.45) * Math.PI); bent = 0.55 * k; tw = 0.35 * k; } if (b.pose === 'swim') nod = -0.7; if (b.pose === 'move' && go < 0.1) nod = Math.sin(life.idle * 0.5) * 0.02;
     if (bent || tw) for (const i of [B.spine1, B.spine2, B.spine3]) turn(i, bent / 3, tw / 3); if (nod) turn(B.neck, nod * 0.5, 0), turn(B.head, nod * 0.5, 0); if (go < 0.1 && b.pose !== 'puck') turn(B.neck, 0, Math.sin(life.idle * 0.45) * Math.sin(life.idle * 0.17) * 0.35);
     lean(6, -0.1); lean(11, 0.1); /* the shoulders hang */ P[0] = 0; P[1] = py * S; P[2] = 0; fk(J, 0);
     if (b.pose !== 'swim' && b.pose !== 'dive') { const o = B.head * 4, x = g[o], y = g[o + 1], z = g[o + 2], w = g[o + 3], p = Math.asin(clamp(2 * (y * z - x * w), -1, 1)) + 0.04; /* they look ahead of them, not at their feet */ turn(B.neck, p * 0.45, 0); turn(B.head, p * 0.5, 0); fk(J, B.neck); }
@@ -115,6 +115,7 @@ export class People {
     switch (b.pose) {
       case 'sit': for (const e of SIDES) { aim(J, e.thigh, e.s * 0.13, b.low ? 0.16 : -0.04, 1); aim(J, e.calf, e.s * 0.02, b.low ? -0.3 : -0.82, b.low ? 1 : 0.55); aim(J, e.uarm, e.s * 0.22, -0.78, 0.6); aim(J, e.larm, e.s * -0.12, 0.22, 1); aim(J, e.hand, e.s * -0.35, 0.05, 1); } break;
       case 'ride': for (const e of SIDES) { aim(J, e.thigh, e.s * 0.42, -0.35, 0.85); aim(J, e.calf, e.s * 0.04, -0.95, -0.25); aim(J, e.uarm, e.s * 0.35, -0.6, 0.75); aim(J, e.larm, e.s * 0.02, -0.12, 1); } break;
+      case 'surf': for (const e of SIDES) { const k = Math.sin(this.clock * 2.6 + e.s) * 0.08; aim(J, e.thigh, e.s * 0.5, -0.85, 0.42); aim(J, e.calf, e.s * 0.12, -0.95, -0.36); aim(J, e.uarm, e.s * 0.95, 0.02 + k, 0.25); aim(J, e.larm, e.s * 0.9, 0.12 + k, 0.4); } break;
       case 'wave': aim(J, B.uarmR, -0.85, 0.42, 0.25); aim(J, B.larmR, -0.15 + Math.sin(t * 7) * 0.38, 1, 0.18); aim(J, B.handR, Math.sin(t * 7 - 0.5) * 0.45, 1, 0.1); break;
       case 'cheer': for (const e of SIDES) { aim(J, e.uarm, e.s * 0.6, 0.75, 0.2); aim(J, e.larm, e.s * (0.1 + Math.sin(t * 6 + e.s) * 0.15), 1, 0.1); } break;
       case 'point': aim(J, B.uarmR, -0.45, -0.25, 0.85); aim(J, B.larmR, -0.25, 0.1, 1); aim(J, B.handR, -0.2, 0.05, 1); break;

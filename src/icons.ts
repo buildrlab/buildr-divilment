@@ -1,5 +1,6 @@
 /** Plain line drawings for buttons and lists, all on a 24 by 24 square. */
 const P: Record<string, string> = {
+  surf: '<path d="M3 18.5c2 0 2-1.4 4.5-1.4s2.5 1.4 4.5 1.4 2-1.4 4.5-1.4 2.500 1.4 4.5 1.4M3 14c1-6 5.500-9.500 11-8.500-3 1-3.500 4-1.500 5.500 1.800 1.300 4 .8 5-.5"/>',
   car: '<path d="M3 16v-3.5l2.2-.8L7.4 8h8l3 3.6 2.6.9V16h-2"/><path d="M9 16h6M11.4 8v3.6M5.6 11.7h12.6"/><circle cx="7" cy="16.4" r="1.9"/><circle cx="17" cy="16.4" r="1.9"/>',
   tractor: '<circle cx="8" cy="15" r="4.5"/><circle cx="8" cy="15" r="1.4"/><circle cx="18.4" cy="17" r="2.5"/><path d="M5 10V5h6l1.4 5H20v4.6M12.6 16.4h3.2M16.8 10V6.4"/>', plane: '<path d="M12 3c1 0 1.5 1.6 1.5 3v3.4l7 4.4v1.8l-7-2v4l2 1.6V21L12 20l-3.5 1v-1.8l2-1.6v-4l-7 2v-1.8l7-4.4V6c0-1.4.5-3 1.5-3z"/>', boat: '<path d="M3 14h18l-2.6 5H6z"/><path d="M8 14V9h6l3 5M11 9V5"/>',
   out: '<path d="M14 4H6v16h8M10.5 12H21M17.5 8.5 21 12l-3.5 3.5"/>', enter: '<path d="M10 4h8v16h-8M3 12h10.5M10 8.5l3.5 3.5-3.5 3.5"/>', up: '<path d="M12 20V5M6 10.5 12 4.5l6 6"/>', fast: '<path d="M4 6l6.5 6L4 18M12.5 6 19 12l-6.5 6"/>', horn: '<path d="M4 9.5v5h3.5L14 19V5L7.5 9.5zM17 9.5a4 4 0 0 1 0 5M19.5 7a8 8 0 0 1 0 10"/>',
@@ -9,5 +10,5 @@ const P: Record<string, string> = {
   map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>', job: '<path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16"/>', shirt: '<path d="M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3c-.8 1.6-2.2 2.4-4 2.4S8.8 5.6 8 4z"/>', help: '<circle cx="12" cy="12" r="9"/><path d="M9.3 9.5c.2-1.7 1.3-2.5 2.7-2.5 1.6 0 2.7 1 2.7 2.4 0 2-2.7 2-2.7 4.1M12 16.6v.2"/>', gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M18.4 5.6l-2.2 2.2M7.8 16.2l-2.2 2.2"/>',
   flag: '<path d="M5.5 21V3.5M5.5 4.5h13v9h-13M9.8 4.5v9M14.2 4.5v9M5.5 9h13"/>', tick: '<path d="M4.5 12.5 10 18 20 6.5"/>', lock: '<path d="M5.5 11h13v9h-13zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', close: '<path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/>',
 };
-const OLD: Record<string, string> = { '🚗': 'car', '🚜': 'tractor', '✈️': 'plane', '🚤': 'boat', '❗': 'talk', door: 'enter' };
+const OLD: Record<string, string> = { '🚗': 'car', '🚜': 'tractor', '✈️': 'plane', '🚤': 'boat', '❗': 'talk', '🏑': 'hurl', '🌊': 'surf', door: 'enter' };
 export const icon = (n: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[OLD[n] || n] || P.car}</svg>`;

@@ -18,7 +18,7 @@ export const freeRank = (n: number) => (n >= 5 ? 3 : n >= 4 ? 2 : n >= 3 ? 1 : 0
 export const freeMedal = (id: string) => MEDAL[freeRank(freeBest(id))];
 type Ground = { id: string; name: string; p: Pitch; k: number; x: number; z: number; half: number };
 export class Frees {
-  list: Ground[] = []; on = false; private tap = false; private el: HTMLElement; private ball: THREE.Mesh; private flag: THREE.Group; private cloth: THREE.MeshStandardMaterial;
+  list: Ground[] = []; on = false; private tap = false; /** a tap on the glass, for whoever asks first */ taken() { const t = this.tap; this.tap = false; return t; } private el: HTMLElement; private ball: THREE.Mesh; private flag: THREE.Group; private cloth: THREE.MeshStandardMaterial;
   constructor(private G: Game) {
     for (const w of WHERE) { const p = G.w.grounds.pitches.filter((q) => q.l > 118).sort((a, b) => dist(a.x, a.z, ...w.at) - dist(b.x, b.z, ...w.at))[0]; if (!p || dist(p.x, p.z, ...w.at) > 60) { console.error('No pitch for the frees', w.name); continue; } const near = (k: number) => dist(p.x + p.dx * k * 50, p.z + p.dz * k * 50, G.w.towns[0].x, G.w.towns[0].z), k = near(1) < near(-1) ? 1 : -1, g = { id: w.id, name: w.name, p, k, x: 0, z: 0, half: Math.min(3.66, (p.w / 2 - 1.5) * 0.16) }; [g.x, g.z] = this.place(g, 24, 0); this.list.push(g); }
     this.el = document.createElement('div'); this.el.id = 'meter'; this.el.innerHTML = '<div id="mscore"></div><div id="mbox"><b id="mlabel"></b><div id="mbar"><i id="mgood"></i><u id="mmark"></u></div><small id="mwind"></small></div>'; document.getElementById('hud').append(this.el);

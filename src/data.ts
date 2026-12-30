@@ -183,8 +183,10 @@ export class World {
   }
   /** How much grass grows down the middle of the small country roads here, from 0 to 1: it comes and goes along the way. */
   tuft(x: number, z: number) { return smooth(0.42, 0.62, noise(x * 0.0042, z * 0.0042) * 0.75 + noise(x * 0.021, z * 0.021) * 0.25); }
+  /** That grass thins out where the road ends or meets others. */
+  thin(e: Edge, x: number, z: number) { let f = 1; for (const n of [e.a, e.b]) if (this.out[n].length !== 2) f = Math.min(f, smooth(2.5, 10, Math.hypot(this.nodes[n][0] - x, this.nodes[n][1] - z))); return f; }
   /** The same, for a place on such a road: 0 away from the middle strip and on every other road. */
-  middle(x: number, z: number) { const l = this.roads.at(x, z); let g = 0; if (l) for (const q of l) { const e = q.e, dx = q.bx - q.ax, dz = q.bz - q.az, t = clamp(((x - q.ax) * dx + (z - q.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1), d = Math.hypot(q.ax + dx * t - x, q.az + dz * t - z); if (d > e.w / 2 + 0.3) continue; if (!e.green) return 0; const s = this.tuft(x, z); if (d < 0.34 * s) g = s; } return g; }
+  middle(x: number, z: number) { const l = this.roads.at(x, z); let g = 0; if (l) for (const q of l) { const e = q.e, dx = q.bx - q.ax, dz = q.bz - q.az, t = clamp(((x - q.ax) * dx + (z - q.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1), d = Math.hypot(q.ax + dx * t - x, q.az + dz * t - z); if (d > e.w / 2 + 0.3) continue; if (!e.green) return 0; const s = this.tuft(x, z) * this.thin(e, x, z); if (d < 0.34 * s) g = s; } return g; }
   paved(x: number, z: number) { if (this.grounds.covers(x, z)) return true; const l = this.laid.at(x, z); if (l) for (const p of l) { const dx = p.bx - p.ax, dz = p.bz - p.az, t = clamp(((x - p.ax) * dx + (z - p.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1); if (Math.hypot(p.ax + dx * t - x, p.az + dz * t - z) < p.r) return true; } return false; }
   wet(x: number, z: number) { return this.floor(x, z) - this.tide(x, z) < -0.35; }
 
