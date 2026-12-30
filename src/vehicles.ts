@@ -248,7 +248,7 @@ export class Car {
   /** A horse leaves the ground: high enough for any field wall. */
   leap() { if (!this.mount || this.air > 0) return false; this.vy = 8.6; this.y += 0.07; this.air = 0.001; return true; }
   /** Where the driver sits, in the world. */
-  seat(out: THREE.Vector3) { return (this.mount ? out.set(0, this.S.seat[1] + this.mount.rise - this.squash, 0.02) : out.set(...this.S.seat)).applyEuler(this.g.rotation).add(this.g.position); }
+  seat(out: THREE.Vector3) { return (this.mount ? out.set(0, this.S.seat[1] + this.mount.rise - this.squash, -0.17) : out.set(...this.S.seat)).applyEuler(this.g.rotation).add(this.g.position); }
 }
 /** Two vehicles that touch push each other apart. Gives back how hard they met. */
 export function collide(a: Car, b: Car) {

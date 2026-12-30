@@ -53,7 +53,7 @@ export class Mount {
     B.Tail.rotation.set(-0.02 * a - 0.75 + 0.42 * clamp(a / 9, 0, 1), sw * 0.5, 0); B.Tail1.rotation.set(-0.55 + 0.2 * clamp(a / 9, 0, 1) + bob * 3, sw, 0); B.Tail2.rotation.set(-0.35 + 0.05 * clamp(a / 9, 0, 1) + bob * 5, sw * 1.2, 0);
     // the reins run from the bit to the rider's hands, or lie on the neck
     this.g.updateMatrixWorld(true); const inv = this.g.matrixWorld.clone().invert(), put = (o: THREE.Vector3, bone: string, x: number, y: number, z: number) => o.set(x, y, z).applyMatrix4(B[bone].matrixWorld).applyMatrix4(inv);
-    this.rein.forEach((r, i) => { const s = i < 3 ? 1 : -1, k = i % 3; const at = (o: THREE.Vector3, n: number) => { if (n === 0) put(o, 'Head', s * 0.1, -0.21, 0.15); else if (n === 1) put(o, 'Neck2', s * 0.132, 0.055, 0.135); else if (n === 2) put(o, 'Neck1', s * 0.172, 0.385, 0.08); else if (ridden) o.set(s * 0.07, 1.62 + bob, 0.4); else put(o, 'Neck1', s * 0.02, 0.5, -0.02); }; at(V3, k); at(Q3, k + 1); r.position.copy(V3); Q3.sub(V3); r.scale.set(1, Q3.length(), 1); r.quaternion.setFromUnitVectors(UP, Q3.normalize()); });
+    this.rein.forEach((r, i) => { const s = i < 3 ? 1 : -1, k = i % 3; const at = (o: THREE.Vector3, n: number) => { if (n === 0) put(o, 'Head', s * 0.1, -0.21, 0.15); else if (n === 1) put(o, 'Neck2', s * 0.132, 0.055, 0.135); else if (n === 2) put(o, 'Neck1', s * 0.172, 0.385, 0.08); else if (ridden) o.set(s * 0.07, 1.62 + bob, 0.27); else put(o, 'Neck1', s * 0.02, 0.5, -0.02); }; at(V3, k); at(Q3, k + 1); r.position.copy(V3); Q3.sub(V3); r.scale.set(1, Q3.length(), 1); r.quaternion.setFromUnitVectors(UP, Q3.normalize()); });
   }
 }
 /** A half pipe made about the z axis, with its opening turned to the ground. */
