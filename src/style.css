@@ -67,4 +67,4 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 #hud.frees #pads,#hud.frees #hint,#hud.frees #goal,#hud.frees #tune{visibility:hidden}
 #meter.ride{pointer-events:none}#meter.ride #mbox{visibility:hidden}#mscore .pts{font:700 24px/22px var(--head);text-shadow:0 2px 5px #000b;min-width:44px;text-align:right}
 #hud.frees.surfing #pads{visibility:visible}#hud.surfing #pads button:not(#bj){visibility:hidden}
-#meter.surf #mbox{bottom:auto;top:16px}
+#meter.surf #mbox,#meter.fish #mbox{bottom:auto;top:16px}

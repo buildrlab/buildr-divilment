@@ -15,9 +15,9 @@ export type Wear = 'flat' | 'garda' | 'pilot' | 'helmet' | 'woolly';
 /** What somebody looks like: which body and clothes, what colours they are dyed, and what is on their head. */
 export type Look = { model: Model; top: string; top2?: string; legs: string; skin: string; hair: string; wear?: Wear; hat?: string; size?: number };
 export type Hold = 'fists' | 'hurl' | 'shovel' | 'rake' | 'fork' | 'gun';
-export type Pose = 'down' | 'hit' | 'move' | 'sit' | 'ride' | 'wave' | 'dance' | 'dive' | 'puck' | 'swim' | 'cheer' | 'point' | 'sweep' | 'air' | 'surf';
+export type Pose = 'down' | 'hit' | 'move' | 'sit' | 'ride' | 'wave' | 'dance' | 'dive' | 'puck' | 'swim' | 'cheer' | 'point' | 'sweep' | 'air' | 'surf' | 'rod';
 /** Somebody to draw. Everything that moves the limbs is worked out from these few numbers. */
-export type Body = { x: number; y: number; z: number; yaw: number; tilt?: number; roll?: number; pace: number; step: number; pose: Pose; t: number; look: Look; hidden?: boolean; /** in a low car: legs stretched out in front */ low?: boolean; hurley?: boolean; /** what is in the hand when hurley is set */ arm?: Hold; aim?: boolean; /** 1 while lying down, falling to 0 as they get up */ up?: number; /** kept by People: where they are in the stride, and how they stood last */ life?: Life };
+export type Body = { x: number; y: number; z: number; yaw: number; tilt?: number; roll?: number; pace: number; step: number; pose: Pose; t: number; look: Look; hidden?: boolean; /** in a low car: legs stretched out in front */ low?: boolean; hurley?: boolean; /** what is in the hand when hurley is set */ arm?: Hold; /** how steeply a fishing rod is held, and where the hand on it is */ rod?: number; grip?: THREE.Vector3; aim?: boolean; /** 1 while lying down, falling to 0 as they get up */ up?: number; /** kept by People: where they are in the stride, and how they stood last */ life?: Life };
 type Life = { ph: number; idle: number; pace: number; q: Float32Array; seen: number };
 type Clip = { off: number; n: number; dur: number; loop: number; speed: number };
 
@@ -115,6 +115,7 @@ export class People {
     switch (b.pose) {
       case 'sit': for (const e of SIDES) { aim(J, e.thigh, e.s * 0.13, b.low ? 0.16 : -0.04, 1); aim(J, e.calf, e.s * 0.02, b.low ? -0.3 : -0.82, b.low ? 1 : 0.55); aim(J, e.uarm, e.s * 0.22, -0.78, 0.6); aim(J, e.larm, e.s * -0.12, 0.22, 1); aim(J, e.hand, e.s * -0.35, 0.05, 1); } break;
       case 'ride': for (const e of SIDES) { aim(J, e.thigh, e.s * 0.42, -0.35, 0.85); aim(J, e.calf, e.s * 0.04, -0.95, -0.25); aim(J, e.uarm, e.s * 0.35, -0.6, 0.75); aim(J, e.larm, e.s * 0.02, -0.12, 1); } break;
+      case 'rod': aim(J, B.uarmR, -0.12, -0.93, 0.3); aim(J, B.larmR, 0.32, 0.12 + (b.rod || 0) * 0.25, 0.85); aim(J, B.uarmL, 0.3, -0.85, 0.4); aim(J, B.larmL, -0.5, 0.05, 0.8); break;
       case 'surf': for (const e of SIDES) { const k = Math.sin(this.clock * 2.6 + e.s) * 0.08; aim(J, e.thigh, e.s * 0.5, -0.85, 0.42); aim(J, e.calf, e.s * 0.12, -0.95, -0.36); aim(J, e.uarm, e.s * 0.95, 0.02 + k, 0.25); aim(J, e.larm, e.s * 0.9, 0.12 + k, 0.4); } break;
       case 'wave': aim(J, B.uarmR, -0.85, 0.42, 0.25); aim(J, B.larmR, -0.15 + Math.sin(t * 7) * 0.38, 1, 0.18); aim(J, B.handR, Math.sin(t * 7 - 0.5) * 0.45, 1, 0.1); break;
       case 'cheer': for (const e of SIDES) { aim(J, e.uarm, e.s * 0.6, 0.75, 0.2); aim(J, e.larm, e.s * (0.1 + Math.sin(t * 6 + e.s) * 0.15), 1, 0.1); } break;
@@ -129,11 +130,11 @@ export class People {
       default: if (gun) { if (b.aim) { aim(J, B.uarmR, -0.55, -0.75, 0.1); aim(J, B.larmR, 0.38, 0.62, 0.7); } else { aim(J, B.uarmR, -0.25, -0.95, 0.02); aim(J, B.larmR, 0.25, -0.3, 0.8); } } else if (b.hurley && held !== 'hurl') { aim(J, B.uarmR, -0.2, -1, -0.02); aim(J, B.larmR, -0.05, -0.62, 0.72); } else if (b.hurley) { aim(J, B.larmR, -0.1, -0.9, 0.42); } }
     if (b.hurley && held !== 'hurl' && b.pose === 'puck') { const e = 1 - Math.abs(clamp(t, 0, 1) - 0.4); aim(J, B.larmL, -0.55 * e, -0.45, 0.75); }
     // whatever is held lies across the palm, so the hand turns to meet it and the fingers close round it
-    const holds = !!b.hurley && held !== 'fists', way = Way, both = holds && (gun || (b.pose === 'puck' && held === 'hurl')); if (holds) {
-      const a = B.larmR * 3, h = B.handR * 3; if (b.pose === 'puck') { _f.set(P[h] - P[a], P[h + 1] - P[a + 1], P[h + 2] - P[a + 2]).normalize(); _q.set(g[B.handR * 4], g[B.handR * 4 + 1], g[B.handR * 4 + 2], g[B.handR * 4 + 3]); way.copy(K.hand.along).applyQuaternion(_q).multiplyScalar(0.7).addScaledVector(_f, 0.75); } else if (gun) { if (b.aim) way.set(0.02, 0.02, 1); else way.set(0.62, -0.3, 0.72); } else if (b.pose === 'down') way.set(-0.9, 0.2, 0.1); else if (held === 'hurl') way.set(-0.22, -0.2, 0.95); else way.set(-0.1, 0.72, 0.62); way.normalize();
+    const rod = b.pose === 'rod', holds = rod || (!!b.hurley && held !== 'fists'), way = Way, both = holds && (rod || gun || (b.pose === 'puck' && held === 'hurl')); if (holds) {
+      const a = B.larmR * 3, h = B.handR * 3; if (rod) way.set(0, Math.sin(b.rod || 0), Math.cos(b.rod || 0)); else if (b.pose === 'puck') { _f.set(P[h] - P[a], P[h + 1] - P[a + 1], P[h + 2] - P[a + 2]).normalize(); _q.set(g[B.handR * 4], g[B.handR * 4 + 1], g[B.handR * 4 + 2], g[B.handR * 4 + 3]); way.copy(K.hand.along).applyQuaternion(_q).multiplyScalar(0.7).addScaledVector(_f, 0.75); } else if (gun) { if (b.aim) way.set(0.02, 0.02, 1); else way.set(0.62, -0.3, 0.72); } else if (b.pose === 'down') way.set(-0.9, 0.2, 0.1); else if (held === 'hurl') way.set(-0.22, -0.2, 0.95); else way.set(-0.1, 0.72, 0.62); way.normalize();
       const knuckles = (o: THREE.Vector3, f: number) => o.set(P[f * 3], P[f * 3 + 1], P[f * 3 + 2]).addScaledVector(_n, 1 / CURL); clasp(J, K.hand, B.handR, way); knuckles(Held, B.fingR); const keep = g.slice(B.handR * 4, B.fingR * 4 + 4), kx = P[B.fingR * 3], ky = P[B.fingR * 3 + 1], kz = P[B.fingR * 3 + 2];
       if (both) { // the other hand comes to it: up near the top of the handle for a swing, under the barrels for a gun
-        const to = Other.copy(Held).addScaledVector(way, gun ? 0.26 : -0.085); for (let n = 0; n < 3; n++) { if (n) { knuckles(_s, B.fingL); _s.set(P[B.handL * 3] + to.x - _s.x, P[B.handL * 3 + 1] + to.y - _s.y, P[B.handL * 3 + 2] + to.z - _s.z); } else _s.copy(to); reach(J, B.uarmL, Goal.copy(_s)); clasp(J, K.hand, B.handL, way); }
+        const to = Other.copy(Held).addScaledVector(way, rod ? -0.2 : gun ? 0.26 : -0.085); for (let n = 0; n < 3; n++) { if (n) { knuckles(_s, B.fingL); _s.set(P[B.handL * 3] + to.x - _s.x, P[B.handL * 3 + 1] + to.y - _s.y, P[B.handL * 3 + 2] + to.z - _s.z); } else _s.copy(to); reach(J, B.uarmL, Goal.copy(_s)); clasp(J, K.hand, B.handL, way); }
         g.set(keep, B.handR * 4); P[B.fingR * 3] = kx; P[B.fingR * 3 + 1] = ky; P[B.fingR * 3 + 2] = kz; } }
     // into the world
     _e.set(pitch + (b.tilt || 0), b.yaw, b.roll || 0, 'YXZ'); _q.setFromEuler(_e); World.compose(_p.set(b.x, b.y + hop + drop, b.z), _q, _s.set(s, s, s)); const W = World.elements, row = this.n++, R = this.rows; let o = row * WIDE * 4;
@@ -142,7 +143,7 @@ export class People {
     R[o + 3] = holds ? 1 : 0; const dyes = [L.top, L.top2, L.legs, L.skin, L.hair]; for (let i = 0; i < 5; i++, o += 4) { const c = dyes[i]; if (!c) { R[o] = -1; continue; } const q = i === 3 ? tan(c) : colour(c); R[o] = q.r; R[o + 1] = q.g; R[o + 2] = q.b; } R[o - 13] = both ? 1 : 0;
     const d = Math.hypot(this.eye.x - b.x, this.eye.y - b.y - 1, this.eye.z - b.z), lod = d < FAR[0] * this.detail ? 0 : d < FAR[1] * this.detail || CRUDE.test(L.model) ? 1 : 2; K.row[lod].array[K.n[lod]++] = row;
     if (L.wear && d < 70) { const j = B.head; _q.set(g[j * 4], g[j * 4 + 1], g[j * 4 + 2], g[j * 4 + 3]); const k = (K.wide / 0.155) * 1.02; _p.set(0, K.top[0] - 0.066 * k - J[j][1], K.top[1] - J[j][2]).applyQuaternion(_q); _p.x += P[j * 3]; _p.y += P[j * 3 + 1]; _p.z += P[j * 3 + 2]; Hat.compose(_p, _q, _s.set(k, k, k)); this.put(L.wear, Hat.premultiply(World), L.hat || '#ffffff'); }
-    if (holds) { _q.setFromUnitVectors(_d.set(0, -1, 0), way); Hat.compose(Held, _q, _s.set(1, 1, 1)); this.put(held, Hat.premultiply(World), '#ffffff'); }
+    if (rod) (b.grip ||= new THREE.Vector3()).copy(Held).applyMatrix4(World); else if (holds) { _q.setFromUnitVectors(_d.set(0, -1, 0), way); Hat.compose(Held, _q, _s.set(1, 1, 1)); this.put(held, Hat.premultiply(World), '#ffffff'); }
   }
 }
 const CRUDE = /bride/;

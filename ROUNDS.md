@@ -287,3 +287,7 @@ Each line is one pass that fixed or added something a player would notice.
 284. No more stumps of river wall standing alone on the bank in Sligo.
 285. The walls of bridges and raised streets are solid. You could walk or drive straight through them into the river. You can still jump over on foot, or fly off a ramp.
 286. Lanes between two rows of buildings are kept clear of skips and pallets. A skip in one behind the sheds in Sligo could trap the fire engine.
+287. Night in the towns: street lamps glow and throw pools of light, and the walls between them are darker. Before, everything was lit evenly.
+288. Lit windows look lit from inside, some warm and some white. Headlights no longer burn out pale walls.
+289. Fishing at five places: Charlestown, Curry, Ballysadare, Sligo and Rosses Point. Cast, wait for the float to go under, then tap to reel. Trout, salmon and pike in the rivers, and mackerel, pollack and bass in the sea. Three casts, and medals by weight.
+290. The rod is held in both hands and bends with the pull, and the camera comes round to show the catch.
