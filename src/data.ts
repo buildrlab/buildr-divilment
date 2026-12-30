@@ -1,3 +1,4 @@
+import { NOTED } from './noted';
 import { settle } from './charlestown';
 import heightUrl from './map/height.bin?url';
 import worldUrl from './map/world.bin?url';
@@ -55,7 +56,7 @@ export class World {
   /** the bends of the kerbs, by junction */ bends = new Map<number, Corner[]>();
   roads = new Hash<Piece>((x, z) => this.wake(x, z)); bricks = new Hash<Building>((x, z) => this.wake(x, z)); decks = new Hash<Piece>((x, z) => this.wake(x, z)); /** drives and yards laid round houses: nothing grows there */ laid = new Hash<{ ax: number; az: number; bx: number; bz: number; r: number }>(); ramps: Ramp[] = [];
   /** Extra solid circles: trees, statues, parked things. */
-  /** land with a farm on it, where nothing grows by itself */ keep: { x0: number; z0: number; x1: number; z1: number } = null; /** open ground for a job, as x, z, reach */ greens: [number, number, number][] = [[20910.8, -33694.6, 52], [21193, -34178, 22], [21202, -34203, 17]];
+  /** land with a farm on it, where nothing grows by itself */ keep: { x0: number; z0: number; x1: number; z1: number } = null; /** open ground for a job, as x, z, reach */ greens: [number, number, number][] = [[20910.8, -33694.6, 52], [21193, -34178, 22], [21202, -34203, 17], ...NOTED.filter((q) => q.clear).map((q) => [q.x, q.z, q.clear] as [number, number, number])];
   /** Ground where nothing may grow: the farm, the open ground of a job, and the way on to a ramp and down off it. */
   kept(x: number, z: number, bare = false) { if (!bare && this.grounds.covers(x, z)) return true; const k = this.keep; if (k && x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1) return true; if (this.greens.some((g) => Math.hypot(g[0] - x, g[1] - z) < g[2])) return true; return this.ramps.some((r) => { const X = x - r.x, Z = z - r.z, u = X * r.dx + Z * r.dz; return u > -14 && u < 52 && Math.abs(Z * r.dx - X * r.dz) < 8; }); }
   posts = new Hash<{ x: number; z: number; r: number; gone?: boolean; soft?: number; tree?: boolean }>(); smashed: { x: number; z: number; soft: number }[] = [];
@@ -65,7 +66,7 @@ export class World {
     const land = JSON.parse(strFromU8(open(gb))); this.grounds = new Grounds(land, 200);
     const all = open(wb), n0 = new DataView(all.buffer, all.byteOffset).getUint32(0, true), W = JSON.parse(strFromU8(all.subarray(4, 4 + n0))); let o = 4 + n0; const T: Record<string, Int32Array | Int16Array | Uint16Array | Uint8Array | Int8Array> = {};
     for (const [k, [t, n]] of Object.entries(W.index) as [string, [string, number]][]) { const z = Number(t[1]), v = t === 'i4' ? new Int32Array(n) : t === 'i2' ? new Int16Array(n) : t === 'u2' ? new Uint16Array(n) : t === 'i1' ? new Int8Array(n) : new Uint8Array(n); for (let q = 0; q < z; q++) for (let i = 0; i < n; i++) v[i] |= all[o + q * n + i] << (8 * q); T[k] = v; o += z * n; }
-    this.x0 = W.x0; this.z0 = W.z0; this.c = W.c; this.nx = W.nx; this.nz = W.nz; this.air = W.air; this.H = heights(hb, W.nx, W.nz); this.cv = T.cv as Uint8Array; this.cs = W.cv; this.cnx = W.cnx; this.cnz = W.cnz;
+    this.x0 = W.x0; this.z0 = W.z0; this.c = W.c; this.nx = W.nx; this.nz = W.nz; this.air = W.air; this.H = heights(hb, W.nx, W.nz); this.cv = T.cv as Uint8Array; this.cs = W.cv; this.cnx = W.cnx; this.cnz = W.cnz; /* Blackrock is a bare reef, not a field */ for (let x = -160; x <= 160; x += 10) for (let z = -120; z <= 120; z += 10) this.cv[Math.floor((-38254 + z - this.z0) / this.cs) * this.cnx + Math.floor((11573 + x - this.x0) / this.cs)] = 6;
     { const n = T.ti.length; for (let k = 0; k < n; k++) { const v = new Int16Array(441); let q = 0; for (let i = 0; i < 441; i++) v[i] = q += T.tv[k * 441 + i]; this.pools.set(T.ti[k] * 4096 + T.tj[k], v); } }
     this.towns = W.towns.map((t: any) => ({ name: t[0], x: t[1], z: t[2], r: t[3] })); this.rx = Math.ceil((W.nx * W.c) / REG) + 1; this.rz = Math.ceil((W.nz * W.c) / REG) + 1; this.up = new Uint8Array(this.rx * this.rz);
     const near = (l: (number[] | undefined)[], x0: number, z0: number, x1: number, z1: number, i: number) => { for (let a = this.reg(x0 - this.x0, this.rx); a <= this.reg(x1 - this.x0, this.rx); a++) for (let c = this.reg(z0 - this.z0, this.rz); c <= this.reg(z1 - this.z0, this.rz); c++) { const q = (l[c * this.rx + a] ??= []); if (q[q.length - 1] !== i) q.push(i); } };
@@ -93,7 +94,7 @@ export class World {
       const p = this.plans[i], F = this.facts; let a = 0, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
       for (let k = 0; k < p.length; k += 2) { const l = (k + 2) % p.length; a += p[k] * p[l + 1] - p[l] * p[k + 1]; x0 = Math.min(x0, p[k]); x1 = Math.max(x1, p[k]); z0 = Math.min(z0, p[k + 1]); z1 = Math.max(z1, p[k + 1]); }
       const b = { i, kind: F.k[i], h: F.h[i] / 4, floors: F.f[i], name: F.names[F.n[i]], p, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2, area: Math.abs(a) / 2 };
-      /* the abbey in Sligo has no roof: src/abbey.ts builds its walls, and people can walk in */ if (b.name === 'Sligo Abbey' && b.area > 600) { b.kind = 9; this.buildings[i] = b; continue; } this.buildings[i] = b; this.bricks.add(x0 - 3, z0 - 3, x1 + 3, z1 + 3, b); for (const f of this.fresh) f(b);
+      /* the abbey in Sligo has no roof: src/abbey.ts builds its walls, and people can walk in */ if (b.name === 'Sligo Abbey' && b.area > 600) { b.kind = 9; this.buildings[i] = b; continue; } /* and src/castles.ts builds a few more */ const nt = NOTED.find((q) => Math.hypot(q.x - b.cx, q.z - b.cz) < 14 && b.area > 40 && (b.area > 1000 || q.clear !== 40)); if (nt) { b.kind = 9; if (nt.open) { this.buildings[i] = b; continue; } } this.buildings[i] = b; this.bricks.add(x0 - 3, z0 - 3, x1 + 3, z1 + 3, b); for (const f of this.fresh) f(b);
     }
     for (const i of this.roadIn[k] || []) if (!this.laidE.has(i)) {
       this.laidE.add(i); const e = this.edges[i], p = e.pts, m = e.w / 2 + 3, M = e.w / 2 + 2, ys = e.ys;

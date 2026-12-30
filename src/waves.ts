@@ -34,17 +34,17 @@ void main(){vec4 w=modelMatrix*vec4(position,1.);vec4 c=shore(w.xz);vec3 r=roll(
 #include <common>
 #include <fog_pars_fragment>
 float lace(vec2 p){float a=ns(p*.9+ns(p*.6)*1.7),b=ns(p*2.6+4.);return 1.-smoothstep(.0,.16,abs(a-.5)*.6+abs(b-.5)*.22);}
-void main(){vec2 p=vW.xz;vec4 c=shore(p);if(c.z<.02)discard;float s=c.x;vec2 rim=abs(p-at.xy);float fade=(1.-smoothstep(${(HALF - 26).toFixed(1)},${(HALF - 2).toFixed(1)},max(rim.x,rim.y)))*smoothstep(.02,.2,c.z);
+void main(){vec2 p=vW.xz;vec4 c=shore(p);if(c.z<.02)discard;/* no brighter than the sea round them after dark */float lum=bright*mix(.2,1.,smoothstep(.3,.8,bright));float s=c.x;vec2 rim=abs(p-at.xy);float fade=(1.-smoothstep(${(HALF - 26).toFixed(1)},${(HALF - 2).toFixed(1)},max(rim.x,rim.y)))*smoothstep(.02,.2,c.z);
 vec3 r=roll(p,c);float e=.7;vec2 q1=p+vec2(e,0.),q2=p+vec2(0.,e);vec3 n=normalize(vec3((r.x-roll(q1,shore(q1)).x)/e,1.,(r.x-roll(q2,shore(q2)).x)/e));
 n=normalize(n+vec3(ns(p*3.+time)-.5,0.,ns(p*3.3-time)-.5)*.22);vec3 v=normalize(cameraPosition-vW);float fr=.03+.97*pow(1.-max(dot(n,v),0.),5.),lit=.55+.45*max(dot(n,normalize(sun)),0.);
-float f=r.y,wall=smoothstep(.04,.5,r.x);vec3 body=mix(vec3(.02,.075,.075),vec3(.07,.2,.165),wall)*bright*(.7+.6*lit);vec3 col=mix(body,sky*.9*bright,fr*.75);float a=wall*.92;
+float f=r.y,wall=smoothstep(.04,.5,r.x);vec3 body=mix(vec3(.02,.075,.075),vec3(.07,.2,.165),wall)*lum*(.7+.6*lit);vec3 col=mix(body,sky*.9*lum,fr*.75);float a=wall*.92;
 /* white water: a tumbling front, then streaks left behind it */
 float t=f-.4,old=clamp((f-.5)/.5,0.,1.),rough=ns(p*1.6+vec2(time*.7,0.))*.6+ns(p*5.)*.4,front=smoothstep(-.05,.02,t+.05*(rough-.5))*(1.-smoothstep(.06,.17+.1*r.z,t)),wake=lace(p+vec2(0.,time*.15))*pow(1.-old,1.4)*step(.4,f)+lace(p*.8+9.)*.4*(1.-smoothstep(4.,26.,s));
 float calm=smoothstep(.0,2.,s)*(1.-smoothstep(58.,80.,s)),foam=clamp(front*r.z*(.55+.75*rough)+wake*.75*r.z,0.,1.)*calm*min(1.,c.z*1.3);
 /* on the sand: a thin sheet that runs up, stops and drains back, with a frill of foam at its edge */
 float ph=fract(phase(p-0.,0.)-.62),run=(5.5+4.*ns(p*.05+3.))*c.z*sin(3.1416*pow(ph,.6)),edge=s+run*1.+(ns(p*.35)-.5)*2.2;
-if(s<3.){float in_=smoothstep(0.,.35,edge),frill=in_*(1.-smoothstep(.25,1.1+1.3*rough,edge))*(1.-.75*ph),web=in_*lace(p*1.4)*.5*(1.-ph)*(1.-smoothstep(2.,7.,edge));float k=1.-smoothstep(1.,3.,s);foam=max(foam,(frill+web)*k);a=max(a,in_*.42*k);col=mix(col,mix(vec3(.10,.085,.06)*bright,sky*bright,fr*.8+.12),k);}
-foam*=smoothstep(.0,.08,foam);col=mix(col,vec3(.80,.84,.85)*bright*(.62+.45*lit)*(.82+.25*rough),foam);a=max(a,foam)*fade;if(a<.01)discard;gl_FragColor=vec4(col,a);
+if(s<3.){float in_=smoothstep(0.,.35,edge),frill=in_*(1.-smoothstep(.25,1.1+1.3*rough,edge))*(1.-.75*ph),web=in_*lace(p*1.4)*.5*(1.-ph)*(1.-smoothstep(2.,7.,edge));float k=1.-smoothstep(1.,3.,s);foam=max(foam,(frill+web)*k);a=max(a,in_*.42*k);col=mix(col,mix(vec3(.10,.085,.06)*lum,sky*lum,fr*.8+.12),k);}
+foam*=smoothstep(.0,.08,foam);col=mix(col,vec3(.80,.84,.85)*lum*(.62+.45*lit)*(.82+.25*rough),foam);a=max(a,foam)*fade;if(a<.01)discard;gl_FragColor=vec4(col,a);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 #include <fog_fragment>

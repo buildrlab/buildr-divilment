@@ -81,7 +81,7 @@ float ly=yard>.5?${L.lane}.:sandy>.5?${L.sand}.:stony>.5?${L.rock}.:moor>.5?${L.
   /** Colour of the ground at a place, and how much it shows the pattern of fields. */
   private tint(x: number, z: number, y: number, slope: number, out: THREE.Color) {
     const w = this.w, t = w.town(x, z); let f = 1; const n = hash(Math.floor(x / 30), Math.floor(z / 30));
-    const k = w.cover(x, z), up = y - w.tide(x, z); out.setRGB(0.102, 0.146, 0.044); if (t.d < 0 || k > 7) { out.setRGB(0.098, 0.142, 0.044); f = 0; }
+    const k = w.cover(x, z), up = y - w.tide(x, z); out.setRGB(0.102, 0.146, 0.044); if (k === 6 && up < 5) { /* a reef: bare rock, dark where the sea reaches */ out.setRGB(0.13, 0.13, 0.12).multiplyScalar(0.45 + 0.55 * smooth(0.2, 1.1, up)); return 0; } if (t.d < 0 || k > 7) { out.setRGB(0.098, 0.142, 0.044); f = 0; }
     if (k === 1) { out.lerp(_c.setRGB(0.13, 0.108, 0.05), 0.75 + n * 0.25); f = 0; } else if (k === 2) { out.setRGB(0.07, 0.062, 0.032); f = 0; } else if (k === 3) { out.setRGB(0.076, 0.084, 0.034); f = 0; } else if (k === 4) { out.setRGB(0.09, 0.106, 0.04); f = 0; } else if (k === 7) { out.setRGB(0.122, 0.132, 0.05); f *= 0.4; }
     const bog = smooth(190, 290, y); if (bog) { out.lerp(_c.setRGB(0.082, 0.075, 0.036), bog * (0.75 + n * 0.25)); f *= 1 - bog; }
     /* steep hillsides are thin grass over dark scree, not bare white stone */ const steep = smooth(0.32, 0.8, slope); if (steep) { out.lerp(_c.setRGB(0.062, 0.079, 0.037), steep); f *= 1 - steep; } if (k === 6) { out.lerp(_c.setRGB(0.15, 0.15, 0.135), 0.8); f *= 0.2; }
@@ -105,7 +105,7 @@ vec3 above(vec3 r){float y=max(r.y,.004);vec2 p=vec2(.5+(atan(r.z,r.x)-atan(sun.
 void main(){vec2 p=vW.xz;float d=distance(cameraPosition,vW);open=vW.y>.2?0.:smoothstep(-31000.,-33500.,p.y)*(1.-smoothstep(13800.,16500.,p.x))*.8;gust=.55+.9*smoothstep(.3,.75,ns(p*.035+time*.05));float e=.05+d*.0045,k=1./(1.+d*.012);float a=wv(p);vec3 n=normalize(vec3((a-wv(p+vec2(e,0)))/e*k,1.,(a-wv(p+vec2(0,e)))/e*k));
 vec3 v=normalize(cameraPosition-vW);float nv=max(dot(n,v),0.),fr=.025+.975*pow(1.-nv,5.);fr=mix(fr,.6*fr+.1,smoothstep(80.,900.,d)*.6);vec3 r=reflect(-v,n);r.y=abs(r.y);
 vec3 up=above(r);float bank=(1.-open)*(1.-smoothstep(.02,.1+.05*ns(vec2(atan(r.x,r.z)*14.,1.)),r.y));up=mix(up,vec3(.035,.05,.018)*bright*1.5,bank*.75*(1.-smoothstep(150.,600.,d)));
-/* after dark: the last light of the sky, and the lamps of the street drawn out in long shaking streaks */float dark=1.-smoothstep(.3,.8,bright);up+=dark*(vec3(.022,.03,.05)+vec3(1.,.7,.36)*(1.-open*.8)*.5*exp(-r.y*9.)*smoothstep(.66,.9,ns(vec2(atan(r.x,r.z)*13.,3.))));
+/* after dark: the last light of the sky, and the lamps of the street drawn out in long shaking streaks */float dark=1.-smoothstep(.3,.8,bright);up+=dark*(vec3(.022,.03,.05)+vec3(1.,.7,.36)*max(0.,1.-open*1.25)*.5*exp(-r.y*9.)*smoothstep(.66,.9,ns(vec2(atan(r.x,r.z)*13.,3.))));
 vec3 bed=mix(vec3(.042,.034,.016),vec3(.012,.05,.056),open)*bright*(.8+.5*ns(p*.05));vec3 c=mix(bed,up,fr);
 float sp=pow(max(dot(r,normalize(sun)),0.),420.);c+=vec3(1.,.93,.8)*sp*3.*bright*mixd.x;float cr=open*smoothstep(1.28,1.5,a)*smoothstep(.45,.7,ns(p*1.7+time*.3))*(1.-smoothstep(60.,500.,d));c=mix(c,vec3(.85)*bright,cr*.6);
 gl_FragColor=vec4(c,mix(.86,1.,fr));

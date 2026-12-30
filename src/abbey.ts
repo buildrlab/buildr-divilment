@@ -5,14 +5,14 @@ import { L, surface } from './surface';
 import { clamp, hash, lerp } from './util';
 
 /** An opening in a wall: how far along its middle is, half its width, and the heights of its foot and of where its point begins. */
-type Gap = [at: number, half: number, foot: number, spring: number];
-const grey = (v: number) => new THREE.Color().setRGB(v, v * 0.995, v * 0.96), WALL = grey(0.42), DARK = grey(0.3), DRESSED = grey(0.56), MOSS = new THREE.Color(0.94, 1, 0.84);
+export type Gap = [at: number, half: number, foot: number, spring: number];
+export const grey = (v: number) => new THREE.Color().setRGB(v, v * 0.995, v * 0.96), WALL = grey(0.42), DARK = grey(0.3), DRESSED = grey(0.56), MOSS = new THREE.Color(0.94, 1, 0.84);
 /** Where the abbey's outline is on the map; its measurements below are in metres from here, x east and z south. */
 export const ABBEY = { x: 21180, z: -34190 };
 
-/** Sligo Abbey, a friary in ruins since the seventeenth century: roofless walls on the outline the map gives, a tower on tall arches, a great east window and a cloister of small ones. The heights are guessed. */
-export function abbey(w: World, scene: THREE.Object3D) {
-  const B = new Build(), X = ABBEY.x, Z = ABBEY.z, land = (x: number, z: number) => w.land(X + x, Z + z), floor = land(13, 16);
+/** Builds old stone walls into a mesh whose middle is at X, Z: broken along the top if they are ruined, with pointed openings, and solid. */
+export function mason(w: World, B: Build, X: number, Z: number, floor: number, tag: string) {
+  const land = (x: number, z: number) => w.land(X + x, Z + z);
   /** How high an opening is at a distance from its middle: two arcs that meet in a point. */
   const head = (g: Gap, u: number) => { const o = Math.min(g[1], Math.abs(u - g[0])), R = g[1] * 2; return g[3] + Math.sqrt(Math.max(0, R * R - (o + g[1]) ** 2)); };
   const wall = (ax: number, az: number, bx: number, bz: number, h: number | ((u: number) => number), T: number, gaps: Gap[] = [], ruin = 0, from: number | null = null) => {
@@ -27,8 +27,15 @@ export function abbey(w: World, scene: THREE.Object3D) {
       /* a moulding of cut stone round the point, on both faces */ B.of(L.slab); for (const s of [1, -1]) { const o = s * 1.1, a = s > 0 ? [u0, h0] : [u1, h1], b = s > 0 ? [u1, h1] : [u0, h0]; B.quad(P(a[0], o, a[1]), P(b[0], o, b[1]), P(b[0], o, b[1] + 0.2), P(a[0], o, a[1] + 0.2), DRESSED, [0, 0, u1 - u0, 0.2]); } B.of(L.stone);
     }
     jamb(0, gy(0) - 0.5, top(0), -1); jamb(l, gy(l) - 0.5, top(l), 1); for (const g of gaps) { const y = g[2] > 0 ? level + g[2] : base - 0.4; jamb(g[0] - g[1], y, Math.min(level + g[3], top(g[0] - g[1])), 1); jamb(g[0] + g[1], y, Math.min(level + g[3], top(g[0] + g[1])), -1); }
-    /* solid, except where somebody can walk through */ if (from === null) { const doors = gaps.filter((g) => g[2] <= 0).sort((a, b) => a[0] - b[0]); let u = 0; for (const [e, next] of [...doors.map((g) => [g[0] - g[1], g[0] + g[1]]), [l, l]]) { const n = Math.max(1, Math.ceil((e - u) / 5)); if (e - u > 0.05) for (let i = 0; i < n; i++) { const a = lerp(u, e, i / n), b = lerp(u, e, (i + 1) / n); w.rail(`abbey${ax}:${az}:${bx}:${a.toFixed(2)}`, X + ax + dx * a, Z + az + dz * a, X + ax + dx * b, Z + az + dz * b, (gy(a) + gy(b)) / 2, full((a + b) / 2)); } u = next; } }
+    /* solid, except where somebody can walk through */ if (from === null) { const doors = gaps.filter((g) => g[2] <= 0).sort((a, b) => a[0] - b[0]); let u = 0; for (const [e, next] of [...doors.map((g) => [g[0] - g[1], g[0] + g[1]]), [l, l]]) { const n = Math.max(1, Math.ceil((e - u) / 5)); if (e - u > 0.05) for (let i = 0; i < n; i++) { const a = lerp(u, e, i / n), b = lerp(u, e, (i + 1) / n); for (const o of T > 1.6 ? [-0.5, 0.5] : [0]) w.rail(`${tag}${ax}:${az}:${bx}:${o}${a.toFixed(2)}`, X + ax + dx * a - dz * o * (T - 0.8), Z + az + dz * a + dx * o * (T - 0.8), X + ax + dx * b - dz * o * (T - 0.8), Z + az + dz * b + dx * o * (T - 0.8), (gy(a) + gy(b)) / 2, full((a + b) / 2)); } u = next; } }
   };
+  return { wall, head };
+}
+
+/** Sligo Abbey, a friary in ruins since the seventeenth century: roofless walls on the outline the map gives, a tower on tall arches, a great east window and a cloister of small ones. The heights are guessed. */
+export function abbey(w: World, scene: THREE.Object3D) {
+  const B = new Build(), X = ABBEY.x, Z = ABBEY.z, land = (x: number, z: number) => w.land(X + x, Z + z), floor = land(13, 16);
+  const { wall, head } = mason(w, B, X, Z, floor, 'abbey');
   const row = (n: number, a: number, b: number, half: number, foot: number, spring: number): Gap[] => Array.from({ length: n }, (_, i) => [a + ((b - a) * (i + 0.5)) / n, half, foot, spring]);
   const T = 0.95;
   // the nave, open to the sky, and the arches to its south aisle

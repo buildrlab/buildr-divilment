@@ -20,7 +20,7 @@ export class Grounds {
     for (const b of raw.bays) at(b[0] / 10, b[1] / 10).bays.push([b[0] / 10, b[1] / 10, b[2]]);
     for (const [x, z, a, l, w] of raw.pitches) { const p = { x, z, dx: Math.cos(a), dz: Math.sin(a), l, w }; at(x, z).pitches.push(p); this.pitches.push(p); const m = Math.hypot(l, w) / 2 + 3; for (let a = Math.floor((x - m) / 100); a <= Math.floor((x + m) / 100); a++) for (let c = Math.floor((z - m) / 100); c <= Math.floor((z + m) / 100); c++) { const k = a * 8192 + c, q = this.pitchAt.get(k); if (q) q.push(p); else this.pitchAt.set(k, [p]); } }
     for (const g of raw.graves) at(g[0] / 10, g[1] / 10).graves.push([g[0] / 10, g[1] / 10, g[2]]);
-    for (const q of raw.walls) for (let i = 1; i + 3 < q.length; i += 2) { const [ax, az, bx, bz] = m(q.slice(i, i + 4)), l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(l / 2.6)); for (let k = 0; k < n; k++) { const s = k / n, t = (k + 1) / n; at(ax + (bx - ax) * s, az + (bz - az) * s).walls.push([q[0], ax + (bx - ax) * s, az + (bz - az) * s, ax + (bx - ax) * t, az + (bz - az) * t]); } }
+    for (const q of raw.walls) for (let i = 1; i + 3 < q.length; i += 2) { const [ax, az, bx, bz] = m(q.slice(i, i + 4)), l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(l / 2.6)); for (let k = 0; k < n; k++) { const s = k / n, t = (k + 1) / n; at(ax + (bx - ax) * s, az + (bz - az) * s).walls.push([/* one wall is built of one thing from end to end */ q[0] === 0 ? (hash(q[1] | 0, 3) < 0.45 ? 2 : 4) : q[0], ax + (bx - ax) * s, az + (bz - az) * s, ax + (bx - ax) * t, az + (bz - az) * t]); } }
     for (const t of raw.trees) at(t[0] / 10, t[1] / 10).trees.push([t[0] / 10, t[1] / 10, t[2] / 100]);
     this.find();
   }
@@ -111,7 +111,7 @@ export function layOut(g: Grounds, key: string, s: Site) {
     if (r2 > 0.55) { const f = P(u + (r2 - 0.75) * 0.8, v + 0.45), fx = f[0] - ox, fz = f[1] - oz, h = my + (r2 > 0.26 ? 0.14 : 0); N.of(L.slab).block(fx, h, fz, 0.17, 0.16, 0.17, new THREE.Color(0.3, 0.29, 0.27), T, 1.2); N.fine = true; N.of(L.render).block(fx, h + 0.15, fz, 0.2, 0.13, 0.2, new THREE.Color(0.05, 0.13, 0.03), T + 0.4, 1.3); for (let k = 0; k < 5; k++) N.block(fx + Math.cos(k * 2.4) * 0.1, h + 0.25 + (k % 3) * 0.03, fz + Math.sin(k * 2.4) * 0.1, 0.075, 0.07, 0.075, BLOOM[((r * 97 | 0) + (k % 2)) % BLOOM.length], k); N.fine = false; }
   }
   for (const [k, ax, az, bx, bz] of q.walls) {
-    if (k !== 3 && (k > 0 || hash(ax | 0, 3) < 0.45)) { s.hedge([ax, az], [bx, bz], k !== 1, (ax * 7 + az) | 0); continue; }
+    if (k !== 3 && (k !== 4 || w.town(ax, az).d > 0)) { s.hedge([ax, az], [bx, bz], k !== 1, (ax * 7 + az) | 0); continue; }
     const l = Math.hypot(bx - ax, bz - az), x = (ax + bx) / 2, z = (az + bz) / 2, y = Math.min(w.land(ax, az), w.land(bx, bz)), top = Math.max(w.land(ax, az), w.land(bx, bz)) + 1 - y, T = -Math.atan2(bz - az, bx - ax);
     N.of(L.render).block(x - ox, y - 0.2, z - oz, l + 0.02, top + 0.2, 0.2, PLAIN[Math.abs((ax / 40) | 0) % 3], T); N.of(L.slab).block(x - ox, y + top, z - oz, l + 0.03, 0.07, 0.3, new THREE.Color(0.4, 0.4, 0.39), T); s.solid.push([x, z, l / 2, ax, az, bx, bz, 1]);
   }

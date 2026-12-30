@@ -303,3 +303,12 @@ Each line is one pass that fixed or added something a player would notice.
 300. Sligo Abbey is a stone ruin on its real outline, with a tower, a great window and a cloister to walk through. It had been drawn as a tin shop. Heights are guessed.
 301. The popemobile stands at Knock airport again. Outside its own job it vanished as soon as it appeared.
 302. Tubbercurry's bandstand stands on open grass. It was stuck in the back of a house.
+303. Ballymote Castle is a ruin on its real outline, with thick walls, eight round towers and a gate to walk in by. It had been drawn as a warehouse. Heights are guessed.
+304. Markree Castle has battlements, turrets and three storeys of windows. It had been drawn as a tin shed. Its roof and tower are partly guessed.
+305. Blackrock and Oyster Island lighthouses are lighthouses, not small houses. They flash after dark, in the pattern Irish Lights gives, and Blackrock stands on bare rock instead of a field with cows.
+306. The Metal Man stands in the channel at Rosses Point, pointing.
+307. The Glasshouse in Sligo is a tall hotel in green glass on its real outline. Its height is guessed.
+308. A speedboat course round the lighthouses, against the clock, for a medal.
+309. Four more postcards, sixteen in all. The cannon at Strandhill moved from beside a shop to where the map has it on the front.
+310. A garden or field wall is built of one thing from end to end. Plain and stone pieces used to take turns every few metres.
+311. The sea is dark at night. Waves used to glow green, and orange street light lay on open water with no street near.

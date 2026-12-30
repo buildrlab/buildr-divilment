@@ -108,7 +108,7 @@ export class Game {
 
   // ---- each frame
   tick(dt: number) {
-    dt = Math.min(dt, 0.05); if (this.holdT > 0) { this.holdT -= dt; dt *= 0.12; } this.time += dt; shared.time.value = this.time; this.input.read(dt); this.frees.grab(); this.surf.grab(); this.fishing.grab(); this.fresh = Math.max(0, this.fresh - dt); if (this.busy) { this.input.x = this.input.y = 0; }
+    dt = Math.min(dt, 0.05); if (this.holdT > 0) { this.holdT -= dt; dt *= 0.12; } this.time += dt; shared.time.value = this.time; this.land.old.tick(this.time, shared.night.value, this.cam.position); this.input.read(dt); this.frees.grab(); this.surf.grab(); this.fishing.grab(); this.fresh = Math.max(0, this.fresh - dt); if (this.busy) { this.input.x = this.input.y = 0; }
     this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; if (this.poseT > 0 && (this.poseT -= dt) <= 0) this.me.pose = 'move';
     for (const q of [...this.talkT]) { q.t -= dt; if (q.t <= 0) { this.sound.play('say', 0.8, q.p); this.talkT.splice(this.talkT.indexOf(q), 1); } }
     this.controls(dt); if (this.car) this.drive(dt); else this.walk(dt);
