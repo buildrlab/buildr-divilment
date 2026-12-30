@@ -14,7 +14,7 @@ export async function loadSkies() {
 const C = (h: string) => new THREE.Color(h);
 /** Colours through the day: hour, high sky, low sky, sun, sun strength, soft light strength. */
 const DAY: [number, THREE.Color, THREE.Color, THREE.Color, number, number][] = [
-  [0, C('#04070f'), C('#121a28'), C('#9db4dc'), 0.7, 0.95], [5, C('#0b1424'), C('#333c4c'), C('#a9b8d8'), 0.7, 0.98], [6.6, C('#46688f'), C('#d9b79c'), C('#ffc391'), 1.6, 1.1], [8.5, C('#3f74ae'), C('#c3d3dc'), C('#ffeed6'), 2.8, 1.6], [14, C('#3a72b0'), C('#bfd2dd'), C('#fff3e2'), 3.1, 1.7], [18, C('#41699c'), C('#d5cdb8'), C('#ffdcae'), 2.7, 1.5], [20, C('#37496c'), C('#cf9f7c'), C('#ffa468'), 1.7, 1.1], [21.4, C('#0d1626'), C('#3a4150'), C('#a2b0d2'), 0.75, 1.0], [24, C('#04070f'), C('#121a28'), C('#9db4dc'), 0.7, 0.95]];
+  [0, C('#04070f'), C('#121a28'), C('#9db4dc'), 0.7, 0.95], [5, C('#0b1424'), C('#333c4c'), C('#a9b8d8'), 0.7, 0.98], [6.6, C('#46688f'), C('#d9b79c'), C('#ffc391'), 1.6, 1.1], [8.5, C('#3f74ae'), C('#c3d3dc'), C('#ffeed6'), 2.8, 1.6], [14, C('#3a72b0'), C('#bfd2dd'), C('#fff3e2'), 3.1, 1.7], [18, C('#41699c'), C('#d5cdb8'), C('#ffe0b8'), 2.7, 1.5], [20, C('#37496c'), C('#cf9f7c'), C('#ffb888'), 1.7, 1.1], [21.4, C('#0d1626'), C('#3a4150'), C('#a2b0d2'), 0.75, 1.0], [24, C('#04070f'), C('#121a28'), C('#9db4dc'), 0.7, 0.95]];
 export class Sky {
   sun = new SunLight(0xffffff, 3); soft = new THREE.HemisphereLight(0xffffff, 0x6f7a48, 1.6); dome: THREE.Mesh; hour = 10.5; rain = 0; cloud = 0.35; m: THREE.ShaderMaterial; drops: THREE.LineSegments; flash = 0;
   constructor(public scene: THREE.Scene, shadow: number) {

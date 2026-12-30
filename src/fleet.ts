@@ -29,7 +29,7 @@ float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h
 const wound = (q: any, w: Wounds) => { q.uniforms.dAt = w.at; q.uniforms.dPush = w.push; q.uniforms.charred = w.char; q.uniforms.ember = w.heat; };
 /** One material for a whole vehicle: every corner says what it is made of. With `wounds` it can be bent, scraped and burnt. */
 function metal(colour: string, livery = 0, wounds: Wounds = null) {
-  const m = new THREE.MeshStandardMaterial({ color: colour, roughness: 0.4, envMapIntensity: 1.15, side: THREE.DoubleSide, shadowSide: THREE.BackSide }), lit = { value: livery }; m.userData = { colour, livery: lit, hurt: !!wounds };
+  /* white paint in the sun would lose all its shape, so no paint is whiter than this */ const pt = new THREE.Color(colour), hi = Math.max(pt.r, pt.g, pt.b); if (livery >= 0 && hi > 0.6 && Math.min(pt.r, pt.g, pt.b) > 0.45) pt.multiplyScalar(0.6 / hi); const m = new THREE.MeshStandardMaterial({ color: pt, roughness: 0.4, envMapIntensity: 1.15, side: THREE.DoubleSide, shadowSide: THREE.BackSide }), lit = { value: livery }; m.userData = { colour, livery: lit, hurt: !!wounds };
   m.onBeforeCompile = (q) => {
     q.uniforms.night = shared.night; q.uniforms.glow = shared.glow; q.uniforms.livery = lit; if (wounds) wound(q, wounds);
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD_V).replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 sc=dye.rgb/255.;vDye=mix(sc/12.92,pow((sc+.055)/1.055,vec3(2.4)),step(.04045,sc));vKind=dye.a;vP=position;vPN=normal;');

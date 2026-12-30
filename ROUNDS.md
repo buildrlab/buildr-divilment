@@ -264,3 +264,10 @@ Each line is one pass that fixed or added something a player would notice.
 261. Small rivers can be driven and waded through.
 262. Tricks while driving, one after another, are worth more and more until you crash.
 263. The last job could not be won after round 252: the Magpies waited on a road 1.1 km round by car. They now start on the airport's own road, and the way shown can go round the corner of a building.
+264. Narrow country roads have grass growing down the middle and in from the edges. It comes and goes along the way.
+265. Main roads show the darker tracks where wheels run, and dirt along the edges.
+266. Headlights light the road well ahead, and the walls and hedges beside it. They used to light a small patch.
+267. Cat's eyes on the main roads throw a car's lights back at night: white in the middle, amber at the edges.
+268. Less pink on roads and walls as the sun goes down.
+269. White cars keep their shape in strong sun. They were one flat white patch.
+270. Speed vans stand at twelve places on the main roads. Fly past at 90, 120 or 150 km/h for a medal. They are on the map and in the list of jobs.

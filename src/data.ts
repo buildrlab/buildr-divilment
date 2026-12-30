@@ -5,7 +5,7 @@ import groundsUrl from './map/grounds.bin?url';
 import { Grounds } from './grounds';
 import { airportHomes } from './airport';
 import { gunzipSync, strFromU8 } from 'fflate';
-import { clamp, lerp, smooth } from './util';
+import { clamp, lerp, noise, smooth } from './util';
 import { inBend, type Corner } from './corners';
 
 /** One stretch of road from one junction to the next. Its middle line is cut up fine, and its heights read, the first time anybody comes near it. */
@@ -15,6 +15,8 @@ export class Edge {
   private fine() { return (this.cut ??= this.land.level(this)); }
   get pts() { return this.fine().pts; } get at() { return this.fine().at; } get ys() { return this.fine().ys; } /** how much higher each point has to lie so that no ground comes through */ get up() { const c = this.fine(); if (!this.met) { this.met = true; if (this.cls !== 9) for (const [n, i] of [[this.a, 0], [this.b, c.up.length - 1]]) for (const o of this.land.out[n]) if (o.e.cls !== 9 && o.e !== this) { const u = o.e.fine().up0; c.up[i] = Math.max(c.up[i], u[o.e.a === n ? 0 : 1]); } } return c.up; }
   private met = false;
+  /** A narrow country road, where grass may grow down the middle. */
+  get green() { return this.town < 0 && this.w < 5 && this.cls >= 4 && this.cls < 9 && !this.round && !this.bridge; }
 }
 export type Building = { i: number; kind: number; h: number; floors: number; name: string; p: number[]; cx: number; cz: number; r: number; area: number };
 export type Town = { name: string; x: number; z: number; r: number };
@@ -173,6 +175,10 @@ export class World {
     const near = this.roads.at(x, z); if (near) { let m = 9, on = false; for (const p of near) { const dx = p.bx - p.ax, dz = p.bz - p.az, t = clamp(((x - p.ax) * dx + (z - p.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1), d = Math.hypot(p.ax + dx * t - x, p.az + dz * t - z) - p.e.w / 2; if (d < m) m = d; if (p.e.walk && d < p.e.walk) on = true; const U = p.e.up, u0 = U[p.k], u1 = U[p.k + 1]; if (d < 0.6 && (u0 > 0.04 || u1 > 0.04)) { const h = this.skin(p, t, x, z) + lerp(u0, u1, t); if (h < from + 1.5) y = Math.max(y, h); } } if (on && m > 0 && m < 2 && inBend(this, x, z)) m = 0; y += on && m > 0 ? 0.15 + 0.11 * smooth(0, 0.14, m) : 0.15 * (1 - smooth(0.1, 0.7, m)); }
     return y;
   }
+  /** How much grass grows down the middle of the small country roads here, from 0 to 1: it comes and goes along the way. */
+  tuft(x: number, z: number) { return smooth(0.42, 0.62, noise(x * 0.0042, z * 0.0042) * 0.75 + noise(x * 0.021, z * 0.021) * 0.25); }
+  /** The same, for a place on such a road: 0 away from the middle strip and on every other road. */
+  middle(x: number, z: number) { const l = this.roads.at(x, z); let g = 0; if (l) for (const q of l) { const e = q.e, dx = q.bx - q.ax, dz = q.bz - q.az, t = clamp(((x - q.ax) * dx + (z - q.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1), d = Math.hypot(q.ax + dx * t - x, q.az + dz * t - z); if (d > e.w / 2 + 0.3) continue; if (!e.green) return 0; const s = this.tuft(x, z); if (d < 0.34 * s) g = s; } return g; }
   paved(x: number, z: number) { if (this.grounds.covers(x, z)) return true; const l = this.laid.at(x, z); if (l) for (const p of l) { const dx = p.bx - p.ax, dz = p.bz - p.az, t = clamp(((x - p.ax) * dx + (z - p.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1); if (Math.hypot(p.ax + dx * t - x, p.az + dz * t - z) < p.r) return true; } return false; }
   wet(x: number, z: number) { return this.floor(x, z) - this.tide(x, z) < -0.35; }
 

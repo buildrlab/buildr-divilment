@@ -57,3 +57,5 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 
 #speed #combo{position:absolute;right:0;bottom:calc(100% + 6px);display:none;text-align:right;font-style:normal}#speed #combo.on{display:block}#combon{font:700 34px/1 var(--head);color:#ffd98a}#speed #combo i{display:block;position:static;width:64px;height:4px;margin-top:3px;background:#0007;border-radius:2px;overflow:hidden}#combot{display:block;height:100%;background:#ffd98a}
 .touch #speed #combo{bottom:auto;top:calc(100% + 8px);right:auto;left:0;text-align:left}
+
+#snap{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:3}

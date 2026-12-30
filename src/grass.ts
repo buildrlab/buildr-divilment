@@ -18,7 +18,7 @@ export class Grass {
   private lay(i: number, j: number) {
     const n = this.n, o = ((((j % n) + n) % n) * n + (((i % n) + n) % n)) * 4, x = (i + hash(i, j)) * this.gap, z = (j + hash(j, i + 9)) * this.gap, w = this.w, y = w.land(x, z); let k = 0, fld = 0;
     if (w.above(x, z) > (this.far ? 0.1 : 0.45) && (w.cover(x, z) !== 5 || (this.far && w.above(x, z) > 1.4)) && !w.paved(x, z) && w.floor(x, z) - y < 0.02 && !w.push(x, z, 0.15)) { let g = this.look(x, z, _c); if (g < 0) { g = -g; } else fld = 1; k = g * (0.6 + hash(i, j + 3) * 0.6) * (0.72 + 0.62 * soft(x * 0.32, z * 0.32)); }
-    this.at[o] = x; this.at[o + 1] = y; this.at[o + 2] = z; this.at[o + 3] = hash(i + 5, j) * 0.98 + fld; this.tone[o] = _c.r; this.tone[o + 1] = _c.g; this.tone[o + 2] = _c.b; this.tone[o + 3] = k;
+    if (!k && !this.far && w.paved(x, z)) { const m = w.middle(x, z); if (m > 0.25) { this.look(x, z, _c); k = m * (0.3 + hash(i, j + 3) * 0.45); } } this.at[o] = x; this.at[o + 1] = y; this.at[o + 2] = z; this.at[o + 3] = hash(i + 5, j) * 0.98 + fld; this.tone[o] = _c.r; this.tone[o + 1] = _c.g; this.tone[o + 2] = _c.b; this.tone[o + 3] = k;
   }
   /** Lays the whole patch again, after something was built on it. */
   again() { this.ci = this.cj = 1e9; }

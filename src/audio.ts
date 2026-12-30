@@ -44,6 +44,7 @@ export class Sound {
       case 'jingle': [0, 4, 7, 12, 7, 12, 16].forEach((s, i) => T('sine', hz(76 + s), 0.3, 0.16, {}, i * 0.13)); break;
       case 'crash': H(0.25, 0.5, 'lowpass', 1300); T('sine', 130, 0.18, 0.4, { to: 50 }); T('triangle', 620, 0.09, 0.12, { to: 300 }, 0.02); break; case 'clang': T('triangle', 880, 0.35, 0.2); T('sine', 1330, 0.3, 0.12); H(0.08, 0.3, 'highpass', 2500); break; case 'bump': H(0.12, 0.25, 'lowpass', 700); T('sine', 95, 0.12, 0.3, { to: 55 }); break;
       case 'coin': T('square', 988, 0.08, 0.1, { lp: 5000 }); T('square', 1319, 0.3, 0.11, { lp: 5000 }, 0.08); break; case 'ball': [0, 4, 7, 12].forEach((s, i) => T('triangle', hz(74 + s), 0.24, 0.22, {}, i * 0.07)); break;
+      case 'snap': H(0.02, 0.9, 'highpass', 2400); H(0.03, 0.6, 'bandpass', 1500, 0.07, 2); T('sine', 2600, 0.5, 0.03, { to: 5200 }, 0.12); break;
       case 'boing': T('sine', 190, 0.35, 0.35, { to: 620 }); T('sine', 290, 0.25, 0.16, { to: 820 }, 0.05); break; case 'jump': T('sine', 260, 0.16, 0.16, { to: 520 }); break; case 'whoosh': H(0.6, 0.35, 'bandpass', 900, 0, 0.6); T('sawtooth', 110, 0.6, 0.1, { to: 330, lp: 1000 }); break;
       case 'splash': H(0.7, 0.5, 'bandpass', 900); H(0.4, 0.3, 'highpass', 2600, 0.08); break; case 'puck': H(0.05, 0.5, 'bandpass', 2300, 0, 2); T('triangle', 760, 0.07, 0.4, { to: 380 }); break; case 'swish': H(0.16, 0.2, 'bandpass', 1500, 0, 1.2); break;
       case 'dig': H(0.3, 0.5, 'lowpass', 520); H(0.16, 0.2, 'bandpass', 1300, 0.05, 1); T('sine', 70, 0.25, 0.4, { to: 40 }); break;
