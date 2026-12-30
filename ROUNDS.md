@@ -345,3 +345,6 @@ Each line is one pass that fixed or added something a player would notice.
 342. Grass is drawn from a new, sharper sheet: single blades with a rib down the middle, and seed heads, buttercups, clover and docks where it grows long. It was a coarse tuft repeated everywhere.
 343. The golf links at Rosses Point is open ground with mown fairways, as the map has it. Field walls, trees and cattle had been put across it.
 344. Golf with a hurley on the links: three short holes, a sea wind, sand, sloping greens to putt on, and a picture that follows the ball. The holes themselves are made up; the fairways they lie on are real.
+345. Drivers go round a car that is stopped in their way, and wait first if someone is coming. Beside the ice cream van in Charlestown they had sat behind it for up to a minute.
+346. Hackney faults found on a simulated iPhone: one that burned out stopped the explosion half way and left you driving it, one crash could break all six eggs, and a shift couldn't be started from inside a car.
+347. Sheepdog trials have no time limit on the easy setting, and sheep that have been at it a while start to go the right way by themselves. What people say no longer runs off the side of a phone or over the button.

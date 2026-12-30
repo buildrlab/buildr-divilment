@@ -19,10 +19,10 @@ const THANKS = { good: ['Best driver in the county!', 'You are a star! Keep the 
 
 /** One fare: stop for them, bring them where they are going, and be paid by how they liked it. */
 export function fare(G: Game, car: () => Car, from: Spot, to: Spot, sort: Sort, paid: (tip: number) => void): Step {
-  const M = G.missions, look: Look = somebody(Math.random); let w: Walker = null, aboard = false, t = 0, wait = 0, quiet = 0, eggs = 6, fun = 0, turn = Math.floor(Math.random() * 9);
+  const M = G.missions, look: Look = somebody(Math.random); let w: Walker = null, aboard = false, t = 0, wait = 0, quiet = 0, eggs = 6, safe = 0, fun = 0, turn = Math.floor(Math.random() * 9);
   const way = dist(from.x, from.z, to.x, to.z), par = 9 + way / 9.5, who = () => ({ b: { x: car().x, y: car().y - 0.5, z: car().z, look } });
   const says = (l: string[]) => { if (quiet > 0) return; quiet = 2.6; G.bubble(who(), l[turn++ % l.length], 2.4); };
-  const crack = (n: number) => { if (sort !== 'eggs' || !aboard || eggs <= 0) return; eggs = Math.max(0, eggs - n); G.sound.play('pop', 0.6); quiet = 0; says(eggs ? ['There goes one!', 'Me eggs!', 'I heard a crack!'] : ['Omelette it is, so.']); };
+  const crack = (n: number) => { if (sort !== 'eggs' || !aboard || eggs <= 0 || t < safe) return; /* one knock, not every scrape of it */ safe = t + 1.5; eggs = Math.max(0, eggs - n); G.sound.play('pop', 0.6); quiet = 0; says(eggs ? ['There goes one!', 'Me eggs!', 'I heard a crack!'] : ['Omelette it is, so.']); };
   const s: Step = { text: 'Pick up your passenger', calm: true, stay: true,
     start: () => { w = M.person(look, from.x, from.z, from.yaw || 0); w.b.pose = 'wave'; },
     goal: () => (G.car !== car() ? { x: car().x, z: car().z } : aboard ? { x: to.x, z: to.z } : { x: from.x, z: from.z }),
