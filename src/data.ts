@@ -215,9 +215,19 @@ export class World {
 
   inside(b: Building, x: number, z: number) { let c = false; const p = b.p; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if (p[i + 1] > z !== p[j + 1] > z && x < ((p[j] - p[i]) * (z - p[i + 1])) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; }
   /** Is there a building within r? Walls, hedges and trees don't count, or a place built for the second time would be kept clear by what stood there the first time. */
-  built(x: number, z: number, r: number) { return !!this.push(x, z, r, this.land(x, z) + 1.2); }
+  built(x: number, z: number, r: number) { return !!this.shove(x, z, r, this.land(x, z) + 1.2); }
   /** Pushes a circle out of walls and posts. With `smash`, field walls and hedges give way instead. Gives back the push, or null when nothing was touched. */
-  push(x: number, z: number, r: number, y = -1e9, smash = false) {
+  push(x: number, z: number, r: number, y = -1e9, smash = false) { const a = this.shove(x, z, r, y, smash); if (y < -1e8) return a; const b = this.hem(x + (a ? a.x : 0), z + (a ? a.z : 0), r, y); return a && b ? { x: a.x + b.x, z: a.z + b.z } : a || b; }
+  /** The walls along bridges and raised streets, put in as they are drawn. */
+  rails = new Hash<{ ax: number; az: number; bx: number; bz: number; y: number }>(); private railed = new Set<string>();
+  rail(id: string, ax: number, az: number, bx: number, bz: number, y: number) { if (this.railed.has(id)) return; this.railed.add(id); this.rails.add(Math.min(ax, bx) - 2, Math.min(az, bz) - 2, Math.max(ax, bx) + 2, Math.max(az, bz) + 2, { ax, az, bx, bz, y }); }
+  /** Keeps a circle on its own side of those walls. Whoever jumps higher than the wall goes over, and whoever is below the road goes under. */
+  private hem(x: number, z: number, r: number, y: number) {
+    let ox = 0, oz = 0, hit = false; const l = this.rails.at(x, z);
+    if (l) for (const q of l) { if (y > q.y + 0.95 || y < q.y - 0.9) continue; const px = x + ox, pz = z + oz, dx = q.bx - q.ax, dz = q.bz - q.az, t = clamp(((px - q.ax) * dx + (pz - q.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1), ex = px - q.ax - dx * t, ez = pz - q.az - dz * t, d = Math.hypot(ex, ez) || 1e-6, m = r + 0.18 - d; if (m > 0) { ox += (ex / d) * m; oz += (ez / d) * m; hit = true; } }
+    return hit ? { x: ox, z: oz } : null;
+  }
+  private shove(x: number, z: number, r: number, y: number, smash = false) {
     let ox = 0, oz = 0, hit = false; const l = this.bricks.at(x, z);
     if (l) for (const b of l) {
       if (Math.hypot(b.cx - x, b.cz - z) > b.r + r + 1) continue;

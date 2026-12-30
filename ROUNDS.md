@@ -281,3 +281,9 @@ Each line is one pass that fixed or added something a player would notice.
 278. The dual carriageways have steel crash barriers down the middle and where the ground drops away, timber fences at the back of a wide verge, solid yellow lines and concrete bridge walls. They had farm walls hard against the road and nothing between the two sides.
 279. Planes keep their speed when they climb or dive. They used to slow almost to a stop in the air.
 280. Three flying courses, from Knock airport, Strandhill and Sligo harbour. You start in the air and fly through every ring against the clock. Look for the windsocks.
+281. If the gardaí catch you at the end of a job, you carry on from there. You used to start the whole job again. Each time, fewer of them come after you and they tire sooner.
+282. A longer clock for the bins on fire in Sligo: six and a half minutes, up from five.
+283. The walls beside raised streets and road bridges have their full thickness and a coping stone. They were drawn inside out and looked paper thin.
+284. No more stumps of river wall standing alone on the bank in Sligo.
+285. The walls of bridges and raised streets are solid. You could walk or drive straight through them into the river. You can still jump over on foot, or fly off a ramp.
+286. Lanes between two rows of buildings are kept clear of skips and pallets. A skip in one behind the sheds in Sligo could trap the fire engine.
