@@ -312,3 +312,9 @@ Each line is one pass that fixed or added something a player would notice.
 309. Four more postcards, sixteen in all. The cannon at Strandhill moved from beside a shop to where the map has it on the front.
 310. A garden or field wall is built of one thing from end to end. Plain and stone pieces used to take turns every few metres.
 311. The sea is dark at night. Waves used to glow green, and orange street light lay on open water with no street near.
+312. Shifts on duty, from a blue D on the map: garda patrol, fire crew and parcel round, two of each. Every call answered wins more time, and the number answered wins a medal.
+313. The poet by the bridge in Sligo is a tall bronze man with a coat blown open, glasses and a book. He was a cone on two sticks.
+314. Sligo's cathedral has its great square tower under a low pointed roof. The heights are guessed.
+315. The low side rooms of churches have small leaded windows, not the windows of a house.
+316. A postcard "with you" taken against a wall turns to where there is room. On a simulated iPhone one had come out nearly black.
+317. On a phone, one button shares or saves a postcard. The separate Save could leave the game showing only the picture.

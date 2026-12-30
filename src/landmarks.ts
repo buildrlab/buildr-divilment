@@ -3,6 +3,7 @@ import { World, type Building } from './data';
 import { Build, col } from './build';
 import { board } from './paint';
 import { abbey } from './abbey';
+import { poet } from './poet';
 import { Castles } from './castles';
 import { airport } from './airport';
 import { hash, clamp, lerp } from './util';
@@ -41,7 +42,7 @@ export class Landmarks {
     // Queen Maeve's cairn on Knocknarea
     place(14385, -32837, (_, t) => { t.of(L.rock); t.add(new THREE.ConeGeometry(15, 9.5, 36, 8).translate(0, 4.2, 0), I, as(1.1)); for (let i = 0; i < 260; i++) { const a = hash(i, 1) * 6.28, q = Math.sqrt(hash(i, 2)), r = 15.5 * q, h = 9 * (1 - q) + 0.1, g = new THREE.IcosahedronGeometry(0.35 + hash(i, 3) * 0.6, 1), p = g.attributes.position; for (let k = 0; k < p.count; k++) { const m = 0.75 + 0.45 * hash(Math.round(p.getX(k) * 9 + i), Math.round(p.getY(k) * 9 + p.getZ(k) * 17)); p.setXYZ(k, p.getX(k) * m * 1.3, p.getY(k) * m * 0.8, p.getZ(k) * m); } g.computeVertexNormals(); t.add(g.rotateY(a).translate(Math.cos(a) * r, h - 0.2, Math.sin(a) * r), I, as(0.95 + hash(i, 4) * 0.55)); } }, 11);
     // A tall thin poet by the bridge in Sligo, all words and wind
-    place(20851.8, -34311.6, (b, t) => { t.of(L.slab); t.add(cyl(1.1, 1.3, 0.7, 0, 0.35, 0, 24), I, as(0.8)); for (const s of [-1, 1]) b.add(cyl(0.07, 0.06, 2, s * 0.15, 1.6, 0, 7), I, bronze); b.add(new THREE.ConeGeometry(0.85, 1.9, 8, 1, true).scale(1, 1, 0.42).translate(0, 3, -0.05), I, bronze); b.add(sph(0.27, 0, 4.1, 0.05, 0.8, 1.15, 0.9), I, bronze); for (const s of [-1, 1]) b.add(new THREE.TorusGeometry(0.09, 0.018, 5, 10).translate(s * 0.1, 4.15, 0.29), I, col('#2b2f26')); }, 1.4);
+poet(w, this.g);
     this.g.add(abbey(w, this.g)); this.old = new Castles(w); this.g.add(this.old.g);
     // The old cannon on the front at Strandhill, and a surfboard rack
     place(12131, -34153, (b) => { b.add(new THREE.CylinderGeometry(0.2, 0.32, 2.6, 12).rotateX(Math.PI / 2 - 0.12).translate(0, 1, 0.3), I, col('#23262a')); for (const s of [-1, 1]) b.add(new THREE.CylinderGeometry(0.42, 0.42, 0.18, 12).rotateZ(Math.PI / 2).translate(s * 0.5, 0.42, -0.2), I, col('#6b4a2e')); b.box(0, 0.35, -0.3, 0.8, 0.4, 1.3, col('#6b4a2e')); }, 1.2); place(12247.1, -34118.4, (b) => { ['#ff7a2e', '#2f9bd6', '#ffd23f', '#e6527c', '#3bb273'].forEach((c, i) => b.add(sph(1, i * 0.7, 1.15, 0, 0.27, 1.15, 0.05), I, col(c))); b.box(1.4, 0.5, -0.12, 3.6, 0.1, 0.1, col('#6b4a2e')); }, 0);
