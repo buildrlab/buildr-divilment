@@ -291,3 +291,8 @@ Each line is one pass that fixed or added something a player would notice.
 288. Lit windows look lit from inside, some warm and some white. Headlights no longer burn out pale walls.
 289. Fishing at five places: Charlestown, Curry, Ballysadare, Sligo and Rosses Point. Cast, wait for the float to go under, then tap to reel. Trout, salmon and pike in the rivers, and mackerel, pollack and bass in the sea. Three casts, and medals by weight.
 290. The rod is held in both hands and bends with the pull, and the camera comes round to show the catch.
+291. People stop to chat outside the shops, talking with their hands, and others sit on the benches. The streets felt empty.
+292. Cars parked on a slope lie down on it. They used to stand level with two wheels in the air.
+293. Money buys something: engine, tyres, boost and bodywork in the Garage, three steps of each. Until now it could only be lost in fines.
+294. The pause page shows how much of the whole game is done, with ranks from Blow-in to Pure legend, and money for each step up.
+295. Cows that get behind the pen walk round to the gate if nobody brings them. They could be stuck there for good, and the job never ended.

@@ -7,6 +7,7 @@ import { Look, GARDA } from './people';
 import { Car } from './vehicles';
 import { save, keep } from './save';
 import { hash, clamp, dist, easeAngle, pick, wrap } from './util';
+import { fitted } from './rank';
 
 export type Arm = 'fists' | 'hurl' | 'shovel' | 'rake' | 'fork' | 'gun';
 /** reach in metres, harm out of 100, seconds a swing takes, how far they are knocked back. */
@@ -102,7 +103,7 @@ export class Arms {
   /** Damage to a vehicle. One that a job needs is never lost, and the Popemobile is bulletproof. */
   dent(c: Car, n: number, at?: { x: number; z: number; dx: number; dz: number; hard: number; up?: number; wide?: number }) {
     if (c.kind === 'pope') return; if (at) { dentAt(c, at.x, at.z, at.dx, at.dz, at.hard, at.up, at.wide); if (dist(c.x, c.z, this.G.px, this.G.pz) < 70) this.bits.smash(at.x, c.y + c.S.hgt * (at.up ?? 0.42), at.z, c.vx, c.vz, at.hard, c.colour); }
-    if (c.burnt) return; c.hp = (c.hp ?? 100) - (n * 1500) / Math.max(1100, c.S.mass * 1000 || 1500); if ((this.G.missions.made.includes(c) && !c.prey) || (c === this.G.car && this.G.missions.run?.own)) c.hp = Math.max(c.hp, 35);
+    if (c.burnt) return; if (c === this.G.car) n *= 1 - 0.2 * fitted('body'); c.hp = (c.hp ?? 100) - (n * 1500) / Math.max(1100, c.S.mass * 1000 || 1500); if ((this.G.missions.made.includes(c) && !c.prey) || (c === this.G.car && this.G.missions.run?.own)) c.hp = Math.max(c.hp, 35);
     if (c.hp < 30 && !c.flat && at && at.hard > 9) c.flat = 0.7; if (c.hp <= 0) { c.hp = 0; if (c.fire <= 0) this.light(c); }
   }
   /** Sets a vehicle alight. It starts under the bonnet, and there is time to get out and away before the tank goes. */
