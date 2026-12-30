@@ -318,3 +318,11 @@ Each line is one pass that fixed or added something a player would notice.
 315. The low side rooms of churches have small leaded windows, not the windows of a house.
 316. A postcard "with you" taken against a wall turns to where there is room. On a simulated iPhone one had come out nearly black.
 317. On a phone, one button shares or saves a postcard. The separate Save could leave the game showing only the picture.
+318. Trees have boughs that reach their leaves, and the leaves hang in sprays with sky between. They were round clumps on a pole.
+319. Hedges are one natural green. Neighbouring bushes used to be clashing greens.
+320. Horses to ride. Ponies stand by Strandhill beach, at Curry, Charlestown, Rosses Point, Tubbercurry and the racecourse, in four colours. They walk, trot and gallop, and can be called from the Garage.
+321. A horse leaps field walls and hedges by itself. Pressing Leap just before one gives a burst of speed.
+322. Sligo Racecourse has its rails, its fences and mown grass, on the outline the map gives it. The fences' places are guessed.
+323. Sligo Races, from the H on the map: once round against four others, over eight fences, for a medal. Riding without timed leaps came third for the pretend player, good timing came first.
+324. The bridle is fitted to the shape of the horse's head, and the reins lie along its neck to the rider's hands.
+325. In a shift, the count no longer covers what people say.

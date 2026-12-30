@@ -1,3 +1,4 @@
+import { onTrack } from './track';
 import { NOTED } from './noted';
 import { settle } from './charlestown';
 import heightUrl from './map/height.bin?url';
@@ -58,7 +59,7 @@ export class World {
   /** Extra solid circles: trees, statues, parked things. */
   /** land with a farm on it, where nothing grows by itself */ keep: { x0: number; z0: number; x1: number; z1: number } = null; /** open ground for a job, as x, z, reach */ greens: [number, number, number][] = [[20910.8, -33694.6, 52], [21193, -34178, 22], [21202, -34203, 17], ...NOTED.filter((q) => q.clear).map((q) => [q.x, q.z, q.clear] as [number, number, number])];
   /** Ground where nothing may grow: the farm, the open ground of a job, and the way on to a ramp and down off it. */
-  kept(x: number, z: number, bare = false) { if (!bare && this.grounds.covers(x, z)) return true; const k = this.keep; if (k && x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1) return true; if (this.greens.some((g) => Math.hypot(g[0] - x, g[1] - z) < g[2])) return true; return this.ramps.some((r) => { const X = x - r.x, Z = z - r.z, u = X * r.dx + Z * r.dz; return u > -14 && u < 52 && Math.abs(Z * r.dx - X * r.dz) < 8; }); }
+  kept(x: number, z: number, bare = false) { if (onTrack(x, z)) return true; if (!bare && this.grounds.covers(x, z)) return true; const k = this.keep; if (k && x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1) return true; if (this.greens.some((g) => Math.hypot(g[0] - x, g[1] - z) < g[2])) return true; return this.ramps.some((r) => { const X = x - r.x, Z = z - r.z, u = X * r.dx + Z * r.dz; return u > -14 && u < 52 && Math.abs(Z * r.dx - X * r.dz) < 8; }); }
   posts = new Hash<{ x: number; z: number; r: number; gone?: boolean; soft?: number; tree?: boolean }>(); smashed: { x: number; z: number; soft: number }[] = [];
 
   /** car parks, pitches, graveyards and walls */ grounds: Grounds;
@@ -219,6 +220,8 @@ export class World {
   built(x: number, z: number, r: number) { return !!this.shove(x, z, r, this.land(x, z) + 1.2); }
   /** Pushes a circle out of walls and posts. With `smash`, field walls and hedges give way instead. Gives back the push, or null when nothing was touched. */
   push(x: number, z: number, r: number, y = -1e9, smash = false) { const a = this.shove(x, z, r, y, smash); if (y < -1e8) return a; const b = this.hem(x + (a ? a.x : 0), z + (a ? a.z : 0), r, y); return a && b ? { x: a.x + b.x, z: a.z + b.z } : a || b; }
+  /** Is there something here that a horse can leap: a field wall, a hedge, a rail or a fence? */
+  low(x: number, z: number, y: number) { const l = this.rails.at(x, z); if (l) for (const q of l) { if (q.h > 1.3 || y > q.y + q.h || y < q.y - 0.9) continue; const dx = q.bx - q.ax, dz = q.bz - q.az, t = clamp(((x - q.ax) * dx + (z - q.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1); if (Math.hypot(x - q.ax - dx * t, z - q.az - dz * t) < 0.6) return true; } const p = this.posts.at(x, z); return !!p && p.some((o) => o.soft && !o.gone && Math.hypot(o.x - x, o.z - z) < o.r + 0.35); }
   /** The walls along bridges and raised streets, put in as they are drawn. */
   rails = new Hash<{ ax: number; az: number; bx: number; bz: number; y: number; h: number }>(); private railed = new Set<string>();
   rail(id: string, ax: number, az: number, bx: number, bz: number, y: number, h = 0.95) { if (this.railed.has(id)) return; this.railed.add(id); this.rails.add(Math.min(ax, bx) - 2, Math.min(az, bz) - 2, Math.max(ax, bx) + 2, Math.max(az, bz) + 2, { ax, az, bx, bz, y, h }); }

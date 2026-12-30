@@ -1,5 +1,5 @@
 """Draws the two sprays of leaves that trees and hedges are made of: small leaves with ribs, each throwing a shadow on the ones below.
-Usage: python3 tools/leaves.py old.webp new.webp   (the old picture only gives the outline of each spray and its average colour)"""
+Usage: python3 tools/leaves.py old.webp new.webp   (the old picture only gives each spray's average colour)"""
 import sys, math, random
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -22,24 +22,36 @@ def leaf(kind, size, seed):
     q = (n//K, n//K); return g.resize(q, Image.LANCZOS), m.resize(q, Image.LANCZOS)
 
 out = Image.new('RGBA', (2*S, S))
+def shoots(side):
+    """A bough seen from its tip: limbs run out from the middle, shoots leave them on both sides, and leaves sit along the shoots, so that the edge is open and feathery."""
+    tw, lv = [], []; n = 11
+    for k in range(n):
+        t = (k+random.uniform(-.3, .3))/n*2*math.pi; o = random.uniform(0, 90); x, y = S/2+math.cos(t+2.2)*o, S/2+math.sin(t+2.2)*o; L = random.uniform(300, 470); w = 4.5; at = 0; sg = 1; step = 24
+        while at < L:
+            t += random.uniform(-.13, .13); nx, ny = x+math.cos(t)*step, y+math.sin(t)*step; f = at/L; tw.append((x, y, nx, ny, w*(1-f*.8)+1)); x, y, at = nx, ny, at+step; sg = -sg
+            l = (1-f)*random.uniform(50, 200)*(1 if random.random() > .16 else 0)+random.uniform(20, 46); a = t+sg*random.uniform(.55, 1.05); u, v, d, q = x, y, 0, 1
+            while d < l:
+                a += random.uniform(-.12, .12); h = 17 if side else 21; U, V = u+math.cos(a)*h, v+math.sin(a)*h; tw.append((u, v, U, V, 2.2)); u, v, d, q = U, V, d+h, -q
+                lv.append((u, v, a+q*random.uniform(.5, 1.0), math.hypot(u-S/2, v-S/2)/480))
+            lv.append((u, v, a, math.hypot(u-S/2, v-S/2)/480))
+    return tw, lv
 for side in (0, 1):
-    src = old.crop((side*S, 0, side*S+S, S)); a = np.asarray(src)[..., 3] > 128; mean = np.asarray(src)[..., :3][a].mean(0); inner = np.asarray(Image.fromarray((a*255).astype('uint8')).filter(ImageFilter.MinFilter(9))) > 0
-    ys, xs = np.nonzero(inner); N = 2300; rgb = np.zeros((S, S, 3), np.float32); al = np.zeros((S, S), np.float32); kinds = [leaf(side, random.uniform(40, 58) if side == 0 else random.uniform(34, 48), 100*side+k) for k in range(14)]
-    d = ImageDraw.Draw(tw := Image.new('L', (S, S), 0))
-    for k in range(9): # twigs
-        t = random.uniform(0, 6.283); x = y = S/2; w = 9
-        for q in range(9): nx, ny = x+math.cos(t)*48, y+math.sin(t)*48; d.line([(x, y), (nx, ny)], fill=255, width=int(w)); x, y, w, t = nx, ny, w*0.8, t+random.uniform(-.45, .45)
-    tw = np.asarray(tw, np.float32)/255*(np.asarray(Image.fromarray((a*255).astype('uint8')).filter(ImageFilter.MaxFilter(9))) > 0); al = np.maximum(al, tw); rgb[tw > 0] = (62, 50, 36)
-    for i in range(N):
-        f = i/N; p = random.randrange(len(xs)); x, y = xs[p], ys[p]; g, m = kinds[random.randrange(14)]; ang = random.uniform(0, 360) if random.random() < .4 else math.degrees(math.atan2(-(y-S/2), x-S/2))-90+random.uniform(-50, 50); sq = random.uniform(.62, 1)
-        w0 = g.size[0]; g2 = g.resize((int(w0*sq), w0)).rotate(ang, expand=True, resample=Image.BICUBIC, fillcolor=128); m2 = m.resize((int(w0*sq), w0)).rotate(ang, expand=True, resample=Image.BICUBIC)
-        W, H = m2.size; x0, y0 = int(x-W/2), int(y-H/2)
-        if x0 < 6 or y0 < 10 or x0+W > S-6 or y0+H > S-10: continue
-        sh = np.asarray(m2.filter(ImageFilter.GaussianBlur(5)), np.float32)/255; sl = (slice(y0+7, y0+7+H), slice(x0+3, x0+3+W))
-        if y0+7+H < S and x0+3+W < S: rgb[sl] *= 1-0.42*sh[..., None]
-        M = np.asarray(m2, np.float32)/255; G = np.asarray(g2, np.float32)/128; hue = np.array([random.uniform(.86, 1.16), random.uniform(.94, 1.06), random.uniform(.8, 1.15)]); c = mean*hue*(0.62+0.55*f)*random.uniform(.86, 1.14)
-        if random.random() < .006: c = np.array([128, 104, 42])*random.uniform(.7, 1)
-        sl = (slice(y0, y0+H), slice(x0, x0+W)); rgb[sl] = rgb[sl]*(1-M[..., None])+(G[..., None]*c)*M[..., None]; al[sl] = np.maximum(al[sl], M)
+    src = old.crop((side*S, 0, side*S+S, S)); a = np.asarray(src)[..., 3] > 128; mean = np.asarray(src)[..., :3][a].mean(0) if len(sys.argv) < 4 else np.array([[74, 93, 34], [58, 88, 36]][side], float)
+    rgb = np.zeros((S, S, 3), np.float32); al = np.zeros((S, S), np.float32); kinds = [leaf(side, random.uniform(46, 62) if side == 0 else random.uniform(38, 50), 100*side+k) for k in range(14)]
+    sets = [shoots(side), shoots(side)]
+    for deep, (tw, lv) in enumerate(sets): # one bough behind, in the shade, and one in front
+        K = Image.new('L', (S, S), 0); d = ImageDraw.Draw(K)
+        for x, y, X, Y, w in tw: d.line([(x, y), (X, Y)], fill=255, width=max(2, int(w)))
+        T = np.asarray(K, np.float32)/255; rgb = rgb*(1-T[..., None])+np.array([58, 48, 36])*T[..., None]; al = np.maximum(al, T); random.shuffle(lv)
+        if not deep: lv = lv[:int(len(lv)*.6)]
+        for i, (x, y, t, far) in enumerate(lv):
+            f = i/len(lv); g, m = kinds[random.randrange(14)]; ang = -math.degrees(t)-90; sq = random.uniform(.5, 1); w0 = g.size[0]; k = random.uniform(.8, 1.1); x += math.cos(t)*w0*.36; y += math.sin(t)*w0*.36
+            z = (max(8, int(w0*sq*k)), int(w0*k)); g2 = g.resize(z).rotate(ang, expand=True, resample=Image.BICUBIC, fillcolor=128); m2 = m.resize(z).rotate(ang, expand=True, resample=Image.BICUBIC); W, H = m2.size; x0, y0 = int(x-W/2), int(y-H/2)
+            if x0 < 6 or y0 < 10 or x0+W > S-10 or y0+H > S-14: continue
+            sh = np.asarray(m2.filter(ImageFilter.GaussianBlur(5)), np.float32)/255; sl = (slice(y0+7, y0+7+H), slice(x0+3, x0+3+W)); rgb[sl] *= 1-0.4*sh[..., None]
+            M = np.asarray(m2, np.float32)/255; G = np.asarray(g2, np.float32)/128; hue = np.array([random.uniform(.88, 1.12), random.uniform(.95, 1.05), random.uniform(.85, 1.15)]); c = mean*hue*((.7+.4*f) if deep else (.42+.16*f))*(.8+.25*min(1, far))*random.uniform(.88, 1.12)
+            if random.random() < .004: c = np.array([128, 104, 42])*random.uniform(.6, .9)
+            sl = (slice(y0, y0+H), slice(x0, x0+W)); rgb[sl] = rgb[sl]*(1-M[..., None])+(G[..., None]*c)*M[..., None]; al[sl] = np.maximum(al[sl], M)
     now = rgb[al > .5].mean(0); rgb *= mean/now
     # the colour runs on under the clear parts, so that no dark rims show from far away
     im = Image.fromarray(np.clip(rgb, 0, 255).astype('uint8')); k = (al > .5).astype(np.float32); bl = lambda z: np.asarray(Image.fromarray(z).filter(ImageFilter.GaussianBlur(12)), np.float32); fill = np.stack([bl(np.clip(rgb[..., j]*k, 0, 255).astype('uint8')) for j in range(3)], -1)/np.maximum(bl((k*255).astype('uint8'))/255, .02)[..., None]

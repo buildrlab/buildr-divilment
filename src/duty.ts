@@ -56,7 +56,7 @@ export class Duty {
           if (gap > 0) { if ((gap -= dt) <= 0) next(); return; }
           if (!sub) return; sub.tick?.(dt); step.text = `${sub.text}  ·  ${count}`;
           if (sub.fail) { sub.end?.(); sub = null; gap = 0.6; step.text = 'That one got away'; return; }
-          if (sub.done) { sub.end?.(); sub = null; count++; const win = Math.round((s.kind === 'garda' ? 42 : s.kind === 'fire' ? 40 : 22) * Math.pow(0.95, count)); left = clamp(left + win, 0, 180); save.money += EACH[s.kind]; G.sound.play('coin'); G.hud.big(`${count}`, `+${win} seconds  +€${EACH[s.kind]}`, 1.4); step.text = 'Another call is coming in'; gap = 1.3; }
+          if (sub.done) { sub.end?.(); sub = null; count++; const win = Math.round((s.kind === 'garda' ? 42 : s.kind === 'fire' ? 40 : 22) * Math.pow(0.95, count)); left = clamp(left + win, 0, 180); save.money += EACH[s.kind]; G.sound.play('coin'); G.hud.note(`<b>${count}</b> so far. +${win} seconds, +€${EACH[s.kind]}`, 2.4); step.text = 'Another call is coming in'; gap = 1.3; }
         } };
       const job: Job = { id: 'race', name: s.name, icon: '🕑', who: '', look: null, at: [s.x, s.z], pay: 0, hello: [], steps: () => [step] };
       M.special(job, () => this.done(s, count), () => this.done(s, count));

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Build, col } from './build';
 import { clamp, lerp, smooth } from './util';
 import { beasts } from './beasts';
+import { horses } from './horse';
 import head from './folk/folk.json';
 import clips from './folk/motion.json';
 import folkUrl from './folk/folk.bin?url';
@@ -17,7 +18,7 @@ export type Look = { model: Model; top: string; top2?: string; legs: string; ski
 export type Hold = 'fists' | 'hurl' | 'shovel' | 'rake' | 'fork' | 'gun';
 export type Pose = 'down' | 'hit' | 'move' | 'sit' | 'ride' | 'wave' | 'dance' | 'dive' | 'puck' | 'swim' | 'cheer' | 'point' | 'sweep' | 'air' | 'surf' | 'rod' | 'talk';
 /** Somebody to draw. Everything that moves the limbs is worked out from these few numbers. */
-export type Body = { x: number; y: number; z: number; yaw: number; tilt?: number; roll?: number; pace: number; step: number; pose: Pose; t: number; look: Look; hidden?: boolean; /** in a low car: legs stretched out in front */ low?: boolean; hurley?: boolean; /** what is in the hand when hurley is set */ arm?: Hold; /** the height of the ground under what it sits on */ seat?: number; /** how steeply a fishing rod is held, and where the hand on it is */ rod?: number; grip?: THREE.Vector3; aim?: boolean; /** 1 while lying down, falling to 0 as they get up */ up?: number; /** kept by People: where they are in the stride, and how they stood last */ life?: Life };
+export type Body = { x: number; y: number; z: number; yaw: number; tilt?: number; roll?: number; pace: number; step: number; pose: Pose; t: number; look: Look; hidden?: boolean; /** in a low car: legs stretched out in front */ low?: boolean; /** on a horse */ astride?: boolean; hurley?: boolean; /** what is in the hand when hurley is set */ arm?: Hold; /** the height of the ground under what it sits on */ seat?: number; /** how steeply a fishing rod is held, and where the hand on it is */ rod?: number; grip?: THREE.Vector3; aim?: boolean; /** 1 while lying down, falling to 0 as they get up */ up?: number; /** kept by People: where they are in the stride, and how they stood last */ life?: Life };
 type Life = { ph: number; idle: number; pace: number; q: Float32Array; seen: number };
 type Clip = { off: number; n: number; dur: number; loop: number; speed: number };
 
@@ -33,7 +34,7 @@ let folk: ArrayBuffer, motion: Float32Array; const sheet: Record<string, THREE.T
 /** Fetches the bodies, their clothes and the recorded movement. */
 export async function loadFolk() {
   const L = new THREE.TextureLoader(), sheets = Promise.all((head as Part[]).map((p) => L.loadAsync(SHEETS[`./folk/${p.name}.webp`]).then((t) => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true; sheet[p.name] = t; })));
-  const [a, m] = await Promise.all([fetch(folkUrl).then(unpack), fetch(motionUrl).then((r) => r.arrayBuffer()), beasts.load(), sheets]); folk = a.buffer as ArrayBuffer;
+  const [a, m] = await Promise.all([fetch(folkUrl).then(unpack), fetch(motionUrl).then((r) => r.arrayBuffer()), beasts.load(), horses.load(), sheets]); folk = a.buffer as ArrayBuffer;
   motion = new Float32Array(Object.values(C).reduce((s, c) => s + c.n, 0) * ST); let o = 0;
   for (const c of Object.values(C)) { const q = new Int16Array(m, c.off, c.n * ST), base = o; for (let f = 0; f < c.n; f++) { for (let i = 0; i < NB * 4; i++) motion[o + i] = q[f * NB * 4 + i] / 32767; for (let i = 0; i < 3; i++) motion[o + NB * 4 + i] = q[c.n * NB * 4 + f * 3 + i] / 4000; o += ST; } c.off = base; }
 }
@@ -114,7 +115,7 @@ export class People {
     if (b.pose === 'move' && go < 0.98) { const w = (1 - go) * 0.85, sway = Math.sin(life.idle * 0.9) * 0.02; for (const e of SIDES) { aim(J, e.uarm, e.s * (0.17 + sway), -1, -0.05, w); aim(J, e.larm, e.s * 0.07, -1, 0.2, w); aim(J, e.hand, e.s * 0.02, -1, 0.12, w); } }
     switch (b.pose) {
       case 'sit': if (b.seat !== undefined) { /* on a bench, hands resting on the knees */ for (const e of SIDES) { aim(J, e.thigh, e.s * 0.16, -0.05, 1); aim(J, e.calf, e.s * 0.03, -1, e.s * 0.1 + 0.08); aim(J, e.uarm, e.s * 0.2, -0.93, 0.28); aim(J, e.larm, e.s * -0.14, -0.3, 0.94); aim(J, e.hand, e.s * -0.1, -0.35, 1); } break; } for (const e of SIDES) { aim(J, e.thigh, e.s * 0.13, b.low ? 0.16 : -0.04, 1); aim(J, e.calf, e.s * 0.02, b.low ? -0.3 : -0.82, b.low ? 1 : 0.55); aim(J, e.uarm, e.s * 0.22, -0.78, 0.6); aim(J, e.larm, e.s * -0.12, 0.22, 1); aim(J, e.hand, e.s * -0.35, 0.05, 1); } break;
-      case 'ride': for (const e of SIDES) { aim(J, e.thigh, e.s * 0.42, -0.35, 0.85); aim(J, e.calf, e.s * 0.04, -0.95, -0.25); aim(J, e.uarm, e.s * 0.35, -0.6, 0.75); aim(J, e.larm, e.s * 0.02, -0.12, 1); } break;
+      case 'ride': if (b.astride) { /* on a horse: knees out, heels down, hands together over the neck */ for (const e of SIDES) { aim(J, e.thigh, e.s * 0.62, -0.5, 0.62); aim(J, e.calf, e.s * -0.02, -1, -0.22); aim(J, e.uarm, e.s * 0.16, -0.85, 0.42); aim(J, e.larm, e.s * -0.2, -0.05, 1); aim(J, e.hand, e.s * -0.1, -0.1, 1); } break; } for (const e of SIDES) { aim(J, e.thigh, e.s * 0.42, -0.35, 0.85); aim(J, e.calf, e.s * 0.04, -0.95, -0.25); aim(J, e.uarm, e.s * 0.35, -0.6, 0.75); aim(J, e.larm, e.s * 0.02, -0.12, 1); } break;
       case 'talk': { /* one talks with the hands while the others listen */ const on = Math.max(0, Math.min(1, Math.sin(t * 0.55) * 3 + 0.4)), a = Math.sin(t * 3.1) * 0.5 + Math.sin(t * 5.3) * 0.3; aim(J, B.uarmR, -0.24, -0.95, 0.08 + on * 0.24); aim(J, B.larmR, -0.1 + on * (0.16 + a * 0.25), -0.85 + on * (0.95 + a * 0.4), 0.3 + on * 0.6); if (b.look.size < 0.9 || (b.look.top?.length || 0) % 2 || Math.sin(t * 0.21) > 0.3) { aim(J, B.uarmL, 0.2, -0.95, 0.08 + on * 0.16); aim(J, B.larmL, 0.05 - on * 0.15, -0.9 + on * (0.7 - a * 0.3), 0.3 + on * 0.5); } else { /* a hand on the hip */ aim(J, B.uarmL, 0.62, -0.72, -0.3); aim(J, B.larmL, -0.72, -0.5, 0.4); } break; }
       case 'rod': aim(J, B.uarmR, -0.12, -0.93, 0.3); aim(J, B.larmR, 0.32, 0.12 + (b.rod || 0) * 0.25, 0.85); aim(J, B.uarmL, 0.3, -0.85, 0.4); aim(J, B.larmL, -0.5, 0.05, 0.8); break;
       case 'surf': for (const e of SIDES) { const k = Math.sin(this.clock * 2.6 + e.s) * 0.08; aim(J, e.thigh, e.s * 0.5, -0.85, 0.42); aim(J, e.calf, e.s * 0.12, -0.95, -0.36); aim(J, e.uarm, e.s * 0.95, 0.02 + k, 0.25); aim(J, e.larm, e.s * 0.9, 0.12 + k, 0.4); } break;
