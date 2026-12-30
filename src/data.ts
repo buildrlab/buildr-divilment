@@ -1,5 +1,6 @@
 import { onTrack } from './track';
 import { inField } from './field';
+import { inLinks } from './links';
 import { NOTED } from './noted';
 import { settle } from './charlestown';
 import heightUrl from './map/height.bin?url';
@@ -60,7 +61,9 @@ export class World {
   /** Extra solid circles: trees, statues, parked things. */
   /** land with a farm on it, where nothing grows by itself */ keep: { x0: number; z0: number; x1: number; z1: number } = null; /** open ground for a job, as x, z, reach */ greens: [number, number, number][] = [[20910.8, -33694.6, 52], [21193, -34178, 22], [21202, -34203, 17], ...NOTED.filter((q) => q.clear).map((q) => [q.x, q.z, q.clear] as [number, number, number])];
   /** Ground where nothing may grow: the farm, the open ground of a job, and the way on to a ramp and down off it. */
-  kept(x: number, z: number, bare = false) { if (onTrack(x, z) || inField(x, z)) return true; if (!bare && this.grounds.covers(x, z)) return true; const k = this.keep; if (k && x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1) return true; if (this.greens.some((g) => Math.hypot(g[0] - x, g[1] - z) < g[2])) return true; return this.ramps.some((r) => { const X = x - r.x, Z = z - r.z, u = X * r.dx + Z * r.dz; return u > -14 && u < 52 && Math.abs(Z * r.dx - X * r.dz) < 8; }); }
+  /** On the golf links, within a short walk of a fairway: no field walls, trees or beasts there. */
+  private golf(x: number, z: number) { if (!inLinks(x, z)) return false; for (const r of [0, 24, 48]) for (let a = 0; a < (r ? 8 : 1); a++) if (this.cover(x + Math.cos(a * 0.785) * r, z + Math.sin(a * 0.785) * r) === 9) return true; return false; }
+  kept(x: number, z: number, bare = false) { if (this.golf(x, z)) return true; if (onTrack(x, z) || inField(x, z)) return true; if (!bare && this.grounds.covers(x, z)) return true; const k = this.keep; if (k && x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1) return true; if (this.greens.some((g) => Math.hypot(g[0] - x, g[1] - z) < g[2])) return true; return this.ramps.some((r) => { const X = x - r.x, Z = z - r.z, u = X * r.dx + Z * r.dz; return u > -14 && u < 52 && Math.abs(Z * r.dx - X * r.dz) < 8; }); }
   posts = new Hash<{ x: number; z: number; r: number; gone?: boolean; soft?: number; tree?: boolean }>(); smashed: { x: number; z: number; soft: number }[] = [];
 
   /** car parks, pitches, graveyards and walls */ grounds: Grounds;

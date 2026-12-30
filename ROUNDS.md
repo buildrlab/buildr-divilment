@@ -342,3 +342,6 @@ Each line is one pass that fixed or added something a player would notice.
 339. Footpaths are poured concrete in bays, with a groove between each, stains, moss, the odd newer bay or tarred trench, and separate kerbstones. They had a bold brick pattern that no small town here has. Market Square keeps its paving.
 340. Repairs in the road are oblongs that lie along it with a line of tar round them. They were dark squares, all at the same angle whichever way the road went.
 341. Hackney shifts in Tubbercurry and Sligo. People wave you down, get in and tell you what they want: some are late, some have six eggs on their knee, and some want divilment. Tips go by how well you listened.
+342. Grass is drawn from a new, sharper sheet: single blades with a rib down the middle, and seed heads, buttercups, clover and docks where it grows long. It was a coarse tuft repeated everywhere.
+343. The golf links at Rosses Point is open ground with mown fairways, as the map has it. Field walls, trees and cattle had been put across it.
+344. Golf with a hurley on the links: three short holes, a sea wind, sand, sloping greens to putt on, and a picture that follows the ball. The holes themselves are made up; the fairways they lie on are real.

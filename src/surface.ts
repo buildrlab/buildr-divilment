@@ -3,6 +3,7 @@ import colourUrl from './surf/colour.webp?url';
 import slopeUrl from './surf/slope.webp?url';
 import leafUrl from './surf/leaf.webp?url';
 import bladesUrl from './surf/blades.webp?url';
+import swardUrl from './surf/sward.webp?url';
 import roomsUrl from './surf/rooms.webp?url';
 
 /** Photographed materials, in the order they are stacked in the two sheets. */
@@ -24,7 +25,7 @@ const WETTED = `
 vec3 rings(vec2 p){vec2 o=vec2(0.);for(int k=0;k<2;k++){vec2 q=p*(k==0?2.6:3.7)+float(k)*7.3,c=floor(q),f=fract(q)-.5;float r=h1(c+float(k)*19.);if(r<.35)continue;float t=fract(time*1.5+r*13.);f-=(vec2(h1(c+5.),h1(c+11.))-.5)*.45;float d=length(f)+1e-3,w=d-t*.3;o+=f/d*sin(w*70.)*exp(-w*w*900.)*(1.-t);}return vec3(o.x,0.,o.y);}
 vec3 streaks(vec3 p,vec3 v,vec3 n){vec3 r=reflect(v,normalize(mix(vec3(0.,1.,0.),n,.3)));vec2 h=normalize(r.xz+1e-4);float s=0.;for(int i=0;i<10;i++){if(lamps[i].w<=0.)continue;/* most lamps lie to one side of any one spot: leave those out before the costly part */vec3 d=lamps[i].xyz-p;float g=dot(h,d.xz),m=dot(d.xz,d.xz);if(g<=0.||m>4900.||g*g<.97*m)continue;float l=length(d);d/=l;float a=1.-g*inversesqrt(m+1e-4);s+=lamps[i].w*exp(-a*420.)*exp(-abs(r.y-d.y)*5.)*(1.-l/70.);}return vec3(1.,.72,.42)*s*(.12+.88*pow(1.-max(-v.y,0.),4.))*1.3;}
 `;
-export const tex = {} as { colour: THREE.DataArrayTexture; slope: THREE.DataArrayTexture; leaf: THREE.Texture; blades: THREE.Texture; rooms: THREE.Texture };
+export const tex = {} as { colour: THREE.DataArrayTexture; slope: THREE.DataArrayTexture; leaf: THREE.Texture; blades: THREE.Texture; sward: THREE.Texture; rooms: THREE.Texture };
 
 async function stack(url: string, size: number, srgb: boolean) {
   const im = new Image(); im.src = url; await im.decode(); const c = document.createElement('canvas'); c.width = size; c.height = size * 6; const g = c.getContext('2d', { willReadFrequently: true }), data = new Uint8Array(size * size * 4 * COUNT);
@@ -33,7 +34,7 @@ async function stack(url: string, size: number, srgb: boolean) {
 }
 export async function loadSurfaces(small = false) {
   const L2 = new THREE.TextureLoader(), one = (u: string) => L2.loadAsync(u).then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; });
-  [tex.colour, tex.slope, tex.leaf, tex.blades, tex.rooms] = await Promise.all([stack(colourUrl, small ? 256 : 512, true), stack(slopeUrl, 256, false), one(leafUrl), one(bladesUrl), one(roomsUrl)]);
+  [tex.colour, tex.slope, tex.leaf, tex.blades, tex.rooms, tex.sward] = await Promise.all([stack(colourUrl, small ? 256 : 512, true), stack(slopeUrl, 256, false), one(leafUrl), one(bladesUrl), one(roomsUrl), one(swardUrl)]);
 }
 
 const HEAD = `${LAMPS}
