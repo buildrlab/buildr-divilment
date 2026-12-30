@@ -348,3 +348,4 @@ Each line is one pass that fixed or added something a player would notice.
 345. Drivers go round a car that is stopped in their way, and wait first if someone is coming. Beside the ice cream van in Charlestown they had sat behind it for up to a minute.
 346. Hackney faults found on a simulated iPhone: one that burned out stopped the explosion half way and left you driving it, one crash could break all six eggs, and a shift couldn't be started from inside a car.
 347. Sheepdog trials have no time limit on the easy setting, and sheep that have been at it a while start to go the right way by themselves. What people say no longer runs off the side of a phone or over the button.
+348. Shadows more than 19 metres away are drawn in every second picture, and the last step of the picture is cheaper. In Charlestown each picture now needs 1.47 million triangles in 297 goes, from 1.73 million in 355, and looks the same.

@@ -18,7 +18,7 @@ const DAY: [number, THREE.Color, THREE.Color, THREE.Color, number, number][] = [
 export class Sky {
   sun = new SunLight(0xffffff, 3); soft = new THREE.HemisphereLight(0xffffff, 0x6f7a48, 1.6); dome: THREE.Mesh; hour = 10.5; rain = 0; cloud = 0.35; m: THREE.ShaderMaterial; drops: THREE.LineSegments; flash = 0;
   constructor(public scene: THREE.Scene, shadow: number) {
-    scene.fog = new THREE.Fog('#cfe6f2', 200, 2600); scene.add(this.sun, this.soft); const s = this.sun.shadow; this.sun.castShadow = shadow > 0; s.mapSize.set(shadow || 512, shadow || 512); const c = s.camera; c.near = 1; c.far = 170; /* the sharp half of the shadow picture is kept for the ground close by */ Object.defineProperty((s as any)._cascadeSplits, 1, { get: () => 19, set: () => {} }); s.bias = -0.00025; s.normalBias = 0.03; s.radius = 1.4;
+    scene.fog = new THREE.Fog('#cfe6f2', 200, 2600); scene.add(this.sun, this.soft); const s = this.sun.shadow; this.sun.castShadow = shadow > 0; s.mapSize.set(shadow || 512, shadow || 512); const c = s.camera; c.near = 1; c.far = 170; /* the sharp half of the shadow picture is kept for the ground close by */ Object.defineProperty((s as any)._cascadeSplits, 1, { get: () => 19, set: () => {} }); s.bias = -0.00025; s.normalBias = 0.03; s.radius = 1.4; this.spare();
     this.m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { hi: { value: C('#3a88d8') }, lo: { value: C('#cbe5f3') }, sun: { value: new THREE.Vector3() }, sc: { value: C('#fff') }, time: shared.time, cloud: { value: 0.4 }, night: shared.night, lit: { value: 1 }, day: { value: photo.day }, gold: { value: photo.gold }, grey: { value: photo.grey }, mixd: { value: new THREE.Vector3(1, 0, 0) } },
       vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}',
       fragmentShader: `varying vec3 d;uniform vec3 hi,lo,sun,sc;uniform float time,cloud,night,lit;uniform sampler2D day,gold,grey;uniform vec3 mixd;
@@ -36,6 +36,17 @@ gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }` }); this.dome = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 20), this.m); this.dome.frustumCulled = false; this.dome.renderOrder = -10; scene.add(this.dome);
     const N = 1500, p = new Float32Array(N * 6); for (let i = 0; i < N; i++) { const x = (Math.random() - 0.5) * 44, y = Math.random() * 20, z = (Math.random() - 0.5) * 44; p.set([x, y, z, x + 0.035, y + 0.4 + Math.random() * 0.2, z], i * 6); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); this.drops = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#c9dcea', transparent: true, opacity: 0.45 })); this.drops.frustumCulled = false; this.drops.visible = false; scene.add(this.drops);
+  }
+  private armed = false; private skip = false; private seen = new THREE.Vector3(1e9, 0, 0); private looked = new THREE.Vector3(); private ahead = new THREE.Vector3(); /** every shadow drawn afresh in every picture */ thrifty = true;
+  /** Far shadows, past the first 19 m, are half of all the drawing and hardly move, so they are drawn in every second picture and kept for the one between. The renderer asks how many parts of the shadow picture to draw, clears it, and draws them: on a turn off it is told one, and may only clear that one. */
+  private spare() {
+    const s = this.sun.shadow as any, count = s.getViewportCount.bind(s), fit = s.updateMatrices.bind(s), kept = new THREE.Matrix4();
+    s.getViewportCount = () => { if (!this.armed) return count(); this.armed = false; return this.skip ? 1 : count(); };
+    s.updateMatrices = (l: any, c: any) => { if (this.skip) kept.copy(s._matrices[1]); fit(l, c); if (this.skip) { s._matrices[1].copy(kept); this.skip = false; } };
+  }
+  /** Called just before the world is drawn. */
+  ready(gl: THREE.WebGLRenderer, cam: THREE.Camera) {
+    const s = this.sun.shadow as any, m = s.map; this.armed = this.skip = false; if (!this.sun.castShadow || !gl.shadowMap.enabled || !gl.shadowMap.autoUpdate || !m) return; cam.getWorldDirection(this.ahead); const off = this.thrifty && this.seen.x < 1e8 && this.seen.distanceTo(cam.position) < 3 && this.looked.dot(this.ahead) > 0.997; this.armed = true; this.skip = off; m.scissor.set(0, 0, s.mapSize.x, s.mapSize.y); m.scissorTest = off; if (off) this.seen.x = 1e9; else { this.seen.copy(cam.position); this.looked.copy(this.ahead); }
   }
   dir = new THREE.Vector3(); private env: THREE.WebGLRenderTarget; private envAt = [-99, 0]; private pm: THREE.PMREMGenerator; private box = new THREE.Scene();
   /** Takes a new picture of the sky for wet roads, windows and paintwork to reflect. */
