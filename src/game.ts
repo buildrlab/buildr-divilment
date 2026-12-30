@@ -174,6 +174,7 @@ export class Game {
   private skid(x: number, z: number, yaw: number) { this.skidI = (this.skidI + 1) % 260; M.makeRotationY(yaw); M.setPosition(x, this.w.floor(x, z, this.py + 1) + 0.05, z); this.skids.setMatrixAt(this.skidI, M); this.skids.instanceMatrix.needsUpdate = true; }
   private drivers() {
     const b = this.me; if (this.car) { b.pose = this.car.mount || this.car.kind === 'quad' ? 'ride' : 'sit'; b.astride = !!this.car.mount; b.pace = 0; b.low = this.car.S.seat[1] < 0.1; b.tilt = this.car.pitch + (this.car.mount ? 0.12 + this.car.mount.tip : 0); b.roll = this.car.roll; b.hurley = false; this.car.seat(v3); b.x = v3.x; b.y = v3.y; b.z = v3.z; if (this.car.kind !== 'sport' && this.car.kind !== 'spud') /* no room under that roof: legs came out through the floor */ this.people.draw(b); } else { b.tilt = b.roll = 0; if (!this.trials.on) this.people.draw(b); }
+    if (this.car?.rider) { const c = this.car, d: any = (c.rider.b ||= { x: 0, y: 0, z: 0, yaw: 0, pace: 0, step: 0, pose: 'sit', t: 3, look: c.rider.look }); v4.set(-c.S.seat[0], c.S.seat[1], c.S.seat[2]).applyEuler(c.g.rotation).add(c.g.position); d.x = v4.x; d.y = v4.y; d.z = v4.z; d.yaw = c.yaw; d.tilt = c.pitch; d.roll = c.roll; d.low = c.S.seat[1] < 0.1; this.people.draw(d); }
     for (const c of this.traffic.cars) { if (c === this.car || !c.driver?.look || c.kind === 'sport' || c.kind === 'spud' || dist(c.x, c.z, this.px, this.pz) > 48) continue; c.seat(v4); const d: any = (c.driver.b ||= { x: 0, y: 0, z: 0, yaw: 0, pace: 0, step: 0, pose: 'sit', t: Math.random() * 9, look: c.driver.look }); d.x = v4.x; d.y = v4.y; d.z = v4.z; d.yaw = c.yaw; d.pose = c.kind === 'quad' || c.mount ? 'ride' : 'sit'; d.astride = !!c.mount; d.tilt = c.pitch + (c.mount ? 0.16 + c.mount.tip : 0); d.low = c.S.seat[1] < 0.1; this.people.draw(d); }
   }
   private papalT = 0; /** The Popemobile waits outside the terminal at Knock, and people wave when it goes by. */
@@ -212,7 +213,7 @@ export class Game {
   /** Tricks done one after another, with no crash between them, are worth more and more. */
   chain = 0; chainT = 0; private chainSum = 0; private last = ''; private twice = 0;
   reward(t: string, n: number, fuel: number) {
-    /* the same trick over and over is worth no more than the first */ this.twice = t === this.last ? this.twice + 1 : 0; this.last = t; if (this.twice < 3) this.chain = Math.min(10, this.chain + 1); this.chainT = 9; const got = n * Math.max(1, this.chain); this.chainSum += got; save.money += got; keep(); this.fuel = Math.min(1, this.fuel + fuel); this.sound.play('coin'); this.hud.pop(t, `+€${got}`);
+    /* the same trick over and over is worth no more than the first */ this.twice = t === this.last ? this.twice + 1 : 0; this.last = t; if (this.twice < 3) this.chain = Math.min(10, this.chain + 1); this.chainT = 9; const got = n * Math.max(1, this.chain); this.chainSum += got; save.money += got; keep(); this.fuel = Math.min(1, this.fuel + fuel); this.sound.play('coin'); this.hud.pop(t, `+€${got}`); this.missions.event('trick', n, t);
   }
   private chained(c: Car | null, dt: number) {
     if (this.chain && c && this.knock === 0 && this.chainT < 8.7) { if (this.chain > 2) this.hud.pop('Bang!', `×${this.chain} is gone`); this.chain = this.chainSum = 0; this.last = ''; }

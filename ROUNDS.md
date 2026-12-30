@@ -339,3 +339,6 @@ Each line is one pass that fixed or added something a player would notice.
 336. A galloping pony takes off sooner. In 37 gallops at walls and hedges it cleared 9 before and 36 now.
 337. Bran waits on the open pavement across from Nana Bridie. He used to sit in a back yard where nobody would look.
 338. The Jobs page has a button for each kind of game at the top. Some were twelve screens down on a phone. What people say is no longer hidden by the note at the side.
+339. Footpaths are poured concrete in bays, with a groove between each, stains, moss, the odd newer bay or tarred trench, and separate kerbstones. They had a bold brick pattern that no small town here has. Market Square keeps its paving.
+340. Repairs in the road are oblongs that lie along it with a line of tar round them. They were dark squares, all at the same angle whichever way the road went.
+341. Hackney shifts in Tubbercurry and Sligo. People wave you down, get in and tell you what they want: some are late, some have six eggs on their knee, and some want divilment. Tips go by how well you listened.
