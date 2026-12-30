@@ -278,3 +278,6 @@ Each line is one pass that fixed or added something a player would notice.
 275. Go surfing at Strandhill. Catch a wave, steer along its face, cut back, and jump off the top for a spin. Three waves, with a medal at 300, 500 and 700 points.
 276. Grass down the middle of a country lane thins out where the lane ends or meets a road. It used to stop dead at a round grey patch.
 277. The Frees button shows a hurley. It showed a car.
+278. The dual carriageways have steel crash barriers down the middle and where the ground drops away, timber fences at the back of a wide verge, solid yellow lines and concrete bridge walls. They had farm walls hard against the road and nothing between the two sides.
+279. Planes keep their speed when they climb or dive. They used to slow almost to a stop in the air.
+280. Three flying courses, from Knock airport, Strandhill and Sligo harbour. You start in the air and fly through every ring against the clock. Look for the windsocks.

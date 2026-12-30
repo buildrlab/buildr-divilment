@@ -15,6 +15,8 @@ export class Edge {
   private fine() { return (this.cut ??= this.land.level(this)); }
   get pts() { return this.fine().pts; } get at() { return this.fine().at; } get ys() { return this.fine().ys; } /** how much higher each point has to lie so that no ground comes through */ get up() { const c = this.fine(); if (!this.met) { this.met = true; if (this.cls !== 9) for (const [n, i] of [[this.a, 0], [this.b, c.up.length - 1]]) for (const o of this.land.out[n]) if (o.e.cls !== 9 && o.e !== this) { const u = o.e.fine().up0; c.up[i] = Math.max(c.up[i], u[o.e.a === n ? 0 : 1]); } } return c.up; }
   private met = false;
+  /** One side of a dual carriageway. */
+  get dual() { return this.cls <= 1 && !!this.oneway && !this.walk && !this.round && this.w >= 7.4 && (this.len > 60 || /Dual/.test(this.name)); }
   /** A narrow country road, where grass may grow down the middle. */
   get green() { return this.town < 0 && this.w < 5 && this.cls >= 4 && this.cls < 9 && !this.round && !this.bridge; }
 }
@@ -183,6 +185,11 @@ export class World {
   }
   /** How much grass grows down the middle of the small country roads here, from 0 to 1: it comes and goes along the way. */
   tuft(x: number, z: number) { return smooth(0.42, 0.62, noise(x * 0.0042, z * 0.0042) * 0.75 + noise(x * 0.021, z * 0.021) * 0.25); }
+  /** How far to the right of one side of a dual carriageway the middle of the whole road is, and whether the two sides share one barrier. */
+  median(e: Edge, s: number) {
+    const q = this.point(e, s), g = e.oneway > 0 ? 1 : -1, half = e.w / 2; let best = 99, o: Edge = null; for (const r of [6, 10, 14, 20]) { const l = this.roads.at(q.x - q.dz * g * r, q.z + q.dx * g * r); if (l) for (const p of l) { if (p.e === e || !p.e.dual) continue; const X = p.bx - p.ax, Z = p.bz - p.az, L = Math.hypot(X, Z) || 1; if (((X * q.dx + Z * q.dz) / L) * g * (p.e.oneway > 0 ? 1 : -1) > -0.8) continue; const t = ((q.x - p.ax) * X + (q.z - p.az) * Z) / L / L; if (t < -0.05 || t > 1.05) continue; const d = Math.abs((q.x - p.ax) * Z - (q.z - p.az) * X) / L; if (d < best) { best = d; o = p.e; } } }
+    if (!o) return { o: half + 0.7, shared: false, mine: true }; const shared = best < half + o.w / 2 + 3; return { o: shared ? best / 2 : half + 0.7, shared, mine: !shared || e.i < o.i };
+  }
   /** That grass thins out where the road ends or meets others. */
   thin(e: Edge, x: number, z: number) { let f = 1; for (const n of [e.a, e.b]) if (this.out[n].length !== 2) f = Math.min(f, smooth(2.5, 10, Math.hypot(this.nodes[n][0] - x, this.nodes[n][1] - z))); return f; }
   /** The same, for a place on such a road: 0 away from the middle strip and on every other road. */
