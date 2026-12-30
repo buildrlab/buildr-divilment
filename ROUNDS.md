@@ -326,3 +326,8 @@ Each line is one pass that fixed or added something a player would notice.
 323. Sligo Races, from the H on the map: once round against four others, over eight fences, for a medal. Riding without timed leaps came third for the pretend player, good timing came first.
 324. The bridle is fitted to the shape of the horse's head, and the reins lie along its neck to the rider's hands.
 325. In a shift, the count no longer covers what people say.
+326. Bran, a black and white sheepdog, waits at the B in Charlestown. Pat him and he comes along on foot or beside a horse, sits when you stop, and leaps low walls and hedges.
+327. Bran smells golden sliotars. He barks, goes ahead a bit at a time, waits for you, and sits beside the one he found.
+328. Strike a sliotar and Bran fetches it back.
+329. Some people in the towns have a dog on a lead, a beagle or an Alsatian. It trots beside them, sits when they stop, and can be patted.
+330. Car parks on uneven ground are whole. Grass banks used to come up through the tarmac, as at Ballysadare, and some parking lines were painted on grass.

@@ -47,7 +47,7 @@ Playwright). `ROUNDS.md` is the log of improvements.
 - Map: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), through
   [Overture Maps](https://overturemaps.org), under the [ODbL](https://opendatacommons.org/licenses/odbl/). The files in
   `src/map` are made from it by `tools/bake.py` and `tools/grounds.py`.
-- People, horses and farm animals: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) avatars, copyright (c) 2020 Microsoft
+- People, horses, dogs and farm animals: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) avatars, copyright (c) 2020 Microsoft
   (MIT, [licence](public/licences/rocketbox.txt)), fitted by `tools/folk/rocket.py`. The bride is made with
   [MakeHuman](http://www.makehumancommunity.org) (CC0).
 - Skies and the rooms behind windows: [Poly Haven](https://polyhaven.com) (CC0), cut by `tools/skies.py` and `tools/rooms.py`.

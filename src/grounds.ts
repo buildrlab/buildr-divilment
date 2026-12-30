@@ -76,9 +76,17 @@ export function layOut(g: Grounds, key: string, s: Site) {
     const o = R.count; for (const [x, z] of p) R.v(x - ox, w.land(x, z) + up, z - oz, 0, 1, 0, c, x, z);
     for (const [i, j, k] of p.length === 4 && up > 0.05 ? [[0, 1, 2], [0, 2, 3]] : THREE.ShapeUtils.triangulateShape(p.map(([x, z]) => new THREE.Vector2(x, z)), [])) { const cr = (p[j][0] - p[i][0]) * (p[k][1] - p[i][1]) - (p[j][1] - p[i][1]) * (p[k][0] - p[i][0]); if (cr > 0) R.tri(o + i, o + k, o + j); else R.tri(o + i, o + j, o + k); }
   };
-  for (const y of q.yards) { const p: number[][] = []; for (let i = 0; i < y.p.length; i += 2) p.push([y.p[i], y.p[i + 1]]); R.of(y.tar ? L.tar : L.gravel); lay(p, 0.04, y.tar ? TAR : STONE); }
+  /** The same for a wide one: cut finer wherever the ground bends, or a bank would come up through the tarmac. */
+  const drape = (p: number[][], up: number, c: THREE.Color) => {
+    const at = new Map<string, number>(), put = (x: number, z: number) => { const k = x.toFixed(2) + ':' + z.toFixed(2); let i = at.get(k); if (i === undefined) { i = R.count; R.v(x - ox, w.land(x, z) + up, z - oz, 0, 1, 0, c, x, z); at.set(k, i); } return i; };
+    const off = (a: number[], b: number[]) => { const l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (l < 2.4) return 0; const h = (u: number) => w.land(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u), h0 = h(0), h1 = h(1); let e = 0; for (const u of [0.25, 0.5, 0.75]) e = Math.max(e, Math.abs(h(u) - h0 - (h1 - h0) * u)); return e > 0.03 ? l : 0; };
+    const cut = (a: number[], b: number[], d: number[], n: number) => { const e = [off(a, b), off(b, d), off(d, a)], m = Math.max(...e); if (n > 11 || m === 0) { const i = put(a[0], a[1]), j = put(b[0], b[1]), k = put(d[0], d[1]); if ((b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]) > 0) R.tri(i, k, j); else R.tri(i, j, k); return; } const s = e.indexOf(m), [A, B, C] = s === 0 ? [a, b, d] : s === 1 ? [b, d, a] : [d, a, b], M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; cut(A, M, C, n + 1); cut(M, B, C, n + 1); };
+    for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(p.map(([x, z]) => new THREE.Vector2(x, z)), [])) cut(p[i], p[j], p[k], 0);
+  };
+  for (const y of q.yards) { const p: number[][] = []; for (let i = 0; i < y.p.length; i += 2) p.push([y.p[i], y.p[i + 1]]); R.of(y.tar ? L.tar : L.gravel); drape(p, 0.04, y.tar ? TAR : STONE); }
   R.of(L.tar, ON.paint);
   for (const [x, z, yaw] of q.bays) {
+    { /* a space that runs out over the grass isn't painted */ const S = Math.sin(yaw), C = Math.cos(yaw); if ([[-1.1, -2], [1.1, -2], [-1.1, 2], [1.1, 2]].some(([a, o]) => { const X = x + C * a + S * o, Z = z - S * a + C * o; return !g.covers(X, Z) && !w.onRoad(X, Z, 0.5); })) continue; }
     const pick = hash(x * 10 | 0, (z * 10 | 0) + 77); if (pick < 0.055 && !w.onRoad(x, z, 3) && !w.built(x, z, 3)) { // a kerbed bed with a young tree in place of a parking space
       const T = yaw, y = w.land(x, z), X = x - ox, Z = z - oz; N.of(L.slab).block(X, y - 0.25, Z, 2.5, 0.4, 4.7, new THREE.Color(0.42, 0.42, 0.41), T); N.of(L.grass).block(X, y - 0.2, Z, 2.2, 0.39, 4.4, new THREE.Color(0.3, 0.42, 0.2), T); s.young(x, z, 0.62 + pick * 3); w.posts.add(x - 3, z - 3, x + 3, z + 3, { x, z, r: 0.3, tree: true }); continue;
     }
