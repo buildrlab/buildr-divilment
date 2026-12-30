@@ -1,5 +1,6 @@
 /** Plain line drawings for buttons and lists, all on a 24 by 24 square. */
 const P: Record<string, string> = {
+  camera: '<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/>',
   fish: '<path d="M3 12c3-5 9-6.500 14-2l4-3.500v11L17 14c-5 4.500-11 3-14-2zM8 10.800v.1"/>',
   surf: '<path d="M3 18.5c2 0 2-1.4 4.5-1.4s2.5 1.4 4.5 1.4 2-1.4 4.5-1.4 2.500 1.4 4.5 1.4M3 14c1-6 5.500-9.500 11-8.500-3 1-3.500 4-1.500 5.500 1.800 1.300 4 .8 5-.5"/>',
   car: '<path d="M3 16v-3.5l2.2-.8L7.4 8h8l3 3.6 2.6.9V16h-2"/><path d="M9 16h6M11.4 8v3.6M5.6 11.7h12.6"/><circle cx="7" cy="16.4" r="1.9"/><circle cx="17" cy="16.4" r="1.9"/>',

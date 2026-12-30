@@ -296,3 +296,10 @@ Each line is one pass that fixed or added something a player would notice.
 293. Money buys something: engine, tyres, boost and bodywork in the Garage, three steps of each. Until now it could only be lost in fines.
 294. The pause page shows how much of the whole game is done, with ranks from Blow-in to Pure legend, and money for each step up.
 295. Cows that get behind the pen walk round to the gate if nobody brings them. They could be stuck there for good, and the job never ended.
+296. Raised stone walls no longer show thin white cracks where one length meets the next.
+297. Benbulben and Knocknarea stand out on a clear day, with gullies down their sides. Steep hillsides were painted nearly white, and Benbulben was lost in haze from Rosses Point.
+298. A camera on the pause page: look around, come closer, or turn it on yourself, then save or share the picture.
+299. Twelve sights to collect on postcards, each worth money and counted in the score.
+300. Sligo Abbey is a stone ruin on its real outline, with a tower, a great window and a cloister to walk through. It had been drawn as a tin shop. Heights are guessed.
+301. The popemobile stands at Knock airport again. Outside its own job it vanished as soon as it appeared.
+302. Tubbercurry's bandstand stands on open grass. It was stuck in the back of a house.

@@ -55,7 +55,7 @@ export class World {
   /** the bends of the kerbs, by junction */ bends = new Map<number, Corner[]>();
   roads = new Hash<Piece>((x, z) => this.wake(x, z)); bricks = new Hash<Building>((x, z) => this.wake(x, z)); decks = new Hash<Piece>((x, z) => this.wake(x, z)); /** drives and yards laid round houses: nothing grows there */ laid = new Hash<{ ax: number; az: number; bx: number; bz: number; r: number }>(); ramps: Ramp[] = [];
   /** Extra solid circles: trees, statues, parked things. */
-  /** land with a farm on it, where nothing grows by itself */ keep: { x0: number; z0: number; x1: number; z1: number } = null; /** open ground for a job, as x, z, reach */ greens: [number, number, number][] = [[20910.8, -33694.6, 52]];
+  /** land with a farm on it, where nothing grows by itself */ keep: { x0: number; z0: number; x1: number; z1: number } = null; /** open ground for a job, as x, z, reach */ greens: [number, number, number][] = [[20910.8, -33694.6, 52], [21193, -34178, 22], [21202, -34203, 17]];
   /** Ground where nothing may grow: the farm, the open ground of a job, and the way on to a ramp and down off it. */
   kept(x: number, z: number, bare = false) { if (!bare && this.grounds.covers(x, z)) return true; const k = this.keep; if (k && x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1) return true; if (this.greens.some((g) => Math.hypot(g[0] - x, g[1] - z) < g[2])) return true; return this.ramps.some((r) => { const X = x - r.x, Z = z - r.z, u = X * r.dx + Z * r.dz; return u > -14 && u < 52 && Math.abs(Z * r.dx - X * r.dz) < 8; }); }
   posts = new Hash<{ x: number; z: number; r: number; gone?: boolean; soft?: number; tree?: boolean }>(); smashed: { x: number; z: number; soft: number }[] = [];
@@ -93,7 +93,7 @@ export class World {
       const p = this.plans[i], F = this.facts; let a = 0, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
       for (let k = 0; k < p.length; k += 2) { const l = (k + 2) % p.length; a += p[k] * p[l + 1] - p[l] * p[k + 1]; x0 = Math.min(x0, p[k]); x1 = Math.max(x1, p[k]); z0 = Math.min(z0, p[k + 1]); z1 = Math.max(z1, p[k + 1]); }
       const b = { i, kind: F.k[i], h: F.h[i] / 4, floors: F.f[i], name: F.names[F.n[i]], p, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2, area: Math.abs(a) / 2 };
-      this.buildings[i] = b; this.bricks.add(x0 - 3, z0 - 3, x1 + 3, z1 + 3, b); for (const f of this.fresh) f(b);
+      /* the abbey in Sligo has no roof: src/abbey.ts builds its walls, and people can walk in */ if (b.name === 'Sligo Abbey' && b.area > 600) { b.kind = 9; this.buildings[i] = b; continue; } this.buildings[i] = b; this.bricks.add(x0 - 3, z0 - 3, x1 + 3, z1 + 3, b); for (const f of this.fresh) f(b);
     }
     for (const i of this.roadIn[k] || []) if (!this.laidE.has(i)) {
       this.laidE.add(i); const e = this.edges[i], p = e.pts, m = e.w / 2 + 3, M = e.w / 2 + 2, ys = e.ys;
@@ -219,12 +219,14 @@ export class World {
   /** Pushes a circle out of walls and posts. With `smash`, field walls and hedges give way instead. Gives back the push, or null when nothing was touched. */
   push(x: number, z: number, r: number, y = -1e9, smash = false) { const a = this.shove(x, z, r, y, smash); if (y < -1e8) return a; const b = this.hem(x + (a ? a.x : 0), z + (a ? a.z : 0), r, y); return a && b ? { x: a.x + b.x, z: a.z + b.z } : a || b; }
   /** The walls along bridges and raised streets, put in as they are drawn. */
-  rails = new Hash<{ ax: number; az: number; bx: number; bz: number; y: number }>(); private railed = new Set<string>();
-  rail(id: string, ax: number, az: number, bx: number, bz: number, y: number) { if (this.railed.has(id)) return; this.railed.add(id); this.rails.add(Math.min(ax, bx) - 2, Math.min(az, bz) - 2, Math.max(ax, bx) + 2, Math.max(az, bz) + 2, { ax, az, bx, bz, y }); }
+  rails = new Hash<{ ax: number; az: number; bx: number; bz: number; y: number; h: number }>(); private railed = new Set<string>();
+  rail(id: string, ax: number, az: number, bx: number, bz: number, y: number, h = 0.95) { if (this.railed.has(id)) return; this.railed.add(id); this.rails.add(Math.min(ax, bx) - 2, Math.min(az, bz) - 2, Math.max(ax, bx) + 2, Math.max(az, bz) + 2, { ax, az, bx, bz, y, h }); }
+  /** Is there a wall here, taller than a person, that would hide whoever is behind it? */
+  hides(x: number, z: number, y: number) { const l = this.rails.at(x, z); return !!l && l.some((q) => { if (q.h < 1.5 || y > q.y + q.h || y < q.y - 1) return false; const dx = q.bx - q.ax, dz = q.bz - q.az, t = clamp(((x - q.ax) * dx + (z - q.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1); return Math.hypot(x - q.ax - dx * t, z - q.az - dz * t) < 0.75; }); }
   /** Keeps a circle on its own side of those walls. Whoever jumps higher than the wall goes over, and whoever is below the road goes under. */
   private hem(x: number, z: number, r: number, y: number) {
     let ox = 0, oz = 0, hit = false; const l = this.rails.at(x, z);
-    if (l) for (const q of l) { if (y > q.y + 0.95 || y < q.y - 0.9) continue; const px = x + ox, pz = z + oz, dx = q.bx - q.ax, dz = q.bz - q.az, t = clamp(((px - q.ax) * dx + (pz - q.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1), ex = px - q.ax - dx * t, ez = pz - q.az - dz * t, d = Math.hypot(ex, ez) || 1e-6, m = r + 0.18 - d; if (m > 0) { ox += (ex / d) * m; oz += (ez / d) * m; hit = true; } }
+    if (l) for (const q of l) { if (y > q.y + q.h || y < q.y - 0.9) continue; const px = x + ox, pz = z + oz, dx = q.bx - q.ax, dz = q.bz - q.az, t = clamp(((px - q.ax) * dx + (pz - q.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1), ex = px - q.ax - dx * t, ez = pz - q.az - dz * t, d = Math.hypot(ex, ez) || 1e-6, m = r + (q.h > 1.5 ? 0.48 : 0.18) - d; if (m > 0) { ox += (ex / d) * m; oz += (ez / d) * m; hit = true; } }
     return hit ? { x: ox, z: oz } : null;
   }
   private shove(x: number, z: number, r: number, y: number, smash = false) {
