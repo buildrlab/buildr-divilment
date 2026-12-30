@@ -40,6 +40,7 @@ export class Sound {
   play(n: string, v = 1, p = 1) {
     if (!this.c || this.c.state !== 'running') return; const t = this.c.currentTime + 0.005, T = (ty: OscillatorType, f: number, d: number, vol: number, o: any = {}, at = 0) => this.tone(ty, f * p, t + at, d, vol * v, o), H = (d: number, vol: number, ty: BiquadFilterType, f: number, at = 0, q = 0.7) => this.hiss(t + at, d, vol * v, ty, f, q);
     switch (n) {
+      case 'alarm': T('square', 700, 0.2, 0.1, { lp: 2400 }); T('square', 880, 0.2, 0.1, { lp: 2400 }, 0.2); break;
       case 'horn': T('square', 415, 0.34, 0.12, { lp: 1900 }); T('square', 523, 0.34, 0.12, { lp: 1900 }); break; case 'moohorn': T('sawtooth', 150, 0.8, 0.22, { lp: 900, to: 118 }); break;
       case 'jingle': [0, 4, 7, 12, 7, 12, 16].forEach((s, i) => T('sine', hz(76 + s), 0.3, 0.16, {}, i * 0.13)); break;
       case 'crash': H(0.25, 0.5, 'lowpass', 1300); T('sine', 130, 0.18, 0.4, { to: 50 }); T('triangle', 620, 0.09, 0.12, { to: 300 }, 0.02); break; case 'clang': T('triangle', 880, 0.35, 0.2); T('sine', 1330, 0.3, 0.12); H(0.08, 0.3, 'highpass', 2500); break; case 'bump': H(0.12, 0.25, 'lowpass', 700); T('sine', 95, 0.12, 0.3, { to: 55 }); break;

@@ -331,3 +331,6 @@ Each line is one pass that fixed or added something a player would notice.
 328. Strike a sliotar and Bran fetches it back.
 329. Some people in the towns have a dog on a lead, a beagle or an Alsatian. It trots beside them, sits when they stop, and can be patted.
 330. Car parks on uneven ground are whole. Grass banks used to come up through the tarmac, as at Ballysadare, and some parking lines were painted on grass.
+331. Cars stand along the kerbs of the town streets, half up on the path as they do in life, and people step round them. The streets were nearly empty. They are cleared for the popemobile, the van chase and the wedding.
+332. A parked car that is bumped sets off its alarm, lights flashing, and whoever is near may have a word.
+333. Bran sits beside you, not in front of the picture.
