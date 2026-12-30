@@ -81,3 +81,6 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 
 #speed.pony #boost{visibility:hidden}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.chips .bt{font-size:15px;padding:7px 11px;min-height:36px;width:auto;margin:0}
+/* golf: clear of the flag on the skyline when held sideways, and of the name under the little map when held upright */
+#meter.golf #mbox{top:-10px}#meter.golf #mlabel{font-size:22px;margin-bottom:4px}#meter.golf #mwind{margin-top:3px}
+@media (orientation:portrait){#meter.golf #mbox{top:58px}}
