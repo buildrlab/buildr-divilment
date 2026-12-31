@@ -1,11 +1,13 @@
 import * as THREE from 'three';
+/** The longest edge of a card, in metres, and the card itself. */
+export const CARD = 8; const CORNERS = new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]), 3), TWO = new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1);
 /** Collects triangles, then turns them into one mesh, so a whole street is one draw. */
 export class Build {
   p: number[] = []; n: number[] = []; c: number[] = []; u: number[] = []; ix: number[] = []; f: number[] = []; /** what the next corners are made of: layer, what is on it, width of a bay (24ths of a metre), a number of its own */ k: number[] = [0, 0, 0, 0];
   get count() { return this.p.length / 3; }
   v(x: number, y: number, z: number, nx: number, ny: number, nz: number, c: THREE.Color, u = 0, v = 0) { this.p.push(x, y, z); this.n.push(nx, ny, nz); this.c.push(c.r, c.g, c.b); this.u.push(u, v); this.f.push(this.k[0], this.k[1], this.k[2], this.k[3]); return this.count - 1; }
   /** Triangles that only matter close up are kept apart: they come last, so that a far mesh can stop short of them. */
-  fine = false; ix2: number[] = []; /** leaves that only matter close up are marked, so that they can fade in */ fades = false;
+  fine = false; ix2: number[] = [];
   tri(a: number, b: number, c: number) { (this.fine ? this.ix2 : this.ix).push(a, b, c); }
   /** Four corners, anticlockwise seen from the front. */
   quad(a: number[], b: number[], c: number[], d: number[], col: THREE.Color, uv = [0, 0, 1, 1], col2 = col) {
@@ -34,22 +36,29 @@ export class Build {
     for (let i = 0; i < P.count; i++) { V.fromBufferAttribute(P as any, i); const c = typeof col === 'function' ? col(V.x, V.y, V.z) : col; V.applyMatrix4(m); W.fromBufferAttribute(N as any, i).applyMatrix3(nm).normalize(); this.v(V.x, V.y, V.z, W.x, W.y, W.z, c, V.x + V.z, V.y); }
     if (g.index) for (let i = 0; i < g.index.count; i++) this.ix.push(o + g.index.getX(i)); else for (let i = 0; i < P.count; i++) this.ix.push(o + i);
   }
-  /** The same mesh in four quarters of a square, so that only the near ones need all their triangles. They share their corners. */
-  quarters(size: number) {
-    if (!this.count) return []; const whole = this.geo(), h = size / 2, out: THREE.BufferGeometry[] = [];
-    const sort = (ix: number[]) => { const q: number[][] = [[], [], [], []]; for (let i = 0; i < ix.length; i += 3) { const v = ix[i] * 3; q[(this.p[v] > h ? 1 : 0) + (this.p[v + 2] > h ? 2 : 0)].push(ix[i], ix[i + 1], ix[i + 2]); } return q; }, A = sort(this.ix), B = sort(this.ix2);
-    for (let k = 0; k < 4; k++) { const ix = A[k].concat(B[k]); if (!ix.length) continue; const g = new THREE.BufferGeometry(); for (const n in whole.attributes) g.setAttribute(n, whole.attributes[n]); g.setIndex(this.count > 65535 ? new THREE.Uint32BufferAttribute(ix, 1) : new THREE.Uint16BufferAttribute(ix, 1)); g.userData.core = A[k].length; const b = new THREE.Box3(), v = new THREE.Vector3(); for (const i of ix) b.expandByPoint(v.set(this.p[i * 3], this.p[i * 3 + 1], this.p[i * 3 + 2])); g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); out.push(g); }
+  /** Leaves, in four quarters of a square, so that only the near ones need all of theirs. Every spray is a flat card, kept as one record of 40 bytes (a corner, two edges, how it faces, its colour and its part of the picture), not as four corners and six indices. Those that only matter close up come last. */
+  cards(size: number) {
+    const h = size / 2, sort = (ix: number[]) => { const q: number[][] = [[], [], [], []]; for (let i = 0; i < ix.length; i += 6) { const v = ix[i] * 3; q[(this.p[v] > h ? 1 : 0) + (this.p[v + 2] > h ? 2 : 0)].push(ix[i]); } return q; }, A = sort(this.ix), B = sort(this.ix2), out: THREE.InstancedBufferGeometry[] = [], P = this.p, U = this.u, C = this.c, byte = (v: number) => Math.max(0, Math.min(255, Math.round(v * 255)));
+    const way = (a: number, b: number) => { const x = U[b * 2] - U[a * 2], y = U[b * 2 + 1] - U[a * 2 + 1]; return Math.abs(x) > 0.25 && Math.abs(y) < 0.25 ? (x > 0 ? 0 : 1) : y > 0 ? 2 : 3; };
+    for (let k = 0; k < 4; k++) {
+      const l = A[k].concat(B[k]), n = l.length; if (!n) continue; const O = new Float32Array(n * 3), E = new Int16Array(n * 4), F = new Int16Array(n * 4), N = new Int8Array(n * 4), D = new Uint8Array(n * 4).fill(255), T = new Uint8Array(n * 4), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+      for (let i = 0; i < n; i++) { const o = l[i], b = o + 1, d = o + 3, i3 = i * 3, i4 = i * 4; for (let c = 0; c < 3; c++) { const p = P[o * 3 + c], e = P[b * 3 + c] - p, f = P[d * 3 + c] - p; O[i3 + c] = p; E[i4 + c] = Math.round((e / CARD) * 32767); F[i4 + c] = Math.round((f / CARD) * 32767); N[i4 + c] = Math.round(this.n[o * 3 + c] * 127); D[i4 + c] = byte(C[o * 3 + c]); lo[c] = Math.min(lo[c], p, p + e, p + f, p + e + f); hi[c] = Math.max(hi[c], p, p + e, p + f, p + e + f); }
+        /* how much lighter it is at its top edge */ E[i4 + 3] = Math.round((Math.min(4, C[d * 3 + 1] / (C[o * 3 + 1] || 1)) / 4) * 32767); /* how far it stirs, and less than nothing for the small ones */ F[i4 + 3] = Math.round(((this.f[o * 4 + 3] + 1) / 256) * 32767) * (i < A[k].length ? 1 : -1); T[i4] = Math.round(U[o * 2] * 2); T[i4 + 1] = Math.round(U[o * 2 + 1] * 2); T[i4 + 2] = way(o, b); T[i4 + 3] = way(o, d); }
+      const g = new THREE.InstancedBufferGeometry(), put = (name: string, a: any, s: number, norm: boolean) => g.setAttribute(name, new THREE.InstancedBufferAttribute(a, s, norm)); g.setAttribute('position', CORNERS); g.setIndex(TWO); put('at', O, 3, false); put('eu', E, 4, true); put('ev', F, 4, true); put('normal', N, 4, true); put('color', D, 4, true); put('part', T, 4, false); g.instanceCount = n; g.userData.cards = [A[k].length, n];
+      g.boundingSphere = new THREE.Box3(new THREE.Vector3(...lo), new THREE.Vector3(...hi)).getBoundingSphere(new THREE.Sphere()); out.push(g);
+    }
     return out;
   }
   geo() {
-    if (this.fades) for (const i of this.ix2) this.f[i * 4] = 255;
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(this.n.map((v) => Math.round(v * 127))), 3, true));
-    g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(this.c.map((v) => Math.max(0, Math.min(255, Math.round(v * 255))))), 3, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('fa', new THREE.BufferAttribute(new Uint8Array(this.f), 4));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(four(new Int8Array(this.p.length / 3 * 4), this.n, (v) => Math.round(v * 127)), 4, true));
+    g.setAttribute('color', new THREE.BufferAttribute(four(new Uint8Array(this.p.length / 3 * 4).fill(255), this.c, (v) => Math.max(0, Math.min(255, Math.round(v * 255)))), 4, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('fa', new THREE.BufferAttribute(new Uint8Array(this.f), 4));
     const all = this.ix2.length ? this.ix.concat(this.ix2) : this.ix; if (this.ix2.length) g.userData.core = this.ix.length; g.setIndex(this.count > 65535 ? new THREE.Uint32BufferAttribute(all, 1) : new THREE.Uint16BufferAttribute(all, 1)); g.computeBoundingSphere(); return g;
   }
 }
+/** Three values to a corner, and a fourth left alone: a phone's graphics chip wants every corner on a boundary of four bytes, and keeps a second copy of any that isn't. */
+function four<T extends Int8Array | Uint8Array>(to: T, from: number[], f: (v: number) => number) { for (let i = 0, j = 0; i < from.length; i += 3, j += 4) { to[j] = f(from[i]); to[j + 1] = f(from[i + 1]); to[j + 2] = f(from[i + 2]); } return to; }
 export const col = (h: number | string) => new THREE.Color(h as any);
 
 /** Once a shape is on the graphics chip, the browser's own copy of it is only taking up memory. */
 const gone = function (this: any) { this.array = null; };
-export function lean(g: THREE.BufferGeometry) { if (!g.boundingSphere) g.computeBoundingSphere(); for (const n in g.attributes) (g.attributes[n] as THREE.BufferAttribute).onUpload(gone); g.index?.onUpload(gone); return g; }
+export function lean(g: THREE.BufferGeometry) { if (!g.boundingSphere) g.computeBoundingSphere(); for (const n in g.attributes) if (g.attributes[n] !== CORNERS) (g.attributes[n] as THREE.BufferAttribute).onUpload(gone); if (g.index !== TWO) g.index?.onUpload(gone); return g; }
