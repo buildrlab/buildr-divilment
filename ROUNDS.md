@@ -413,3 +413,4 @@ Each line is one pass that fixed or added something a player would notice.
 410. Driving is nearer the real thing: brakes take 18 m from 97 km/h where they took 13, cars take longer to get up to speed, bends need slowing for, and wet roads and grass have less grip.
 411. The arrows lead round walls and through field gates, and a car shut in behind a wall is put back on the road.
 412. For newcomers: how to drive is shown in the first tractor, the gold mark of the next job is drawn on top of the others, and no car parks in front of whoever has a job to give.
+413. Murray's lets you in from anywhere along its front, not only within 2 m of the painted door, or if you just walk at the door. It also opens in the middle of a job, which waits as it was until you come out; before, the door did nothing and never said why. Near it, the game says how to get in.
