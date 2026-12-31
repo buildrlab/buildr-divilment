@@ -46,7 +46,11 @@ if(kd<.5){float s=9.;if(vP.z<-1.44&&vP.y>.5)s=abs(a-.655);if(a<.655&&vPN.y>.5)s=
 diffuseColor.rgb=base;diffuseColor.rgb*=mix(.5,1.,smoothstep(.12,.5,vP.y+(livery<-.5?1.:0.)));`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=kd<.5?.2:kd<1.5?.86:kd<2.5?.22:kd<3.5?.2:kd<6.5?.1:.62;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=((kd>2.5&&kd<3.5)?.95:(kd>3.5&&kd<4.5)?.7:0.);')
-      .replace('#include <emissivemap_fragment>', 'if(livery<1.5){if(kd>3.5&&kd<4.5)totalEmissiveRadiance+=vec3(1.,.93,.78)*(night*2.6);if(kd>4.5&&kd<5.5)totalEmissiveRadiance+=vec3(.9,.03,.015)*(.06+night*1.3)*redLamp;}' + GLOW);
+      .replace('#include <emissivemap_fragment>', 'if(livery<1.5){if(kd>3.5&&kd<4.5)totalEmissiveRadiance+=vec3(1.,.93,.78)*(night*2.6);if(kd>4.5&&kd<5.5)totalEmissiveRadiance+=vec3(.9,.03,.015)*(.06+night*1.3)*redLamp;}' + GLOW)
+      /* lacquer: the sky lies in it, faint head on and strong along the side */.replace('#include <opaque_fragment>', `#if defined(USE_ENVMAP)&&defined(STANDARD)
+if((kd<.5||kd>7.5)&&livery<1.5){vec3 V=normalize(vViewPosition);float nv=clamp(dot(normal,V),0.,1.);outgoingLight+=getIBLRadiance(V,normal,.04)*(.07+.55*pow(1.-nv,4.))*SHINE;}
+#endif
+#include <opaque_fragment>`.replace('SHINE', wounds ? '(1.-raw)*(1.-burn)' : '1.'));
   };
   if (wounds) { const was = m.onBeforeCompile; m.onBeforeCompile = (q, r) => { was.call(m, q, r);
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\n' + DENT_V).replace('vP=position;', 'vP=position;vHurt=dentIn(position,transformed);');
@@ -65,7 +69,11 @@ if(vHurt>.01){vec3 fn=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
 /** Is this the painted surface of a vehicle that has no marks on it yet? */
 export const isCoat = (m: THREE.Material) => m.userData.livery !== undefined && !m.userData.hurt && m.userData.livery.value >= 0;
 export const hurtCoat = (m: THREE.Material, w: Wounds) => metal(m.userData.colour, m.userData.livery.value, w);
-const glass = new THREE.MeshStandardMaterial({ color: '#10161a', transparent: true, opacity: 0.66, roughness: 0.04, metalness: 0, envMapIntensity: 1.7, side: THREE.DoubleSide, depthWrite: false }); export { glass as fleetGlass };
+const glass = new THREE.MeshStandardMaterial({ color: '#10161a', transparent: true, opacity: 0.66, roughness: 0.04, metalness: 0, envMapIntensity: 3.2, side: THREE.DoubleSide, depthWrite: false }); export { glass as fleetGlass };
+glass.onBeforeCompile = (q) => { q.fragmentShader = q.fragmentShader.replace('#include <opaque_fragment>', `#ifdef USE_ENVMAP
+{vec3 V=normalize(vViewPosition);float nv=clamp(abs(dot(normal,V)),0.,1.);outgoingLight+=getIBLRadiance(V,normal,.02)*(.045+.3*pow(1.-nv,4.));}
+#endif
+#include <opaque_fragment>`); };
 /** A window that has been hit: cracks running out from the blow, then holes with a jagged edge, then nothing. */
 export function hurtGlass(w: Wounds) {
   const m = glass.clone(); m.onBeforeCompile = (q) => { wound(q, w);
@@ -119,6 +127,9 @@ function simpler(kind: string, rad: number, base: number, goal: number, back: nu
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('dye', new THREE.Float32BufferAttribute(D, 4)); g.setIndex(X); return g;
 }
 export const roughMat = metal('#ffffff', 2);
+/** The dark patch under a vehicle, where no light from the sky gets in: without it a car seems to hover. */
+const patchGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), patchMat = (() => { const W = 32, H = 64, d = new Uint8Array(W * H * 4); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const u = 1 - Math.abs((x + 0.5) / W * 2 - 1), v = 1 - Math.abs((y + 0.5) / H * 2 - 1), f = (q: number, e: number) => { const t = Math.min(1, q / e); return t * t * (3 - 2 * t); }; d[(y * W + x) * 4 + 3] = 255 * f(u, 0.5) * f(v, 0.3); } const t = new THREE.DataTexture(d, W, H); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return new THREE.MeshBasicMaterial({ map: t, color: '#000000', transparent: true, opacity: 0.72, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }); })();
+export function patch(wid: number, len: number) { const m = new THREE.Mesh(patchGeo, patchMat); m.scale.set(wid + 0.55, 1, len + 0.5); m.position.y = 0.02; m.renderOrder = -1; return m; }
 /** Puts the lights of a vehicle on, or off when it is parked. */
 export function lights(tip: THREE.Object3D, colour: string, on: boolean) { const a = coats.get(colour + 0), b = coat(colour, 2); tip.traverse((o) => { const m = o as THREE.Mesh, d = (m.material as THREE.Material)?.userData; if (d?.hurt) d.livery.value = on ? 0 : 2; else if (a && m.material === (on ? b : a)) m.material = on ? a : b; }); }
 /** Makes the plain shapes one at a time while the title is up, so that nothing waits for them after Play. */

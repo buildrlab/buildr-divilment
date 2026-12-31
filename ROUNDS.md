@@ -354,6 +354,13 @@ Each line is one pass that fixed or added something a player would notice.
 351. The car you are given has real tail lamps, with amber and white parts and ribs, and seams round its boot lid and fuel flap. White paint keeps its shape in the sun.
 352. Road bowling at Curry: throw an iron ball 483 metres down a bog road in as few throws as you can, and spin it left or right round the bends. The road is a real one; bowling on it is made up.
 353. On phones the soft light and the glow are drawn in eight steps instead of eleven, and look the same by day and by night.
-354. Less memory: each spray of leaves is one record of 40 bytes in place of four corners and six indices. In Charlestown the leaves went from 225 to 67 MB and all shapes together from 410 to 265 MB, and pictures from before and after match.
+354. Less memory: each spray of leaves is one record of 40 bytes in place of four corners and six indices. In Charlestown the leaves went from 225 to 67 MB and all shapes together from 410 to 265 MB at the finest setting (106 to 67 MB on a simulated iPhone), and pictures from before and after match.
 355. Every house's drive now runs right up to the road, with an opening in the hedge or wall. Many had stopped short behind a hedge.
 356. Road bowling, after a trial on a simulated iPhone: the score no longer runs into the money when the phone is upright, a good throw goes further so that five can win gold, and the title keeps off the flags.
+357. Less memory again: the shadow picture takes 24 MB in place of 64, and a photographed sky that isn't showing is given back (32 MB by day). Shadows look the same.
+358. Car paint and windows reflect the sky, faintly from above and strongly along the side, where they had looked like plain plastic.
+359. A soft dark patch lies under every car, so that it stands on the road and no longer seems to hover.
+360. Clumps of leaves seen from the side had smeared into streaks. Those are left out now, close by and far off.
+361. The camera behind a car sits a little lower.
+362. The grass down the middle of lanes is dull and patchy like the ground beside it, not bright lime.
+363. Road bowling: the road at the finish is there from the first moment it is shown.
