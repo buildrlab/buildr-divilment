@@ -391,3 +391,4 @@ Each line is one pass that fixed or added something a player would notice.
 388. The wet sand and the shallows at the strands are wet-sand brown, where a yellow band showed, and the sheet of water that runs up the beach no longer ends in a straight line.
 389. If an iPhone slides the page sideways after it is turned, the game slides it back, so buttons answer where they are drawn.
 390. In the derby one tap gives one carrot, the clock starts from nought, and the countdown can be read against the banner.
+391. Murray's Bar on the square is now the pub you can walk into, with the 2001 team picture and Ray Lenehan's photograph on its walls.
