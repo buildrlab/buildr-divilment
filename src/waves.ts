@@ -11,7 +11,7 @@ const ns = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y
 /** Waves that roll in, break and run up the sand, on the beaches near the player. The sea itself is one flat sheet; these are laid over it. */
 export class Waves {
   mesh: THREE.Mesh; private map: THREE.DataTexture; private data = new Uint16Array(N * N * 4); private x = 1e9; private z = 1e9; private at = { value: new THREE.Vector3() }; private far = new Float32Array(N * N); private any = false; private F = [0, 1, 2].map(() => new Float32Array(N * N)); private lift = { value: 1 }; /** how big the waves should be: they grow a little while somebody is surfing */ want = 1;
-  constructor(private w: World, scene: THREE.Object3D, sea: THREE.ShaderMaterial) {
+  constructor(private w: World, scene: THREE.Object3D, private sea: THREE.ShaderMaterial) {
     this.map = new THREE.DataTexture(this.data, N, N, THREE.RGBAFormat, THREE.HalfFloatType); this.map.minFilter = this.map.magFilter = THREE.LinearFilter;
     const g = new THREE.PlaneGeometry(HALF * 2, HALF * 2, (HALF * 2) / FINE, (HALF * 2) / FINE).rotateX(-Math.PI / 2), u = sea.uniforms;
     const LIB = `uniform sampler2D coast;uniform vec3 at;uniform float time,lift;
@@ -49,7 +49,7 @@ foam*=smoothstep(.0,.08,foam);col=mix(col,vec3(.80,.84,.85)*lum*(.62+.45*lit)*(.
 #include <colorspace_fragment>
 #include <fog_fragment>
 }` });
-    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 2; this.mesh.visible = false; scene.add(this.mesh);
+    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 2; this.mesh.visible = false; scene.add(this.mesh); sea.uniforms.coast = { value: this.map }; sea.uniforms.at = this.at;
   }
   /** The same sums as in the picture: metres out from the edge of the sea, height of the land, strength of the swell. */
   feel(x: number, z: number) { const a = this.at.value, u = Math.min(N - 1.001, Math.max(0, (x - a.x) / CELL + N / 2 - 0.5)), v = Math.min(N - 1.001, Math.max(0, (z - a.y) / CELL + N / 2 - 0.5)), i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, k = j * N + i, at = (m: Float32Array) => (m[k] * (1 - f) + m[k + 1] * f) * (1 - g) + (m[k + N] * (1 - f) + m[k + N + 1] * f) * g; return { s: at(this.F[0]), h: at(this.F[1]), c: at(this.F[2]) }; }
@@ -57,8 +57,8 @@ foam*=smoothstep(.0,.08,foam);col=mix(col,vec3(.80,.84,.85)*lum*(.62+.45*lit)*(.
   height(x: number, z: number) { const c = this.feel(x, z), s = c.s, u = this.phase(x, z, s), f = u - Math.floor(u), o = (((Math.floor(u) % 64) + 64) % 64) * 7.3, big = (0.45 + 0.75 * ns(x * 0.018 + o, z * 0.018 + o)) * c.c, near = st(1, 24, s) * 0.75 + 0.25 * st(0, 3, s); return Math.max(0.02 + st(0.38, 0.5, f) * Math.pow(1 - st(0.5, 1, f), 1.7) * big * near * (1 - st(62, 104, s)) * 1.35 * this.lift.value, s < 4 ? c.h + 0.06 : -1); }
   update(x: number, z: number) {
     this.lift.value += (this.want - this.lift.value) * 0.02;
-    if (z > -31000 || x > 17500) { this.mesh.visible = false; return; }
-    if (Math.hypot(x - this.x, z - this.z) > 40) this.chart((this.x = x), (this.z = z)); this.mesh.visible = this.any;
+    if (z > -31000 || x > 17500) { this.mesh.visible = false; this.sea.uniforms.shoal.value = 0; return; }
+    if (Math.hypot(x - this.x, z - this.z) > 40) this.chart((this.x = x), (this.z = z)); this.mesh.visible = this.any; this.sea.uniforms.shoal.value = this.any ? SIDE : 0;
     this.mesh.position.set(Math.round(x / FINE) * FINE, 0, Math.round(z / FINE) * FINE); this.mesh.position.x = Math.max(this.at.value.x - 90, Math.min(this.at.value.x + 90, this.mesh.position.x));
   }
   /** Measures how far every spot near here is from the edge of the sea. */

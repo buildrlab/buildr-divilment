@@ -39,7 +39,7 @@ export class Turf {
   }
   /** Ponies wait where they belong, whenever somebody comes near. */
   private stock() {
-    const G = this.G, T = G.traffic, put = (x: number, z: number, n: number) => { const d = dist(x, z, G.px, G.pz); if (d > 135 || (d < 25 && G.fresh <= 0) || T.cars.some((q) => q.mount && dist(q.x, q.z, x, z) < 60)) return; for (let i = 0, k = 0; k < n && i < 40; i++) { const a = i * 2.4 + 0.7, r = 1.5 + i * 0.9, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (G.w.push(X, Z, 1.5, G.w.floor(X, Z)) || G.w.onRoad(X, Z, 1.6) || G.w.above(X, Z) < 0.5 || T.cars.some((q) => dist(q.x, q.z, X, Z) < 3.4)) continue; const c = T.add('horse', X, Z, Math.random() * 6.28, C[(Math.abs(Math.round(x / 10)) + k) % 3]); c.parked = true; k++; } };
+    const G = this.G, T = G.traffic, put = (x: number, z: number, n: number) => { const d = dist(x, z, G.px, G.pz); if (d > 135 || (d < 25 && G.fresh <= 0) || T.cars.some((q) => q.kind === 'horse' && dist(q.x, q.z, x, z) < 60)) return; for (let i = 0, k = 0; k < n && i < 40; i++) { const a = i * 2.4 + 0.7, r = 1.5 + i * 0.9, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (G.w.push(X, Z, 1.5, G.w.floor(X, Z)) || G.w.onRoad(X, Z, 1.6) || G.w.above(X, Z) < 0.5 || T.cars.some((q) => dist(q.x, q.z, X, Z) < 3.4)) continue; const c = T.add('horse', X, Z, Math.random() * 6.28, C[(Math.abs(Math.round(x / 10)) + k) % 3]); c.parked = true; k++; } };
     const p = spot(START - 32); put(p.x - p.dz * p.w * 0.5, p.z + p.dx * p.w * 0.5, 2); for (const f of FIELDS) put(f[0], f[1], f[2]);
   }
   tick(dt: number) {

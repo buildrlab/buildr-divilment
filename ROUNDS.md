@@ -380,3 +380,8 @@ Each line is one pass that fixed or added something a player would notice.
 377. Shop windows have goods standing in them, sharp from close by: bottles, hurleys and cups, cakes, presents and teddies, paint and tools, things from the chemist, fruit, shoes and jumpers. What is there suits the name over the door, and so does the room behind.
 378. Most shop windows are closed off at the back with a boarded panel, painted or pale, so the goods stand out and the shop shows over it. Windows side by side show different ends of the shelf, and pale goods no longer glare at night.
 379. During a tune the view changes only between notes, never just before one. The crowd stands closer.
+380. Dug-up patches of tar no longer turn into a haze of grey dots around Sligo and Strandhill, and tar, grass and sand close to the camera are sharper there. So far from Charlestown the sums went in steps of 4 mm; pictures are now laid by the place within each 200 m square.
+381. Raised footpaths beside the river in Sligo stand on concrete walls that reach the ground, in place of floating strips striped like a barcode, and their railings no longer cross the road.
+382. The sea grows clear as it thins out over the sand, so the hard zigzag line where the water met the strand is gone.
+383. Donkeys, with photographed coats in four colours, stand about in fields and on the strand at Strandhill and can be ridden. Now and then one lays back its ears and stops dead until it is talked round.
+384. The Strandhill Donkey Derby (E on the map): five donkeys race round a barrel and home. Pick up carrots on the way, and give one when the ears go back so that your donkey doesn't stop.
