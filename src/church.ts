@@ -5,7 +5,7 @@ import type { Building } from './data';
 
 type Frame = { x: number; z: number; ax: number; az: number };
 type Hall = { a0: number; a1: number; t0: number; t1: number };
-type Say = { solid: (x: number, z: number) => boolean; road: (x: number, z: number) => number; sd: number; y0: number; base: number; H: number; ox: number; oz: number; q: { c: number; s: number; u0: number; u1: number; v0: number; v1: number } };
+type Say = { /** something that stands on the ground, wider than the outline on the map: how long, how deep, and which way it runs */ stood: (x: number, z: number, w: number, d: number, ax: number, az: number, h: number) => void; solid: (x: number, z: number) => boolean; road: (x: number, z: number) => number; sd: number; y0: number; base: number; H: number; ox: number; oz: number; q: { c: number; s: number; u0: number; u1: number; v0: number; v1: number } };
 const grey = (v: number, r = 1, g = 1, b = 1) => new THREE.Color().setRGB(v * r, v * g, v * b), COPE = grey(0.6, 1, 0.99, 0.95), LEAD = grey(0.42, 0.97, 1, 1.05), SLATE = grey(0.8, 0.96, 1, 1.06), GUTTER = grey(0.035);
 const mid = (l: number[], at = 0.5) => l.sort((a, b) => a - b)[Math.floor(l.length * at)];
 
@@ -36,9 +36,9 @@ export function church(b: Building, B: Build, s: Say) {
   const P = (f: Frame, a: number, t: number, y: number) => { const [x, z] = place(f, a, t); return [x - s.ox, y, z - s.oz]; };
   /** Four corners, turned to face the way given. */
   const face = (p: number[][], n: number[], c: THREE.Color, uv: number[][]) => { const [a, d, , e] = p, cx = (d[1] - a[1]) * (e[2] - a[2]) - (d[2] - a[2]) * (e[1] - a[1]), cy = (d[2] - a[2]) * (e[0] - a[0]) - (d[0] - a[0]) * (e[2] - a[2]), cz = (d[0] - a[0]) * (e[1] - a[1]) - (d[1] - a[1]) * (e[0] - a[0]), l = Math.hypot(n[0], n[1], n[2]), i = B.count; p.forEach((g, k) => B.v(g[0], g[1], g[2], n[0] / l, n[1] / l, n[2] / l, c, uv[k][0], uv[k][1])); if (cx * n[0] + cy * n[1] + cz * n[2] > 0) { B.tri(i, i + 1, i + 2); B.tri(i, i + 2, i + 3); } else { B.tri(i, i + 2, i + 1); B.tri(i, i + 3, i + 2); } };
-  const metres = (w: number, h: number) => [[0, 0], [w, 0], [w, h], [0, h]], quoin = (f: Frame, a: number, t: number, w: number, y: number, h: number, d: number, c: THREE.Color, top = 1) => { const [x, z] = place(f, a, t); B.block(x - s.ox, y, z - s.oz, w, h, d, c, -Math.atan2(f.az, f.ax), top); };
+  const metres = (w: number, h: number) => [[0, 0], [w, 0], [w, h], [0, h]], quoin = (f: Frame, a: number, t: number, w: number, y: number, h: number, d: number, c: THREE.Color, top = 1) => { const [x, z] = place(f, a, t); if (y === y0) s.stood(x, z, w, d, f.ax, f.az, h - (base - y0)); B.block(x - s.ox, y, z - s.oz, w, h, d, c, -Math.atan2(f.az, f.ax), top); };
   const hall = (f: Frame, h: Hall, tall: number, up: number, great: [boolean, boolean], gap: Hall | null, piers: boolean, panes = true) => {
-    const w = h.t1 - h.t0, m = (h.t0 + h.t1) / 2, l = h.a1 - h.a0, n = Math.max(1, Math.round(l / 3.6)), bay = l / n, dirT = (k: number) => [-f.az * k, 0, f.ax * k], dirA = (k: number) => [f.ax * k, 0, f.az * k];
+    const w = h.t1 - h.t0, m = (h.t0 + h.t1) / 2, l = h.a1 - h.a0; { const [x, z] = place(f, (h.a0 + h.a1) / 2, m); s.stood(x, z, l, w, f.ax, f.az, tall); } const n = Math.max(1, Math.round(l / 3.6)), bay = l / n, dirT = (k: number) => [-f.az * k, 0, f.ax * k], dirA = (k: number) => [f.ax * k, 0, f.az * k];
     for (const k of [-1, 1]) {
       const t = k < 0 ? h.t0 : h.t1; B.of(ly, ON.none); face([P(f, h.a0, t, y0), P(f, h.a1, t, y0), P(f, h.a1, t, base), P(f, h.a0, t, base)], dirT(k), foot, metres(l, base - y0)); B.of(ly, panes ? ON.church : ON.none, bay, sd); face([P(f, h.a0, t, base), P(f, h.a1, t, base), P(f, h.a1, t, base + tall), P(f, h.a0, t, base + tall)], dirT(k), wall, metres(l, tall));
       B.of(L.slab); if (tall > 5) { quoin(f, (h.a0 + h.a1) / 2, t + k * 0.05, l, base + 0.55, 0.14, 0.16, COPE); quoin(f, (h.a0 + h.a1) / 2, t + k * 0.08, l, base + tall - 0.24, 0.2, 0.22, COPE); }

@@ -402,3 +402,14 @@ Each line is one pass that fixed or added something a player would notice.
 399. Darts in Murray's: nine darts, two taps each, on a proper board, with medals.
 400. Settings shows how to put the game on a phone's Home Screen, step by step.
 401. The small dark box left on the screen after a hint faded is gone. Every change is now built and played on GitHub before anybody relies on it.
+402. Field walls, garden walls, crash barriers and yard walls are solid to every vehicle at any speed. Driven at walls in nine places, 630 of 705 runs used to go through; now none does, unless it leps over from higher ground.
+403. Walls are as thick as they look, where they used to stop people more than half a metre early.
+404. Church towers, porches and buttresses, kitchens built on behind houses, gateposts, doorsteps, bins and the raised footpath at the airport are solid too. They were found by looking for anything drawn that could be passed through.
+405. Corners no longer sink into houses: 12 to 27 cm at worst, where it was up to 84 cm.
+406. A crash off-centre spins a car round. One hit at the tail turns through about 100 degrees; before, it turned 8.
+407. Metal folds and hardly bounces, cars scrape along walls and lose speed as they do, and weight counts: a bus shoves a small car away and barely slows.
+408. A hedge or a wooden fence takes speed off what goes through it, more off a light car than a tractor, and stops one that is going slowly.
+409. In a bad crash the car dips, the engine loses its breath, everything stops for a blink and the driver is hurt a little. A driver who is hit pulls up with the hazard lights going.
+410. Driving is nearer the real thing: brakes take 18 m from 97 km/h where they took 13, cars take longer to get up to speed, bends need slowing for, and wet roads and grass have less grip.
+411. The arrows lead round walls and through field gates, and a car shut in behind a wall is put back on the road.
+412. For newcomers: how to drive is shown in the first tractor, the gold mark of the next job is drawn on top of the others, and no car parks in front of whoever has a job to give.

@@ -51,8 +51,11 @@ class Hash<T> {
 /** One straight piece of road between two points of an edge. */
 export type Piece = { e: Edge; k: number; ax: number; az: number; bx: number; bz: number };
 
+/** The nearest spot of a post, or of a wall that runs from one end to another. */
+const near = (o: { x: number; z: number; bar?: number[] }, x: number, z: number): [number, number] => { const b = o.bar; if (!b) return [o.x, o.z]; const dx = b[2] - b[0], dz = b[3] - b[1], t = clamp(((x - b[0]) * dx + (z - b[1]) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1); return [b[0] + dx * t, b[1] + dz * t]; };
 /** The map: heights, roads and buildings, and quick answers about what is where. */
 export class World {
+  /** how wet the roads are, from 0 to 1 */ static wet = 0;
   x0 = 0; z0 = 0; c = 10; nx = 0; nz = 0; H: Int16Array;
   nodes: [number, number][]; nodeY: number[]; out: { e: Edge; to: number }[][] = [];
   edges: Edge[] = []; buildings: Building[] = []; towns: Town[] = [];
@@ -65,7 +68,7 @@ export class World {
   /** On the golf links, within a short walk of a fairway: no field walls, trees or beasts there. */
   private golf(x: number, z: number) { if (!inLinks(x, z)) return false; for (const r of [0, 24, 48]) for (let a = 0; a < (r ? 8 : 1); a++) if (this.cover(x + Math.cos(a * 0.785) * r, z + Math.sin(a * 0.785) * r) === 9) return true; return false; }
   kept(x: number, z: number, bare = false) { if (this.golf(x, z)) return true; if (onTrack(x, z) || inField(x, z)) return true; if (!bare && this.grounds.covers(x, z)) return true; const k = this.keep; if (k && x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1) return true; if (this.greens.some((g) => Math.hypot(g[0] - x, g[1] - z) < g[2])) return true; return this.ramps.some((r) => { const X = x - r.x, Z = z - r.z, u = X * r.dx + Z * r.dz; return u > -14 && u < 52 && Math.abs(Z * r.dx - X * r.dz) < 8; }); }
-  posts = new Hash<{ x: number; z: number; r: number; gone?: boolean; soft?: number; tree?: boolean }>(); smashed: { x: number; z: number; soft: number }[] = [];
+  posts = new Hash<{ x: number; z: number; r: number; gone?: boolean; soft?: number; tree?: boolean; /** a wall from end to end, not a round post */ bar?: number[]; /** how high it stands, when that is higher than a field wall */ h?: number }>(); /** how much of its run a vehicle has lost to hedges and fences it broke through */ spent = 0; smashed: { x: number; z: number; soft: number }[] = [];
 
   /** car parks, pitches, graveyards and walls */ grounds: Grounds;
   constructor(hb: Uint8Array, wb: Uint8Array, gb: Uint8Array) {
@@ -222,12 +225,13 @@ export class World {
   point(e: Edge, s: number) { const a = e.at; let k = 0, h = a.length - 2; while (k < h) { const m = (k + h + 1) >> 1; if (a[m] <= s) k = m; else h = m - 1; } const L = a[k + 1] - a[k] || 1e-6, t = clamp((s - a[k]) / L, 0, 1), p = e.pts; const ax = p[k * 2], az = p[k * 2 + 1], bx = p[k * 2 + 2], bz = p[k * 2 + 3]; return { x: lerp(ax, bx, t), z: lerp(az, bz, t), y: lerp(e.ys[k], e.ys[k + 1], t), dx: (bx - ax) / L, dz: (bz - az) / L }; }
 
   inside(b: Building, x: number, z: number) { let c = false; const p = b.p; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if (p[i + 1] > z !== p[j + 1] > z && x < ((p[j] - p[i]) * (z - p[i + 1])) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; }
+  /** openings left in walls where a job goes through, as x, z, reach: out of the car park at Knock to the runway */ ways: [number, number, number][] = [[-1165, 5628, 5]];
   /** Is there a building within r? Walls, hedges and trees don't count, or a place built for the second time would be kept clear by what stood there the first time. */
   built(x: number, z: number, r: number) { return !!this.shove(x, z, r, this.land(x, z) + 1.2); }
-  /** Pushes a circle out of walls and posts. With `smash`, field walls and hedges give way instead. Gives back the push, or null when nothing was touched. */
-  push(x: number, z: number, r: number, y = -1e9, smash = false) { const a = this.shove(x, z, r, y, smash); if (y < -1e8) return a; const b = this.hem(x + (a ? a.x : 0), z + (a ? a.z : 0), r, y); return a && b ? { x: a.x + b.x, z: a.z + b.z } : a || b; }
+  /** Pushes a circle out of walls and posts. Walls never give way. A hedge or a wooden fence does, when `smash`, the weight of a vehicle times its speed squared, is enough. Gives back the push, or null when nothing was touched. */
+  push(x: number, z: number, r: number, y = -1e9, smash = 0) { const a = this.shove(x, z, r, y, smash); if (y < -1e8) return a; const b = this.hem(x + (a ? a.x : 0), z + (a ? a.z : 0), r, y); return a && b ? { x: a.x + b.x, z: a.z + b.z } : a || b; }
   /** Is there something here that a horse can leap: a field wall, a hedge, a rail or a fence? */
-  low(x: number, z: number, y: number) { const l = this.rails.at(x, z); if (l) for (const q of l) { if (q.h > 1.3 || y > q.y + q.h || y < q.y - 0.9) continue; const dx = q.bx - q.ax, dz = q.bz - q.az, t = clamp(((x - q.ax) * dx + (z - q.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1); if (Math.hypot(x - q.ax - dx * t, z - q.az - dz * t) < 0.6) return true; } const p = this.posts.at(x, z); return !!p && p.some((o) => o.soft && !o.gone && Math.hypot(o.x - x, o.z - z) < o.r + 0.35); }
+  low(x: number, z: number, y: number) { const l = this.rails.at(x, z); if (l) for (const q of l) { if (q.h > 1.3 || y > q.y + q.h || y < q.y - 0.9) continue; const dx = q.bx - q.ax, dz = q.bz - q.az, t = clamp(((x - q.ax) * dx + (z - q.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1); if (Math.hypot(x - q.ax - dx * t, z - q.az - dz * t) < 0.6) return true; } const p = this.posts.at(x, z); return !!p && p.some((o) => { if (!o.soft || o.gone) return false; const [cx, cz] = near(o, x, z); return Math.hypot(cx - x, cz - z) < o.r + 0.35; }); }
   /** The walls along bridges and raised streets, put in as they are drawn. */
   rails = new Hash<{ ax: number; az: number; bx: number; bz: number; y: number; h: number }>(); private railed = new Set<string>();
   rail(id: string, ax: number, az: number, bx: number, bz: number, y: number, h = 0.95) { if (this.railed.has(id)) return; this.railed.add(id); this.rails.add(Math.min(ax, bx) - 2, Math.min(az, bz) - 2, Math.max(ax, bx) + 2, Math.max(az, bz) + 2, { ax, az, bx, bz, y, h }); }
@@ -239,7 +243,7 @@ export class World {
     if (l) for (const q of l) { if (y > q.y + q.h || y < q.y - 0.9) continue; const px = x + ox, pz = z + oz, dx = q.bx - q.ax, dz = q.bz - q.az, t = clamp(((px - q.ax) * dx + (pz - q.az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1), ex = px - q.ax - dx * t, ez = pz - q.az - dz * t, d = Math.hypot(ex, ez) || 1e-6, m = r + (q.h > 1.5 ? 0.48 : 0.18) - d; if (m > 0) { ox += (ex / d) * m; oz += (ez / d) * m; hit = true; } }
     return hit ? { x: ox, z: oz } : null;
   }
-  private shove(x: number, z: number, r: number, y: number, smash = false) {
+  private shove(x: number, z: number, r: number, y: number, smash = 0) {
     let ox = 0, oz = 0, hit = false; const l = this.bricks.at(x, z);
     if (l) for (const b of l) {
       if (Math.hypot(b.cx - x, b.cz - z) > b.r + r + 1) continue;
@@ -250,7 +254,7 @@ export class World {
       else if (bd < r) { const n = bd || 1e-6; ox += ((px - bx) / n) * (r - bd); oz += ((pz - bz) / n) * (r - bd); hit = true; }
     }
     const q = this.posts.at(x, z);
-    if (q && y - this.land(x, z) < 1.05) for (const o of q) { if (o.gone) continue; const dx = x + ox - o.x, dz = z + oz - o.z, d = Math.hypot(dx, dz); if (d < r + o.r) { if (smash && o.soft) { o.gone = true; this.smashed.push({ x: o.x, z: o.z, soft: o.soft }); continue; } const n = d || 1e-6; ox += (dx / n) * (r + o.r - d); oz += (dz / n) * (r + o.r - d); hit = true; } }
+    const up = q ? y - this.land(x, z) : 9; if (q) for (const o of q) { if (o.gone || up >= (o.h || 1.05)) continue; const [cx, cz] = near(o, x + ox, z + oz), dx = x + ox - cx, dz = z + oz - cz, d = Math.hypot(dx, dz); if (d < r + o.r) { const cost = o.soft === 2 ? 45 : 28; if (o.soft > 1 && smash > cost) { o.gone = true; smash -= cost; this.spent += cost; this.smashed.push({ x: cx, z: cz, soft: o.soft }); continue; } const n = d || 1e-6; ox += (dx / n) * (r + o.r - d); oz += (dz / n) * (r + o.r - d); hit = true; } }
     return hit ? { x: ox, z: oz } : null;
   }
   tops = new Map<number, number>(); /** painted places to park, as x, z, yaw */ bays = new Map<string, [number, number, number]>();
@@ -262,6 +266,18 @@ export class World {
   lights(e: Edge) { let l = this.lit.get(e.i); if (!l) this.lit.set(e.i, (l = (this.marks.get(e.i) || []).filter((m) => m.kind === LIGHTS).map((m) => { const s = this.along(e, m.x, m.z), p = this.point(e, s); return { s, fwd: s > e.len / 2, phase: Math.abs(p.dx) > Math.abs(p.dz) ? 1 : 0 }; }))); return l; } private lit = new Map<number, { s: number; fwd: boolean; phase: number }[]>();
   town(x: number, z: number) { let best: Town = null, d = 1e9; for (const t of this.towns) { const q = Math.hypot(x - t.x, z - t.z) - t.r; if (q < d) { d = q; best = t; } } return { t: best, d }; }
 
+  /** A way over open ground, round houses and through the gates of fields, as points to follow. When the far end is too far off to work out, it is the first part of the way and then a straight line. Null when nothing stands between. */
+  across(x0: number, z0: number, x1: number, z1: number, r = 1.25): number[] | null {
+    const S = 2.6, solid = new Map<number, number>(), key = (i: number, j: number) => (i + 2000) * 4096 + j + 2000, at = (x: number, z: number) => { const y = this.floor(x, z); if (this.built(x, z, r)) return 1e6; if (this.above(x, z) < -0.3) return 1e6; if (this.hem(x, z, r, y)) return 1e6; let c = 0; const q = this.posts.at(x, z); if (q) for (const o of q) { if (o.gone) continue; const [a, b] = near(o, x, z); if (Math.hypot(a - x, b - z) < r + o.r) { if (o.soft === 2 || o.soft === 3) c = 14; else return 1e6; } } return c; };
+    const clear = (a: number, b: number, c: number, d: number) => { const l = Math.hypot(c - a, d - b), n = Math.ceil(l / 1.3); for (let i = 1; i < n; i++) if (at(lerp(a, c, i / n), lerp(b, d, i / n)) > 0) return false; return true; };
+    const D = Math.hypot(x1 - x0, z1 - z0), k0 = Math.min(1, 260 / D); if (D < 5 || clear(x0, z0, lerp(x0, x1, k0), lerp(z0, z1, k0))) return null;
+    const cost = (i: number, j: number) => { const k = key(i, j); let c = solid.get(k); if (c === undefined) solid.set(k, (c = at(x0 + i * S, z0 + j * S))); return c; }, h = (i: number, j: number) => Math.hypot(x1 - x0 - i * S, z1 - z0 - j * S);
+    const G = new Map<number, number>([[key(0, 0), 0]]), from = new Map<number, [number, number]>(), heap: [number, number, number][] = [[h(0, 0), 0, 0]], done = new Set<number>(); let best: [number, number] = [0, 0], bh = 1e9;
+    const push = (q: [number, number, number]) => { heap.push(q); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } }, pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[c][0] >= heap[i][0]) break; [heap[c], heap[i]] = [heap[i], heap[c]]; i = c; } } return t; };
+    for (let n = 0; n < 3500 && heap.length; n++) { const [, i, j] = pop(), k = key(i, j); if (done.has(k)) { n--; continue; } done.add(k); const H = h(i, j); if (H < bh) { bh = H; best = [i, j]; } if (H < S * 1.5) break; const g = G.get(k); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { if (!a && !b) continue; const I = i + a, J = j + b, c = cost(I, J); if (c >= 1e6 || Math.abs(I) > 1900 || Math.abs(J) > 1900) continue; const q = key(I, J), v = g + (a && b ? 1.414 : 1) * S + c; if (v < (G.get(q) ?? 1e9)) { G.set(q, v); from.set(q, [i, j]); push([v + h(I, J) * 1.15, I, J]); } } }
+    const l: number[][] = [[x1, z1]]; for (let c = best; c && (c[0] || c[1]); c = from.get(key(c[0], c[1]))) l.push([x0 + c[0] * S, z0 + c[1] * S]); l.push([x0, z0]); l.reverse(); if (l.length < 3) return null;
+    const out = [x0, z0]; for (let i = 0; i < l.length - 1; ) { let k = Math.min(l.length - 1, i + 40); while (k > i + 1 && !clear(l[i][0], l[i][1], l[k][0], l[k][1])) k = Math.max(i + 1, k - Math.max(1, (k - i) >> 2)); out.push(l[k][0], l[k][1]); i = k; } return out;
+  }
   /** Shortest way by road, as points to follow. */
   route(x0: number, z0: number, x1: number, z1: number): number[] | null {
     const A = this.nearest(x0, z0, 500), B = this.nearest(x1, z1, 500); if (!A || !B) return null;
