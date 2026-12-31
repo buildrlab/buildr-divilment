@@ -47,7 +47,8 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i)
 `;
 /** Windows, doors and shop fronts are worked out for each dot on the wall, set back into it and seen in depth, so a whole street costs no more than bare walls. */
 const FACADE = `uniform sampler2D rooms;
-vec3 inside(float id,vec2 p,vec2 dx,vec2 dy){p=abs(mod(p,2.)-1.);p=1.-p;p=clamp(p,.006,.994);p.y=1.-p.y;vec2 c=vec2(mod(id,4.),2.-floor(id/4.));p.y=1.-p.y;return textureGrad(rooms,(c+p)/vec2(4.,3.),dx/vec2(4.,3.),dy/vec2(4.,3.)).rgb;}
+vec3 inside(float id,vec2 p,vec2 dx,vec2 dy){p=abs(mod(p,2.)-1.);p=1.-p;p=clamp(p,.006,.994);p.y=1.-p.y;vec2 c=vec2(mod(id,4.),2.-floor(id/4.)),z=vec2(.25,.1875);p.y=1.-p.y;return textureGrad(rooms,(c+p)*z+vec2(0.,.4375),dx*z,dy*z).rgb;}
+/** one of the eight shelves of goods, which are 3.2 m long and 0.7 m high */vec4 goods(float id,vec2 p,float a){p.x=clamp(p.x,.002,.998);vec2 z=vec2(.5,.109375),c=vec2(mod(id,2.),3.-floor(id*.5));vec4 g=textureGrad(rooms,(c+vec2(p.x,clamp(p.y,.01,.99)))*z,vec2(a/6.4,0.),vec2(0.,a*.15625));g.a*=step(0.,p.y)*step(p.y,1.);return g;}
 vec3 mirror(vec3 V,vec3 N){vec3 R=reflect(V,N);float sky=smoothstep(-.02,.05,R.y-.16-.14*step(.5,h1(vec2(floor(atan(R.x,R.z)*7.),2.)))*step(.0,R.y));vec3 s=mix(vec3(.62,.68,.72),vec3(.24,.36,.55),smoothstep(.1,.8,R.y))*(.85+.4*smoothstep(.45,.7,vn(R.xz/(abs(R.y)+.25)*2.3)));return mix(vec3(.11,.105,.1),s,sky)*(1.-night*.96);}
 vec3 gloss(vec3 dye,vec2 p,vec3 N,vec3 V){float k=pow(1.-max(-dot(V,N),0.),4.);G_n=N;G_r=.42;G_em=mirror(V,N)*(.035+.3*k);return dye*(.93+.1*vn(p*vec2(2.,17.))-.1*smoothstep(.6,.9,vn(p*3.3)));}
 vec3 facade(vec3 base,vec3 dye){
@@ -93,9 +94,10 @@ vec3 facade(vec3 base,vec3 dye){
   float a=min(abs(fract((q.x+q.y*.6)/.26)-.5),abs(fract((q.x-q.y*.6)/.26)-.5))*.26;f=max(f,.9*(1.-smoothstep(.004,.009+aa,abs(a))));
   if(st==${ON.great}){float bk=hw*.6667,lx=mod(q.x+hw,bk)-bk*.5,sp=y1-ar*.9,hh=sp+bk*.95*(1.-pow(abs(lx)/(bk*.5),1.7));float m=q.y<sp?bk*.5-abs(lx):abs(q.y-hh)*.62;if(q.y<y0+(sp-y0)*.5+.04&&q.y>y0+(sp-y0)*.5-.04)m=0.;float ro=abs(length(q-vec2(0.,sp+bk*1.45))-bk*.42);if(q.y>sp)m=min(m,ro);f=max(f,1.-smoothstep(.055,.055+aa,m));}}
  // the room behind the glass: a photograph of a real one, set back so it slides past as somebody walks by
- vec3 room;{float dp=shop?(door?4.2:3.):2.6;vec2 h=q+r.xy*dp/r.z;float sh=shop?0.:hb-.5;vec2 uv=vec2(.5-(h.x+sh*bw)/(shop?7.2:5.4),.5+(h.y-1.55)/(shop?5.4:4.05));vec2 g=vec2(aa*1.25*(1.+dp*.5))/vec2(shop?7.2:5.4,shop?5.4:4.05);if(shop){float zm=mix(.55,1.,fract(sd*71.3));uv=.5+(uv-.5)*zm+(1.-zm)*.5*vec2(fract(sd*31.7)*2.-1.,-.3);if(fract(sd*53.9)>.5)uv.x=1.-uv.x;}float id=shop?floor(fract(sd*17.3)*4.)*2.+mod(bay+floor(fract(sd*93.7)*2.),2.):8.+floor(fract(hb*7.7)*4.);
+ vec3 room;{float dp=shop?(door?4.2:3.):2.6;vec2 h=q+r.xy*dp/r.z;float sh=shop?0.:hb-.5;vec2 uv=vec2(.5-(h.x+sh*bw)/(shop?7.2:5.4),.5+(h.y-1.55)/(shop?5.4:4.05));vec2 g=vec2(aa*1.25*(1.+dp*.5))/vec2(shop?7.2:5.4,shop?5.4:4.05);if(shop){float zm=mix(.55,1.,fract(sd*71.3));uv=.5+(uv-.5)*zm+(1.-zm)*.5*vec2(fract(sd*31.7)*2.-1.,-.3);if(fract(sd*53.9)>.5)uv.x=1.-uv.x;}float id=shop?floor(fract(sd*17.3)*4.)*2.+mod(bay+floor(fract(sd*93.7)*2.),2.):8.+floor(fract(hb*7.7)*4.);if(id==4.)id=5.;
   room=church?vec3(0.):inside(id,uv,vec2(g.x,0.),vec2(0.,g.y));room*=shop?(door?.45:.8):.42;room*=.55+.45*smoothstep(0.,.5,ed);
-  if(shop&&!door&&q.y+r.y*.3/r.z<y0+.14)room=dye*.35+vec3(.1,.09,.08);}
+  if(shop&&!door&&q.y+r.y*.3/r.z<y0+.14)room=dye*.35+vec3(.1,.09,.08);
+  if(shop&&!door){vec2 k=q+r.xy*.15/r.z;float od=mod(bay,2.)*2.-1.;vec4 w=goods(floor(fract(sd*41.9+.13)*8.),vec2(.5-k.x*od/4.,(k.y-y0-.066)/.875),aa*.9);room=mix(room,w.rgb*(.62+.3*smoothstep(0.,.35,ed)),w.a);}}
  if(st==${ON.office}){vec2 k=q+r.xy*.1/r.z;float dn=mix(y1,y0,hb*hb*1.1);if(k.y>dn)room=vec3(.4,.4,.38)*(.72+.28*step(.22,fract(k.y/.075)));}
  else if(!shop&&!church){float cw=hw*(.35+.45*hb);vec2 k=q+r.xy*.12/r.z;if(abs(k.x)>cw&&hb<.72)room=mix(vec3(.42,.4,.36),vec3(.3,.12,.1),step(.6,fract(hb*9.)))*(.45+.25*sin(k.x*60.));else if(hb>.72&&k.y>mix(y0,y1,.45))room=vec3(.4,.39,.35)*(.8+.1*sin(k.y*70.));}
  if(church){vec2 c=floor(q/vec2(.21,.33));float k=h1(c+sd*9.);room=(k<.34?vec3(.02,.05,.17):k<.56?vec3(.16,.018,.02):k<.72?vec3(.2,.13,.03):k<.86?vec3(.03,.11,.06):vec3(.2,.21,.2))*(.55+.7*h1(c+3.));room=mix(room,vec3(.05,.055,.06),.3);}
