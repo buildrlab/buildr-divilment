@@ -385,3 +385,5 @@ Each line is one pass that fixed or added something a player would notice.
 382. The sea grows clear as it thins out over the sand, so the hard zigzag line where the water met the strand is gone.
 383. Donkeys, with photographed coats in four colours, stand about in fields and on the strand at Strandhill and can be ridden. Now and then one lays back its ears and stops dead until it is talked round.
 384. The Strandhill Donkey Derby (E on the map): five donkeys race round a barrel and home. Pick up carrots on the way, and give one when the ears go back so that your donkey doesn't stop.
+385. During a tune, listeners no longer stand between the camera and the band, and the list of tunes fits on a phone held sideways with Safari's bars showing.
+386. Goods in shop windows stand on a real shelf that runs back to the boards, not against a wall, and the bright strip along the foot of dark windows is gone.
