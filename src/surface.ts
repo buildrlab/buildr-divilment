@@ -107,6 +107,8 @@ vec3 facade(vec3 base,vec3 dye){
 `;
 export type Kind = 'wall' | 'road' | 'nature';
 /** A material that takes its look from the stack. uv is in metres; `fa` says which layer, what is on it, how wide a bay is, and a number of its own. */
+/** What throws its shadow from its sunlit side would shade itself in fine stripes, most of all where the sun only grazes it. Its shadow is pushed back by as much as it slopes. */
+THREE.Object3D.prototype.onBeforeShadow = function (_r, o: any, _c, _s, _g, dm: THREE.Material) { const m = Array.isArray(o.material) ? o.material[0] : o.material, on = m?.shadowSide === THREE.FrontSide; dm.polygonOffset = on; dm.polygonOffsetFactor = on ? 2.5 : 0; dm.polygonOffsetUnits = on ? 4 : 0; };
 export function surface(kind: Kind, opts: { cut?: boolean } = {}) {
   const std = kind !== 'nature', m: THREE.Material = std ? new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 1, polygonOffset: kind === 'road', polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) : new THREE.MeshLambertMaterial({ vertexColors: true });
   /* walls throw their shadow from the side the sun is on: from the far side it began a hand's breadth out from the foot of the wall, with a bright line between */ if (kind !== 'road') m.shadowSide = THREE.FrontSide;
