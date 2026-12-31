@@ -8,14 +8,14 @@
 <meta name="theme-color" content="#0c0f0e" />
 <meta name="apple-mobile-web-app-capable" content="yes" /><meta name="mobile-web-app-capable" content="yes" /><meta name="apple-mobile-web-app-title" content="Divilment" />
 <meta property="og:title" content="Divilment" /><meta property="og:description" content="A big Irish driving caper from Charlestown to Sligo. Free, in your browser." /><meta property="og:image" content="https://buildrlab.github.io/buildr-divilment/card.jpg" /><meta name="twitter:card" content="summary_large_image" />
-<link rel="manifest" href="./app.webmanifest" /><link rel="icon" href="./icon.png" /><link rel="apple-touch-icon" href="./icon.png" />
+<link rel="manifest" href="./app.webmanifest" /><link rel="icon" href="./icon.png" /><link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
 </head>
 <body>
 <div id="game"><canvas id="c"></canvas>
   <div id="ring"><div id="knob"></div></div>
   <div id="bubbles"></div>
   <div id="hud" class="off">
-    <div id="mapbox"><canvas id="mini"></canvas><i id="hp"><u></u></i><b id="place"></b></div>
+    <div id="mapbox"><canvas id="mini" data-b="map" role="button" aria-label="Open the map"></canvas><i id="hp"><u></u></i><b id="place"></b></div>
     <div id="right"><div id="purse"><span id="money">€0</span><button id="menub" aria-label="Menu" data-b="pause"></button></div><div id="stars"></div><div id="arm"></div><button id="skip" data-b="skip"><span id="skipt">Skip the drive</span><kbd>J</kbd></button></div>
     <div id="goal"><span id="goalt"></span><b id="clock"></b></div>
     <div id="speed"><em id="combo"><b id="combon"></b><i><u id="combot"></u></i></em><b id="kmh">0</b><small>km/h</small><i id="boost"><u></u></i></div>

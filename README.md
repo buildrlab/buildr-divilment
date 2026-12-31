@@ -15,6 +15,10 @@ Strandhill and Rosses Point. Somebody has stolen the Golden Spud, and you are go
 - A working farm near Curry: mow a meadow, bale it, bring in the cattle and dig a drain
 - A shotgun, a hurley, a shovel, a rake and a fork, gardaí who come armed, and vehicles that burn
 - 18 vehicles to borrow and keep, 83 golden sliotars and 19 ramps to find
+- Murray's Bar on the square in Charlestown to walk into, with a game of darts inside
+- Three small dares every day, the same three for everybody
+- The story read out loud for children who can't read yet, bigger words, and buttons for either thumb (Settings)
+- Progress can be kept as a file and brought back on another phone or computer (Settings)
 - No blood. Anybody knocked down gets up again, and children can't be hit
 - Every public road from Knock airport to Rosses Point at its real length, with its real lanes, limits, crossings and hills, and the real building outlines beside them. A button skips a long drive.
 

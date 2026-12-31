@@ -92,3 +92,17 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 @media (max-height:430px){.tunes h2{font-size:26px;margin:0!important}.tunes p{margin:2px 0 4px}.tunes.card{padding:8px 16px;margin-top:4px!important}.tunes .job{padding:5px 12px;margin:3px 0;min-height:44px}.tunes .row{margin:2px 0}.tunes .row .bt{min-height:40px;padding:6px 20px}.tunes p{line-height:1.25}}
 @media (max-height:350px){.tunes h2{font-size:21px;line-height:1.1}.tunes p{font-size:13px;margin:0 0 2px;line-height:1.2}.tunes.card{padding:5px 14px;margin-top:0!important}.tunes .job{padding:2px 12px;margin:2px 0}.tunes .row .bt{min-height:40px;padding:4px 20px}}
 #hud.band #mapbox{visibility:hidden}
+
+/* the small map opens the big one */
+#mini{pointer-events:auto;cursor:pointer}
+/* what the letters on the map mean */
+#mapk{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:6px;margin-top:8px}#mapk>b{grid-column:1/-1;font:600 17px var(--head);color:var(--gold)}#mapk:empty{display:none}#mapk button{display:flex;align-items:center;gap:9px;min-height:44px;padding:5px 9px;border-radius:6px;background:#ffffff12;text-align:left}#mapk button:hover{background:#ffffff24}#mapk i{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid #fff;color:#101412;font:700 16px/1 var(--head)}#mapk span{font-weight:600;line-height:1.15;font-size:15px}#mapk small{display:block;color:var(--dim);font-weight:500;font-size:13px}
+#dares{margin-top:14px;padding:12px 14px;background:#ffffff0d;border-radius:6px}#dares>b{font:700 22px/1 var(--head);color:var(--gold);margin-right:10px}#dares>span{color:var(--dim);font-size:15px}#dares>div{display:flex;align-items:center;gap:10px;margin-top:8px}#dares p{flex:1;margin:0;font-weight:600;line-height:1.25}#dares em{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:2px solid #ffffff59;font-size:16px}#dares .ok em{background:var(--gold);border-color:var(--gold);color:#14110a}#dares .ok p{color:var(--dim)}#dares small{flex:none;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
+.steps{padding-left:24px;font-size:18px;line-height:1.5}.steps li{margin:8px 0}
+#hud.arrows~#pop{top:auto;bottom:calc(14px + var(--sab))}
+#meter.darts #mbar,#meter.darts #mgood{visibility:hidden}
+/* bigger words */
+.bigw #hint{font-size:21px!important;max-width:min(400px,62vw)}.bigw #goal{font-size:23px!important}.bigw #talk p{font-size:27px!important}.bigw #talk b{font-size:25px}.bigw #bubbles div{font-size:20px;max-width:280px}.bigw .touch #pads em,.bigw #pads em{font-size:15px!important}.bigw #place{font-size:16px!important}.bigw #mlabel{font-size:27px!important}.bigw #mwind{font-size:19px}.bigw .card p,.bigw .opt,.bigw .keys{font-size:19px}
+/* for a player who walks with the right thumb: the buttons go under the left one */
+.touch.lefty #bj{right:auto;left:calc(22px + var(--sal))}.touch.lefty #bh{right:auto;left:calc(20px + var(--sal))}.touch.lefty #bs{right:auto;left:calc(102px + var(--sal))}.touch.lefty #ba{right:auto;left:calc(96px + var(--sal))}
+@media (max-height:520px){.touch.lefty #hint{left:calc(180px + var(--sal))}}

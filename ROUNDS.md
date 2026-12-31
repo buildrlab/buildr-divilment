@@ -392,3 +392,13 @@ Each line is one pass that fixed or added something a player would notice.
 389. If an iPhone slides the page sideways after it is turned, the game slides it back, so buttons answer where they are drawn.
 390. In the derby one tap gives one carrot, the clock starts from nought, and the countdown can be read against the banner.
 391. Murray's Bar on the square is now the pub you can walk into, with the 2001 team picture and Ray Lenehan's photograph on its walls.
+392. Somebody new is led to the first job: how to walk until they have walked, gold arrows to follow, and which button to tap.
+393. "Read to me" on the title and in Settings reads the story and each job's instructions out loud, in the phone's own voice.
+394. Three small dares every day, the same three for everybody, with money for each and more for all three.
+395. The big map says what every letter means and how far off the nearest is; tap one to be shown the way. The small map opens the big one.
+396. Settings has bigger words, and can put the buttons under the left thumb for people who walk with the right one.
+397. Progress can be kept as a file and brought back on another phone or computer. Files that aren't a copy are turned away.
+398. After an update, somebody who has played before downloads about 1.6 MB instead of about 19. The loading bar shows how much has really come.
+399. Darts in Murray's: nine darts, two taps each, on a proper board, with medals.
+400. Settings shows how to put the game on a phone's Home Screen, step by step.
+401. The small dark box left on the screen after a hint faded is gone. Every change is now built and played on GitHub before anybody relies on it.
