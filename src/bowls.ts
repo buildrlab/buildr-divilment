@@ -6,7 +6,7 @@ import { keep, save } from './save';
 import { clamp, dist, hash } from './util';
 
 /** Road bowling: an iron ball thrown down a bog road near Curry, from one end to the other in as few throws as it takes. Once it is rolling, leaning left or right spins it round the bends. */
-const MEDAL = ['', 'bronze', 'silver', 'gold'], PAY = [0, 40, 80, 160], SWEET = 0.72, R = 0.029, MOST = 14, HARD = 15.4;
+const MEDAL = ['', 'bronze', 'silver', 'gold'], PAY = [0, 40, 80, 160], SWEET = 0.72, R = 0.029, MOST = 14, HARD = 16.1;
 export const BOWLS = [8, 6, 5];
 export const bowlBest = () => save.best['bowls'] || 0;
 export const bowlRank = (n = bowlBest()) => (n ? BOWLS.filter((q) => n <= q).length : 0);
@@ -61,7 +61,7 @@ export class Bowls {
       /** The bowl in the hand, through the swing of the arm. `k` runs from 0 to 1 and it leaves the hand at 0.72. */
       const inHand = (k: number) => { const th = k < 0.45 ? -2 * Math.sin((k / 0.45) * 1.57) : -2 + (Math.min(1, (k - 0.45) / 0.3)) ** 1.5 * 2.9, yaw = G.me.yaw, r = 0.62, f = Math.sin(th) * r + 0.05; this.ball.position.set(x - Math.cos(yaw) * 0.25 + Math.sin(yaw) * f, G.me.y + 1.36 - Math.cos(th) * r - 0.25 * k, z + Math.sin(yaw) * 0.25 + Math.cos(yaw) * f); G.me.pose = 'bowl'; G.me.t = k; G.poseT = 0.2; };
       const finish = () => { ends = 0.01; phase = 'over'; label(); G.sound.play('win'); G.puffs.confetti(b.x, b.y + 0.6, b.z, 30); G.hud.big(throws <= BOWLS[2] ? 'What a score!' : 'Over the line!', `${throws} throws`, 2); };
-      step.start = () => { this.on = true; this.hold = 0; this.el.classList.add('on', 'golf', 'bowls'); HUD.classList.add('frees'); G.dogs.away(); const p = w.point(E, this.s1); G.jump(w.point(E, at).x, w.point(E, at).z, 0); G.reach = 10; G.gaze = new THREE.Vector3(p.x, w.floor(p.x, p.z) + 1.2, p.z); G.camYaw = Math.atan2(p.dx, p.dz) + 0.35; G.camPitch = 0.24; this.ball.visible = false; score(); label(); $('mbox').classList.add('fly'); G.cut(); G.hud.big('Road bowling', `${left()} metres to these flags, in as few throws as you can`, 2.6); };
+      step.start = () => { this.on = true; this.hold = 0; this.el.classList.add('on', 'golf', 'bowls'); HUD.classList.add('frees'); G.dogs.away(); const p = w.point(E, this.s1); G.jump(w.point(E, at).x, w.point(E, at).z, 0); G.reach = 10; G.gaze = new THREE.Vector3(p.x, w.floor(p.x, p.z) + 3.4, p.z); G.camYaw = Math.atan2(p.dx, p.dz) + 0.35; G.camPitch = 0.24; this.ball.visible = false; score(); label(); $('mbox').classList.add('fly'); G.cut(); G.hud.big('Road bowling', `${left()} metres to these flags, in as few throws as you can`, 2.6); };
       step.end = () => { this.on = false; this.lean = this.hold = 0; this.el.classList.remove('on', 'golf', 'bowls', 'rolling'); HUD.classList.remove('frees'); this.ball.visible = this.sop.visible = false; G.gaze = null; G.poseT = 0; G.me.pose = 'move'; G.jump(this.x + 1.2, this.z, 1.6); G.cut(); };
       step.tick = (dt) => {
         const tap = this.tap; this.tap = false; t += dt; G.vx = G.vz = 0; G.me.hurley = false; const slow = save.easy ? 1 : 1.3;

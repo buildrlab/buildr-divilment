@@ -86,3 +86,5 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 @media (orientation:portrait){#meter.golf #mbox{top:58px}}
 /* road bowling: only the words show while the bowl runs */
 #meter.bowls.rolling #mbar{visibility:hidden}#meter.bowls.rolling #mlabel{font-size:17px}
+/* held upright, the score needs the room that the money takes */
+@media (orientation:portrait){#hud.frees #money{visibility:hidden}}

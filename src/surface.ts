@@ -31,7 +31,7 @@ export const tex = {} as { colour: THREE.DataArrayTexture; slope: THREE.DataArra
 async function stack(url: string, size: number, srgb: boolean) {
   const im = new Image(); im.src = url; await im.decode(); const c = document.createElement('canvas'); c.width = size; c.height = size * 6; const g = c.getContext('2d', { willReadFrequently: true }), data = new Uint8Array(size * size * 4 * COUNT);
   for (let i = 0; i < COUNT; i += 6) { const n = Math.min(6, COUNT - i); g.drawImage(im, 0, i * S, S, n * S, 0, 0, size, n * size); data.set(g.getImageData(0, 0, size, n * size).data, i * size * size * 4); }
-  const t = new THREE.DataArrayTexture(data, size, size, COUNT); t.format = THREE.RGBAFormat; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
+  const t = new THREE.DataArrayTexture(data, size, size, COUNT); t.format = THREE.RGBAFormat; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; /* once it is on the graphics chip, our own copy only takes up memory */ t.onUpdate = () => { t.image.data = null; }; c.width = c.height = 0; return t;
 }
 export async function loadSurfaces(small = false) {
   const L2 = new THREE.TextureLoader(), one = (u: string) => L2.loadAsync(u).then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; });
