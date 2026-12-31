@@ -109,6 +109,7 @@ export type Kind = 'wall' | 'road' | 'nature';
 /** A material that takes its look from the stack. uv is in metres; `fa` says which layer, what is on it, how wide a bay is, and a number of its own. */
 export function surface(kind: Kind, opts: { cut?: boolean } = {}) {
   const std = kind !== 'nature', m: THREE.Material = std ? new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 1, polygonOffset: kind === 'road', polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) : new THREE.MeshLambertMaterial({ vertexColors: true });
+  /* walls throw their shadow from the side the sun is on: from the far side it began a hand's breadth out from the foot of the wall, with a bright line between */ if (kind !== 'road') m.shadowSide = THREE.FrontSide;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { cols: { value: tex.colour }, rooms: { value: tex.rooms }, slps: { value: tex.slope }, night: shared.night, wet: shared.wet, time: shared.time, lamps: shared.lamps, ...(opts.cut ? { gone: shared.gone, goneBy: shared.goneBy } : {}) });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 fa;varying vec3 vW,vWN;varying vec2 vM;flat varying vec4 vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;vWN=mat3(modelMatrix)*normal;vM=uv;vF=fa;');

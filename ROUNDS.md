@@ -370,3 +370,6 @@ Each line is one pass that fixed or added something a player would notice.
 367. The first player's curly hair is brown, as its name says, and the jeans are no longer nearly black.
 368. On foot outside a town, somebody whose hens got out may now ask for help, where nobody did before.
 369. In towns, somebody with parcels to bring round could wave at a player on foot with no Help button beside them. The button is there now.
+370. The smaller shadow picture of 357 and 365 now really stays: on phones that compare shadow depths by hand, three.js had put its own large one back after the first picture.
+371. A new sky reaches the graphics chip in strips, one at a time, and fades up when it is whole. The attempt in 365 had not shortened the hitch.
+372. No more bright line between a wall and its own shadow, or along window sills and the stones on top of field walls. Walls now throw their shadow from the side the sun is on.
