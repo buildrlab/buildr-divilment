@@ -366,3 +366,7 @@ Each line is one pass that fixed or added something a player would notice.
 363. Road bowling: the road at the finish is there from the first moment it is shown.
 364. A freeze is gone: on foot outside a town, somebody could wave with nothing to ask, and pressing Help beside them stopped the whole game until it was reloaded. It was found on a simulated iPhone.
 365. The smaller shadow picture of 357 is now used on every phone, also those that compare shadow depths by hand, and a new sky is unpacked in the background, because loading one had cost a single picture of 70 to 117 ms on the simulated iPhone.
+366. Jerseys look like county jerseys: a number on the back, a collar in the second colour and a fine line either side of the hoop. You pick your own number, 1 to 30, under Clothes, and children about the towns wear numbers too.
+367. The first player's curly hair is brown, as its name says, and the jeans are no longer nearly black.
+368. On foot outside a town, somebody whose hens got out may now ask for help, where nobody did before.
+369. In towns, somebody with parcels to bring round could wave at a player on foot with no Help button beside them. The button is there now.

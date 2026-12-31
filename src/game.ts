@@ -56,7 +56,7 @@ export class Game {
     this.glow = new THREE.SpotLight('#fff0d2', 0, 105, 0.56, 0.95, 0.6); this.scene.add(this.glow, this.glow.target); this.resize();
     this.guards.off = false; this.sound.music = save.music; this.sound.effects = save.fx; this.sound.station = save.station; this.sound.onTune = (n) => { if (!this.paused && this.car) this.hud.tune(n, STATIONS[this.sound.station]); };
   }
-  dress() { const j = JERSEYS[save.look] || JERSEYS[0]; this.me.look = { model: (FACES[save.hair] || FACES[0])[1], top: j[1], top2: j[2], legs: '#3b4a66', skin: '#e3b795', hair: '#3b2716', size: 1.02 }; }
+  dress() { const j = JERSEYS[save.look] || JERSEYS[0]; this.me.look = { model: (FACES[save.hair] || FACES[0])[1], top: j[1], top2: j[2], legs: '#7186b0', skin: '#e3b795', hair: '#553920', size: 1.02, num: save.num || 8 }; }
   resize() { const w = innerWidth, h = innerHeight, m = this.phone ? Math.min(devicePixelRatio, 2.3) : Math.min(devicePixelRatio, 2); this.gl.setPixelRatio(m * this.scaleBy); this.gl.setSize(w, h, false); if (this.post) this.post.few = this.phone && this.scaleBy < 1; this.post?.size(w * m * this.scaleBy, h * m * this.scaleBy); this.cam.aspect = w / h; this.cam.fov = w < h ? 74 : 58; this.cam.updateProjectionMatrix(); this.puffs.m.uniforms.k.value = (h * m * this.scaleBy) / (2 * Math.tan((this.cam.fov * Math.PI) / 360)); this.hud?.size(); }
   /** the world all but stops for a blink when a blow lands */ holdT = 0; private lag = 0; private wasV = 0;
   scaleBy = 1; post: Post = null;
