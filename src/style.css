@@ -67,6 +67,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 #hud.frees #pads,#hud.frees #hint,#hud.frees #goal,#hud.frees #tune{visibility:hidden}
 #meter.ride{pointer-events:none}#meter.ride #mbox{visibility:hidden}#mscore .pts{font:700 24px/22px var(--head);text-shadow:0 2px 5px #000b;min-width:44px;text-align:right}
 #hud.frees.surfing #pads{visibility:visible}#hud.surfing #pads button:not(#bj){visibility:hidden}
+#stave{display:none}#meter.tune #stave{display:block;position:absolute;left:50%;bottom:calc(18px + var(--sab));transform:translateX(-50%);width:min(620px,86vw);height:min(150px,34dvh)}#meter.tune #mbox{visibility:hidden}#meter.tune #mscore .pts{min-width:0}
 #meter.surf #mbox,#meter.fish #mbox,#meter.golf #mbox{bottom:auto;top:16px}
 
 #score{margin-top:14px;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:baseline}#score>b{font:700 24px/1 var(--head)}#score>span{color:#ffd98a;font-weight:600}#score>div{grid-column:1/-1;position:relative;height:12px;border-radius:6px;background:#0008;overflow:hidden}#score>div i{position:absolute;inset:0 auto 0 0;background:#38b060;border-radius:6px}#score>div u{position:absolute;top:0;bottom:0;width:2px;background:#fff6}#score small,#score p{grid-column:1/-1;margin:0;color:var(--dim)}#score p{display:flex;flex-wrap:wrap;gap:2px 18px;font-size:15px}#score p b{color:#fff}

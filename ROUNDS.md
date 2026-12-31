@@ -373,3 +373,6 @@ Each line is one pass that fixed or added something a player would notice.
 370. The smaller shadow picture of 357 and 365 now really stays: on phones that compare shadow depths by hand, three.js had put its own large one back after the first picture.
 371. A new sky reaches the graphics chip in strips, one at a time, and fades up when it is whole. The attempt in 365 had not shortened the hitch.
 372. No more bright line between a wall and its own shadow, or along window sills and the stones on top of field walls. Walls now throw their shadow from the side the sun is on. (The first version of this put fine stripes on some sunlit house fronts; mended the same day by setting each shadow back by as much as its wall slopes from the sun.)
+373. Tubbercurry has a real bandstand, out on the square: cut stone, boards underfoot, iron railings, a slated roof and steps you can walk up. The old one was a smeared shape hidden behind houses. The stand itself is made up.
+374. Music to play there: take the fiddle with three local musicians and tap as each note reaches the ring. A polka, a jig and a reel, with medals. The crowd claps and dances when you play well, and the tune fades when you don't.
+375. In a thick crowd on a phone, your own character could be left out of the picture. The player and the people of a job always have a place now.

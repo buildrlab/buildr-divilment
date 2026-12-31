@@ -11,7 +11,7 @@ export type Sight = { id: string; name: string; hint: string; at?: [number, numb
 export const SIGHTS: Sight[] = [
   { id: 'spud', name: 'The spud stand', hint: 'On the square in Charlestown', up: 2, from: 4, far: 45, find: (G) => { const p = G.land.spud.position; return [[p.x, p.y + 1.6, p.z]]; } },
   { id: 'plane', name: 'The big plane', hint: 'At Knock airport', at: [-954, 5532], up: 4, from: 14, far: 170 },
-  { id: 'band', name: 'The bandstand', hint: 'In the middle of Tubbercurry', at: [4306, -10010], up: 2.6, from: 6, far: 70 },
+  { id: 'band', name: 'The bandstand', hint: 'On the square in Tubbercurry', at: [4294, -10087], up: 2.6, from: 6, far: 70 },
   { id: 'poet', name: 'The poet', hint: 'By the bridge in Sligo', at: [20851.8, -34311.6], up: 2.6, from: 2.5, far: 40 },
   { id: 'abbey', name: 'The old abbey', hint: 'In the east of Sligo town', at: [21193.4, -34173.6], up: 12, from: 14, far: 130 },
   { id: 'cannon', name: 'The cannon', hint: 'On the front at Strandhill', at: [12131, -34153], up: 1, from: 2.5, far: 30 },
