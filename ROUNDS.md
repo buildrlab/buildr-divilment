@@ -364,3 +364,5 @@ Each line is one pass that fixed or added something a player would notice.
 361. The camera behind a car sits a little lower.
 362. The grass down the middle of lanes is dull and patchy like the ground beside it, not bright lime.
 363. Road bowling: the road at the finish is there from the first moment it is shown.
+364. A freeze is gone: on foot outside a town, somebody could wave with nothing to ask, and pressing Help beside them stopped the whole game until it was reloaded. It was found on a simulated iPhone.
+365. The smaller shadow picture of 357 is now used on every phone, also those that compare shadow depths by hand, and a new sky is unpacked in the background, because loading one had cost a single picture of 70 to 117 ms on the simulated iPhone.
