@@ -97,7 +97,11 @@ vec3 facade(vec3 base,vec3 dye){
  vec3 room;{float dp=shop?(door?4.2:3.):2.6;vec2 h=q+r.xy*dp/r.z;float sh=shop?0.:hb-.5;vec2 uv=vec2(.5-(h.x+sh*bw)/(shop?7.2:5.4),.5+(h.y-1.55)/(shop?5.4:4.05));vec2 g=vec2(aa*1.25*(1.+dp*.5))/vec2(shop?7.2:5.4,shop?5.4:4.05);if(shop){float zm=mix(.55,1.,fract(sd*71.3));uv=.5+(uv-.5)*zm+(1.-zm)*.5*vec2(fract(sd*31.7)*2.-1.,-.3);if(fract(sd*53.9)>.5)uv.x=1.-uv.x;}float id=shop?floor(fract(sd*17.3)*4.)*2.+mod(bay+floor(fract(sd*93.7)*2.),2.):8.+floor(fract(hb*7.7)*4.);if(id==4.)id=5.;
   room=church?vec3(0.):inside(id,uv,vec2(g.x,0.),vec2(0.,g.y));room*=shop?(door?.45:.8):.42;room*=.55+.45*smoothstep(0.,.5,ed);
   if(shop&&!door&&q.y+r.y*.3/r.z<y0+.14)room=dye*.35+vec3(.1,.09,.08);
-  if(shop&&!door){vec2 k=q+r.xy*.15/r.z;float od=mod(bay,2.)*2.-1.;vec4 w=goods(floor(fract(sd*41.9+.13)*8.),vec2(.5-k.x*od/4.,(k.y-y0-.066)/.875),aa*.9);room=mix(room,w.rgb*(.62+.3*smoothstep(0.,.35,ed)),w.a);}}
+  if(shop&&!door){float gi=floor(fract(sd*41.9+.13)*8.);
+   if(gi!=0.&&gi!=2.){ // most shops close off the back of the window with a boarded panel, and the shop shows over it
+    vec2 m=q+r.xy*.42/r.z;float hi=y0+1.02,pw=.36,c=abs(fract(m.x/pw)-.5)*pw;vec3 pc=mix(vec3(.5,.47,.4),mix(vec3(.2,.27,.25),vec3(.3,.2,.13),step(.5,fract(sd*7.7))),step(.45,fract(sd*23.3)));
+    pc*=(1.-.45*(1.-smoothstep(.0,.006+aa,pw*.5-c)))*(.55+.45*smoothstep(y0,hi,m.y))*(.75+.25*smoothstep(0.,.5,ed));pc=mix(pc*1.25,pc,smoothstep(.03,.035+aa,abs(m.y-hi+.03)));room=mix(pc*.62,room*.7,smoothstep(hi-aa,hi+aa,m.y));}
+   vec2 k=q+r.xy*.15/r.z;vec4 w=goods(gi,vec2(.5+(mod(bay,2.)<.5?-.14:.14)-k.x/4.,(k.y-y0-.066)/.875),aa*.9);room=mix(room,w.rgb*(.5+.3*smoothstep(0.,.35,ed))*(1.-.45*night),w.a);}}
  if(st==${ON.office}){vec2 k=q+r.xy*.1/r.z;float dn=mix(y1,y0,hb*hb*1.1);if(k.y>dn)room=vec3(.4,.4,.38)*(.72+.28*step(.22,fract(k.y/.075)));}
  else if(!shop&&!church){float cw=hw*(.35+.45*hb);vec2 k=q+r.xy*.12/r.z;if(abs(k.x)>cw&&hb<.72)room=mix(vec3(.42,.4,.36),vec3(.3,.12,.1),step(.6,fract(hb*9.)))*(.45+.25*sin(k.x*60.));else if(hb>.72&&k.y>mix(y0,y1,.45))room=vec3(.4,.39,.35)*(.8+.1*sin(k.y*70.));}
  if(church){vec2 c=floor(q/vec2(.21,.33));float k=h1(c+sd*9.);room=(k<.34?vec3(.02,.05,.17):k<.56?vec3(.16,.018,.02):k<.72?vec3(.2,.13,.03):k<.86?vec3(.03,.11,.06):vec3(.2,.21,.2))*(.55+.7*h1(c+3.));room=mix(room,vec3(.05,.055,.06),.3);}

@@ -89,4 +89,5 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 #meter.bowls.rolling #mbar{visibility:hidden}#meter.bowls.rolling #mlabel{font-size:17px}
 /* held upright, the score needs the room that the money takes */
 @media (orientation:portrait){#hud.frees #money{visibility:hidden}}
-@media (max-height:430px){.tunes h2{font-size:26px;margin:0!important}.tunes p{margin:2px 0 4px}.tunes.card{padding:8px 16px;margin-top:4px!important}.tunes .job{padding:5px 12px;margin:3px 0;min-height:44px}.tunes .row{margin:4px 0 0}}
+@media (max-height:430px){.tunes h2{font-size:26px;margin:0!important}.tunes p{margin:2px 0 4px}.tunes.card{padding:8px 16px;margin-top:4px!important}.tunes .job{padding:5px 12px;margin:3px 0;min-height:44px}.tunes .row{margin:2px 0}.tunes .row .bt{min-height:40px;padding:6px 20px}.tunes p{line-height:1.25}}
+#hud.band #mapbox{visibility:hidden}

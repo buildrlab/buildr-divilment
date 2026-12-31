@@ -378,3 +378,5 @@ Each line is one pass that fixed or added something a player would notice.
 375. In a thick crowd on a phone, your own character could be left out of the picture. The player and the people of a job always have a place now.
 376. While you play a tune, the picture turns every so often to the people listening. They had stood behind the camera the whole time. Nobody cheers a bad performance now, taps along the top of the screen count in every small game, and the list of tunes fits a phone held sideways.
 377. Shop windows have goods standing in them, sharp from close by: bottles, hurleys and cups, cakes, presents and teddies, paint and tools, things from the chemist, fruit, shoes and jumpers. What is there suits the name over the door, and so does the room behind.
+378. Most shop windows are closed off at the back with a boarded panel, painted or pale, so the goods stand out and the shop shows over it. Windows side by side show different ends of the shelf, and pale goods no longer glare at night.
+379. During a tune the view changes only between notes, never just before one. The crowd stands closer.
