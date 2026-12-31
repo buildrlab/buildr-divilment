@@ -350,3 +350,7 @@ Each line is one pass that fixed or added something a player would notice.
 347. Sheepdog trials have no time limit on the easy setting, and sheep that have been at it a while start to go the right way by themselves. What people say no longer runs off the side of a phone or over the button.
 348. Quicker drawing, with the picture kept as it was. Shadows more than 19 metres away are drawn in every second picture unless a car is moving out there, surfaces turned from the sun no longer look for shadows, ground under roads and houses is no longer worked out, and the last step is cheaper. A phone that falls behind now gives up a little smoothness at edges before it gives up sharpness.
 349. Golf: the distance is no longer written over the flag, nor the bar over the place name. What people say keeps off all the buttons.
+350. Country roads have ragged edges: soil, grit and grass creep over the tar. Before, a strip of gravel with a ruler-straight border ran along every one.
+351. The car you are given has real tail lamps, with amber and white parts and ribs, and seams round its boot lid and fuel flap. White paint keeps its shape in the sun.
+352. Road bowling at Curry: throw an iron ball 483 metres down a bog road in as few throws as you can, and spin it left or right round the bends. The road is a real one; bowling on it is made up.
+353. On phones the soft light and the glow are drawn in eight steps instead of eleven, and look the same by day and by night.

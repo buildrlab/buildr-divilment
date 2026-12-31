@@ -84,3 +84,5 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 /* golf: clear of the flag on the skyline when held sideways, and of the name under the little map when held upright */
 #meter.golf #mbox{top:-10px}#meter.golf #mlabel{font-size:22px;margin-bottom:4px}#meter.golf #mwind{margin-top:3px}
 @media (orientation:portrait){#meter.golf #mbox{top:58px}}
+/* road bowling: only the words show while the bowl runs */
+#meter.bowls.rolling #mbar{visibility:hidden}#meter.bowls.rolling #mlabel{font-size:17px}

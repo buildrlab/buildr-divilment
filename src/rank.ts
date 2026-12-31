@@ -6,6 +6,7 @@ import { dutyRank, SHIFTS } from './duty';
 import { turfRank } from './turf';
 import { trialRank } from './trials';
 import { golfRank } from './golf';
+import { bowlRank } from './bowls';
 import { freeBest, freeRank } from './frees';
 import { surfBest, surfRank } from './surf';
 import { cards, SIGHTS } from './postcards';
@@ -16,7 +17,7 @@ export const RANKS: [number, string, number][] = [[0, 'Blow-in', 0], [10, 'Local
 const M = { bronze: 1, silver: 2, gold: 3 } as Record<string, number>;
 export type Tally = { name: string; have: number; of: number; worth: number };
 export function tally(G: Game): Tally[] {
-  const medals = [...G.runs.list.map((r) => save.best['medal-' + r.id] || 0), ...G.frees.list.map((f) => freeRank(freeBest(f.id))), ...COURSES.map((c) => M[flightMedal(c)] || 0), surfRank(surfBest()), ...SHIFTS.map(dutyRank), turfRank(), trialRank(), golfRank(), ...WATERS.map((s) => fishRank(fishBest(s.id))), ...G.traps.list.map((s) => vanRank(topOf(s.id)))], jobs = G.missions.jobs;
+  const medals = [...G.runs.list.map((r) => save.best['medal-' + r.id] || 0), ...G.frees.list.map((f) => freeRank(freeBest(f.id))), ...COURSES.map((c) => M[flightMedal(c)] || 0), surfRank(surfBest()), ...SHIFTS.map(dutyRank), turfRank(), trialRank(), golfRank(), bowlRank(), ...WATERS.map((s) => fishRank(fishBest(s.id))), ...G.traps.list.map((s) => vanRank(topOf(s.id)))], jobs = G.missions.jobs;
   return [{ name: 'Jobs', have: jobs.filter((j) => save.done.includes(j.id)).length, of: jobs.length, worth: 40 }, { name: 'Medals', have: medals.reduce((a, b) => a + b, 0), of: medals.length * 3, worth: 31 }, { name: 'Golden sliotars', have: save.balls.length, of: G.balls.length, worth: 9 }, { name: 'Leps', have: save.jumps.length, of: G.land.ramps.length, worth: 8 }, { name: 'Places found', have: G.w.towns.filter((t) => save.towns.includes(t.name)).length, of: G.w.towns.length, worth: 6 }, { name: 'Postcards', have: cards(), of: SIGHTS.length, worth: 6 }];
 }
 export const percent = (G: Game) => tally(G).reduce((a, t) => a + (Math.min(t.have, t.of) / Math.max(1, t.of)) * t.worth, 0);
