@@ -29,7 +29,7 @@ float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h
 const wound = (q: any, w: Wounds) => { q.uniforms.dAt = w.at; q.uniforms.dPush = w.push; q.uniforms.charred = w.char; q.uniforms.ember = w.heat; };
 /** One material for a whole vehicle: every corner says what it is made of. With `wounds` it can be bent, scraped and burnt. */
 function metal(colour: string, livery = 0, wounds: Wounds = null) {
-  /* white paint in the sun would lose all its shape, so no paint is whiter than this */ const pt = new THREE.Color(colour), hi = Math.max(pt.r, pt.g, pt.b); if (livery >= 0 && hi > 0.6 && Math.min(pt.r, pt.g, pt.b) > 0.45) pt.multiplyScalar(0.6 / hi); const m = new THREE.MeshStandardMaterial({ color: pt, roughness: 0.4, envMapIntensity: 1.15, side: THREE.DoubleSide, shadowSide: THREE.BackSide }), lit = { value: livery }; m.userData = { colour, livery: lit, hurt: !!wounds };
+  /* white paint in the sun would lose all its shape, so no paint is whiter than this */ const pt = new THREE.Color(colour), hi = Math.max(pt.r, pt.g, pt.b); if (livery >= 0 && hi > 0.5 && Math.min(pt.r, pt.g, pt.b) > 0.45) pt.multiplyScalar(0.5 / hi); const m = new THREE.MeshStandardMaterial({ color: pt, roughness: 0.4, envMapIntensity: 1.15, side: THREE.DoubleSide, shadowSide: THREE.BackSide }), lit = { value: livery }; m.userData = { colour, livery: lit, hurt: !!wounds };
   m.onBeforeCompile = (q) => {
     q.uniforms.night = shared.night; q.uniforms.glow = shared.glow; q.uniforms.livery = lit; if (wounds) wound(q, wounds);
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD_V).replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 sc=dye.rgb/255.;vDye=mix(sc/12.92,pow((sc+.055)/1.055,vec3(2.4)),step(.04045,sc));vKind=dye.a;vP=position;vPN=normal;');
@@ -39,10 +39,14 @@ paint*=vColor.rgb;
 #endif
 vec3 base=kd<.5?paint:kd>7.5?paint*(.25+1.1*vDye.g):vDye;
 if(livery>.5&&livery<1.5&&kd<.5&&abs(vPN.x)>.55&&vP.y>.5&&vP.y<.79){vec2 c=floor(vec2(vP.z/.38,(vP.y-.5)/.145));base=mod(c.x+c.y,2.)<.5?vec3(.011,.05,.33):vec3(.77,.78,.02);}
+float redLamp=1.;
+if(livery>.1&&livery<.4){/* the old hatchback: its lamps have an amber and a white part and ribs across them, and the boot lid and the fuel flap have seams */float a=abs(vP.x),fw=max(fwidth(vP.x)+fwidth(vP.y)+fwidth(vP.z),.0012),thin=min(1.,.02/fw);
+if(kd>4.5&&kd<5.5&&vP.z<-1.9){float am=step(.572,a),wh=step(a,.372)*step(vP.y,.604);redLamp=1.-max(am,wh);base=am>.5?vec3(.5,.13,.008):wh>.5?vec3(.5,.51,.5):vec3(.36,.007,.006);float dl=min(abs(a-.572),max(abs(a-.372),(vP.y-.604)));if(a<.374)dl=min(dl,abs(vP.y-.604));base*=mix(1.,.2,(1.-smoothstep(.003,.003+fw,dl))*thin);base*=1.-.3*(.5+.5*cos(vP.y*330.))*(1.-smoothstep(.004,.012,fw));base*=.75+.5*smoothstep(.53,.68,vP.y);}
+if(kd<.5){float s=9.;if(vP.z<-1.44&&vP.y>.5)s=abs(a-.655);if(a<.655&&vPN.y>.5)s=min(s,abs(vP.z+1.44));if(vP.x<-.6&&abs(vPN.x)>.5){vec2 q=abs(vec2(vP.z+1.6,vP.y-.68))-vec2(.055,.045);s=min(s,abs(length(max(q,0.))+min(max(q.x,q.y),0.)-.02));}base*=1.-.8*(1.-smoothstep(.003,.003+fw*.7,s))*thin;if(vP.z<-2.&&vP.y>.55&&length(vP.xy-vec2(0.,.707))<.011)base=vec3(.05);}}
 diffuseColor.rgb=base;diffuseColor.rgb*=mix(.5,1.,smoothstep(.12,.5,vP.y+(livery<-.5?1.:0.)));`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=kd<.5?.2:kd<1.5?.86:kd<2.5?.22:kd<3.5?.2:kd<6.5?.1:.62;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=((kd>2.5&&kd<3.5)?.95:(kd>3.5&&kd<4.5)?.7:0.);')
-      .replace('#include <emissivemap_fragment>', 'if(livery<1.5){if(kd>3.5&&kd<4.5)totalEmissiveRadiance+=vec3(1.,.93,.78)*(night*2.6);if(kd>4.5&&kd<5.5)totalEmissiveRadiance+=vec3(.9,.03,.015)*(.06+night*1.3);}' + GLOW);
+      .replace('#include <emissivemap_fragment>', 'if(livery<1.5){if(kd>3.5&&kd<4.5)totalEmissiveRadiance+=vec3(1.,.93,.78)*(night*2.6);if(kd>4.5&&kd<5.5)totalEmissiveRadiance+=vec3(.9,.03,.015)*(.06+night*1.3)*redLamp;}' + GLOW);
   };
   if (wounds) { const was = m.onBeforeCompile; m.onBeforeCompile = (q, r) => { was.call(m, q, r);
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\n' + DENT_V).replace('vP=position;', 'vP=position;vHurt=dentIn(position,transformed);');
@@ -135,7 +139,7 @@ function plain(kind: string, k: string) { if (!plainer.has(k)) plainer.set(k, ro
 /** A shape that is never seen itself and only throws a shadow: the plain vehicle does that as well as the detailed one. */
 const unseen = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 export function dressed(kind: string, colour: string, reg = '') {
-  const k = WEARS[kind], p = k && geos[k]; if (!p) return null; const paint = coat(colour, kind === 'garda' ? 1 : 0); const body = new THREE.LOD(), near = new THREE.Mesh(p.body, paint), far = new THREE.Mesh(p.far, paint); near.receiveShadow = far.receiveShadow = true; body.addLevel(near, 0, 0.05); body.addLevel(far, 26, 0.05); if (kind !== 'plane' && p.front) { /* beyond this the wheels are part of the shape: Car.fine takes the turning ones away */ const g = plain(kind, k); body.addLevel(new THREE.Mesh(g, paint), 56, 0); body.userData.plain = true; }
+  const k = WEARS[kind], p = k && geos[k]; if (!p) return null; const paint = coat(colour, kind === 'garda' ? 1 : k === 'hatch' ? 0.25 : 0); const body = new THREE.LOD(), near = new THREE.Mesh(p.body, paint), far = new THREE.Mesh(p.far, paint); near.receiveShadow = far.receiveShadow = true; body.addLevel(near, 0, 0.05); body.addLevel(far, 26, 0.05); if (kind !== 'plane' && p.front) { /* beyond this the wheels are part of the shape: Car.fine takes the turning ones away */ const g = plain(kind, k); body.addLevel(new THREE.Mesh(g, paint), 56, 0); body.userData.plain = true; }
   const out: THREE.Object3D[] = [body]; { const c = p.front && kind !== 'plane' ? new THREE.Mesh(plain(kind, k), unseen) : new THREE.Mesh(p.far || p.body, unseen); c.castShadow = true; c.name = 'cast'; out.push(c); } if (p.glass) out.push(new THREE.Mesh(p.glass, glass)); if (kind === 'garda') { const y = FLEET[k].hgt + 0.04, z = -0.25; const a = new THREE.Mesh(bar.g, bar.dark); a.position.set(0, y, z); out.push(a); for (const s of [-1, 1]) { const b = new THREE.Mesh(bar.h, bar.blue); b.position.set(s * 0.34, y + 0.004, z); out.push(b); } }
   const pl = AT[k]; if (pl && reg) for (const e of [1, -1]) { const m = new THREE.Mesh(plateGeo, plate(reg)), y = pl[e > 0 ? 0 : 1]; m.position.set(0, y, ends(k, y, e) + e * 0.012); if (e < 0) m.rotation.y = Math.PI; m.name = 'fine'; out.push(m); }
   if (kind === 'bus') { const m = new THREE.Mesh(signGeo, sign('SLIGEACH  SLIGO')); m.position.set(0, 2.62, ends('bus', 2.62, 1, 'glass') + 0.03); m.rotation.x = -0.1; out.push(m); }
