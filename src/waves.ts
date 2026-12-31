@@ -27,7 +27,7 @@ h*=big*near*(1.-smoothstep(62.,104.,s))*1.35*lift;return vec3(h,f,smoothstep(64.
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), coast: { value: this.map }, at: this.at, time: shared.time, lift: this.lift, sky: u.sky, bright: u.bright, sun: u.sun },
       vertexShader: LIB + `varying vec3 vW;
 #include <fog_pars_vertex>
-void main(){vec4 w=modelMatrix*vec4(position,1.);vec4 c=shore(w.xz);vec3 r=roll(w.xz,c);w.y=max(.02+r.x+.05*r.z*step(.02,r.x)*ns(w.xz*1.3+time),c.x<4.?c.y+.06:-1.);vW=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;
+void main(){vec4 w=modelMatrix*vec4(position,1.);vec4 c=shore(w.xz);vec3 r=roll(w.xz,c);w.y=max(.02+r.x+.05*r.z*step(.02,r.x)*ns(w.xz*1.3+time),c.x<4.?c.y+.06:-1.);vW=w.xyz;vec4 mvPosition=viewMatrix*w;/* the sheet on the sand is drawn a little nearer than it is: otherwise it dips under the ground here and there, and ends in a straight line */if(c.x<6.)mvPosition.xyz*=1.-.018*(1.-smoothstep(2.,6.,c.x));gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
 }`,
       fragmentShader: LIB + `uniform vec3 sky,sun;uniform float bright;varying vec3 vW;

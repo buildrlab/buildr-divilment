@@ -388,3 +388,6 @@ Each line is one pass that fixed or added something a player would notice.
 385. During a tune, listeners no longer stand between the camera and the band, and the list of tunes fits on a phone held sideways with Safari's bars showing.
 386. Goods in shop windows stand on a real shelf that runs back to the boards, not against a wall, and the bright strip along the foot of dark windows is gone.
 387. Trees and hedges in shade are dark green, where they used to go nearly black.
+388. The wet sand and the shallows at the strands are wet-sand brown, where a yellow band showed, and the sheet of water that runs up the beach no longer ends in a straight line.
+389. If an iPhone slides the page sideways after it is turned, the game slides it back, so buttons answer where they are drawn.
+390. In the derby one tap gives one carrot, the clock starts from nought, and the countdown can be read against the banner.

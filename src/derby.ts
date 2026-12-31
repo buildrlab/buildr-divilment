@@ -35,7 +35,7 @@ const along = (x: number, z: number, was: number) => { let b = was, bd = 1e9; fo
 type Mood = { /** until it takes the notion */ next: number; /** ears back: it is about to stop */ warn: number; stuck: number; pats: number };
 const calm = (n: number): Mood => ({ next: n, warn: 0, stuck: 0, pats: 0 });
 export class Derby {
-  private g: THREE.Group = null; private seen = 0; readonly x: number; readonly z: number; private folk: Walker[] = []; private first = ''; private me: Car = null; mood = calm(20); carrots = 0; racing = false; private carrot: { x: number; z: number; o: THREE.Object3D; got: boolean }[] = []; private told = false; private last: Car = null; private field: { s: number; m: Mood; c: Car }[] = [];
+  private g: THREE.Group = null; private seen = 0; readonly x: number; readonly z: number; private folk: Walker[] = []; private first = ''; private me: Car = null; mood = calm(20); carrots = 0; racing = false; private carrot: { x: number; z: number; o: THREE.Object3D; got: boolean }[] = []; private told = false; /** still chewing: one tap is one carrot */ private fed = 0; private last: Car = null; private field: { s: number; m: Mood; c: Car }[] = [];
   constructor(private G: Game) { const p = mid(-9); this.x = p.x; this.z = p.z; for (let s = -14; s < LONG + 12; s += 11) { const q = mid(s); G.w.greens.push([q.x, q.z, 15]); } }
   get open() { return save.done.includes('chips'); }
   marks() { return this.open ? [{ x: this.x, z: this.z, c: '#8a6a4a', t: 'E' }] : []; }
@@ -70,11 +70,11 @@ export class Derby {
   get word() { return this.mood.stuck > 0 && !this.carrots ? 'Pat!' : this.racing ? `Carrot ${this.carrots}` : 'Pat'; }
   /** The mind of the donkey the player is on. It says whether it will go. */
   ride(c: Car, dt: number) {
-    const G = this.G, m = this.mood, M = c.mount, press = G.input.hit('jump'); if (this.last !== c) { this.last = c; if (!this.racing) this.mood = calm(14 + Math.random() * 8); if (!this.told) { this.told = true; setTimeout(() => G.hud.note('Donkeys stop when they feel like it. Keep tapping ' + (G.input.touch ? '<b>Pat</b>' : '<kbd>Space</kbd>') + ' to talk it round.', 6), 1500); } return; }
+    const G = this.G, m = this.mood, M = c.mount, press = G.input.hit('jump') && (this.fed <= 0 || m.stuck > 0); this.fed -= dt; if (this.last !== c) { this.last = c; if (!this.racing) this.mood = calm(14 + Math.random() * 8); if (!this.told) { this.told = true; setTimeout(() => G.hud.note('Donkeys stop when they feel like it. Keep tapping ' + (G.input.touch ? '<b>Pat</b>' : '<kbd>Space</kbd>') + ' to talk it round.', 6), 1500); } return; }
     const busy = !!G.missions.run && !this.racing; M.ears = clamp(M.ears + (m.warn > 0 || m.stuck > 0 ? 5 : -4) * dt, 0, 1); M.dig = clamp(M.dig + (m.stuck > 0 ? 6 : -5) * dt, 0, 1); if (busy) { m.stuck = m.warn = 0; return; }
     const happy = (n: number, zip: number) => { m.stuck = m.warn = 0; m.pats = 0; m.next = n; c.boost = zip; };
     if (press) {
-      if (this.racing && this.carrots > 0) { const good = m.warn > 0; this.carrots--; happy(good ? 10 : 8, good ? 2.6 : 1.9); G.sound.play('pop', 0.8, 0.8); G.hud.big(good ? 'Good donkey!' : 'Off it goes!', '', 0.9); }
+      if (this.racing && this.carrots > 0) { const good = m.warn > 0; this.carrots--; this.fed = 0.7; happy(good ? 10 : 8, good ? 2.6 : 1.9); G.sound.play('pop', 0.8, 0.8); G.hud.big(good ? 'Good donkey!' : 'Off it goes!', '', 0.9); }
       else if (m.stuck > 0) { m.pats++; G.sound.play('hoof', 0.5, 0.7); if (m.pats >= (save.easy ? 4 : 6)) { happy(this.racing ? 7 : 16 + Math.random() * 12, 0.7); G.hud.big('Good donkey!', '', 0.9); } }
       else if (this.racing && m.warn <= 0) G.hud.note('No carrots left. Ride over one to pick it up.', 2);
     }
@@ -90,7 +90,7 @@ export class Derby {
       const step: Step = { text: 'The Donkey Derby', calm: true, stay: true, goal: () => { if (G.car !== me) return { x: me.x, z: me.z }; const p = course(Math.min(ALL, was + 40)); return { x: p.x, z: p.z }; }, way: () => { if (G.car !== me) return null; const o: number[] = []; for (let i = 0; i < 12 && was + 4 + i * 5 < ALL + 5; i++) { const p = course(was + 4 + i * 5); o.push(p.x, p.z); } return o; }, marks: () => [...(this.field = field).map((q) => ({ x: q.c.x, z: q.c.z, c: q.c.colour, t: '' })), ...this.carrot.filter((q) => !q.got).map((q) => ({ x: q.x, z: q.z, c: '#e2701c', t: '' }))],
         start: () => {
           if (G.car) G.leave(true); if (!this.g) this.build(); const p = course(first), yaw = Math.atan2(p.dx, p.dz), at = (i: number) => [p.x + p.dz * lane(i), p.z - p.dx * lane(i)], mine = at(2); G.car = null; G.jump(mine[0], mine[1], yaw); for (const c of [...G.traffic.cars]) if (dist(c.x, c.z, p.x, p.z) < 34) G.traffic.drop(c); me = this.me = M.car('donkey', mine[0], mine[1], yaw, C[0]); G.enter(me, true);
-          this.racing = true; this.carrots = 1; this.last = me; this.mood = calm(8); for (const q of this.carrot) { q.got = false; q.o.visible = true; }
+          this.racing = this.told = true; M.up = 0; this.fed = 0; this.carrots = 1; this.last = me; this.mood = calm(8); for (const q of this.carrot) { q.got = false; q.o.visible = true; }
           RIVALS.forEach(([name, pace, sulk], i) => { const k = i < 2 ? i : i + 1, q = at(k), c = M.car('donkey', q[0], q[1], yaw, C[[1, 3, 2, 1][i]]); c.driver = { look: { ...somebody(() => 0.09 + i * 0.21), size: 0.9 }, mission: true }; c.ai = { mission: true, brain: () => {} }; field.push({ c, name, pace, s: first, lane: lane(k), m: calm(6 + i * 2.3), sulk, n: 0 }); });
           was = first; this.first = ''; for (let i = 0; i < 10; i++) { const q = mid(4 + i * 3.4), o = WIDE + 3.4 + (i % 3) * 0.5, sd = 1, x = q.x + q.dz * o * sd, z = q.z - q.dx * o * sd, w = M.person(somebody(Math.random), x, z, Math.atan2(-q.dz * sd, q.dx * sd)); w.b.pose = i % 3 ? 'cheer' : 'wave'; this.folk.push(w); } G.cut(); G.hud.big('Donkey Derby', 'Round the barrel and home', 2.4); G.sound.play('bray', 0.8);
         },

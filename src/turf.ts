@@ -56,7 +56,7 @@ export class Turf {
         start: () => {
           if (G.car && !G.car.mount) G.leave(true); if (!this.g) this.build(); const p = spot(first), yaw = Math.atan2(p.dx, p.dz), at = (i: number) => [p.x + p.dz * lane(i), p.z - p.dx * lane(i)]; const mine = at(2), col = G.car?.mount ? G.car.colour : C[0]; G.car = null; G.jump(mine[0], mine[1], yaw); for (const c of [...G.traffic.cars]) if (dist(c.x, c.z, p.x, p.z) < 60) G.traffic.drop(c); me = M.car('horse', mine[0], mine[1], yaw, col); G.enter(me, true);
           RIVALS.forEach(([name, pace], i) => { const k = i < 2 ? i : i + 1, q = at(k), c = M.car('horse', q[0], q[1], yaw, C[[1, 2, 3, 0][i]]); c.driver = { look: { ...somebody(() => 0.13 + i * 0.23), size: 0.92 }, mission: true }; c.ai = { mission: true, brain: () => {} }; field.push({ c, name, pace, s: first, got: 0, lane: lane(k), clean: 0.45 - i * 0.09 }); });
-          was = first; this.first = ''; const f = spot(START + 2); for (let i = 0; i < 7; i++) { const q = spot(START - 8 + i * 2.6), o = q.w + 1.6 + (i % 2) * 0.8, w = M.person(somebody(Math.random), q.x + q.dz * o, q.z - q.dx * o, Math.atan2(-q.dz, q.dx)); w.b.pose = i % 3 ? 'cheer' : 'wave'; this.folk.push(w); } void f; G.cut(); G.hud.big('Sligo Races', 'Once round, eight fences', 2.4);
+          M.up = 0; was = first; this.first = ''; const f = spot(START + 2); for (let i = 0; i < 7; i++) { const q = spot(START - 8 + i * 2.6), o = q.w + 1.6 + (i % 2) * 0.8, w = M.person(somebody(Math.random), q.x + q.dz * o, q.z - q.dx * o, Math.atan2(-q.dz, q.dx)); w.b.pose = i % 3 ? 'cheer' : 'wave'; this.folk.push(w); } void f; G.cut(); G.hud.big('Sligo Races', 'Once round, eight fences', 2.4);
         },
         end: () => { this.folk = []; },
         tick: (dt) => {
